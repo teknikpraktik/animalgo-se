@@ -78,6 +78,7 @@ export const en: Record<MessageKey, string> = {
   "walk.endBody": "Your track and reserves are saved. The animals still around will leave.",
   "walk.camera": "Camera",
   "walk.standStill": "Stand still",
+  "walk.holdStill": "Hold still …",
   "walk.gpsTooWeak": "GPS too weak for a photo",
   "menu.mapDirection": "Map direction",
   "menu.compassUp": "Compass",

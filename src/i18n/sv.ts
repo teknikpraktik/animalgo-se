@@ -79,6 +79,7 @@ export const sv = {
   "walk.endBody": "Spåret och reservaten sparas. Djuren som är kvar försvinner.",
   "walk.camera": "Kamera",
   "walk.standStill": "Stå still",
+  "walk.holdStill": "Stå still …",
   "walk.gpsTooWeak": "För svag GPS för foto",
   "menu.mapDirection": "Kartans riktning",
   "menu.compassUp": "Kompass",

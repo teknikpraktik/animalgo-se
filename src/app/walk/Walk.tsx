@@ -31,6 +31,16 @@ const sizeOf = (sp: SpeciesId): "small" | "medium" | "large" => (SPECIES[sp].hei
 /** Vad djuret gör, för kortet. */
 const stateOf = (a: { state: string; look?: string }): "calm" | "alert" | "look" | "flee" => (a.state === "flee" ? "flee" : a.look === "look" || a.state === "look" ? "look" : a.state === "alert" || a.look === "warn" ? "alert" : "calm");
 
+/**
+ * En mätare som fylls (eller töms, `drain`) från `fromMs` till `untilMs` (samma klocka som sessionen, Date.now()). Animeras med CSS, så den
+ * rör sig jämnt mellan sessionens uppdateringar.
+ */
+function Meter({ fromMs, untilMs, full, drain }: { fromMs?: number | null; untilMs?: number; full?: boolean; drain?: boolean }) {
+  const running = fromMs != null && untilMs != null && untilMs > fromMs;
+  const style = running ? { animationDuration: `${untilMs - fromMs}ms`, animationDelay: `${-(Date.now() - fromMs)}ms` } : undefined;
+  return <span className={`meter ${drain ? "drain" : ""}`} aria-hidden="true"><i className={running ? "run" : full ? "full" : ""} style={style} /></span>;
+}
+
 /** Promenaden: kartan är spelet, allt annat ett tryck bort (spec: UX). */
 export function Walk() {
   const t = useT();
@@ -172,7 +182,13 @@ export function Walk() {
           <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : t(`animal.tip.${stateOf(pickedAnimal)}`)}</span>
         </button>
       )}
-      {v.stage === "walking" && v.freeze && <div className={`freeze ${v.freeze}`} role="alert" data-testid="freeze">{v.freeze === "look" ? t("walk.freeze") : t("walk.freezeWarn")}</div>}
+      {v.stage === "walking" && v.freeze && (
+        <div className={`freeze ${v.freeze}`} role="alert" data-testid="freeze">
+          {v.freeze === "look" ? t("walk.freeze") : t("walk.freezeWarn")}
+          {/* Hur länge till: mätaren töms tills djuret tittar bort (eller tills det lyfter huvudet). */}
+          {v.freezeSpan && <Meter key={`f${v.freeze}${v.freezeSpan.fromMs}`} fromMs={v.freezeSpan.fromMs} untilMs={v.freezeSpan.untilMs} drain />}
+        </div>
+      )}
       {v.stage === "walking" && v.levelInfo && (
         <div className="levelbar" data-testid="level">
           <b>{t("walk.level", { level: v.levelInfo.level, ha: fmtHa(v.levelInfo.areaM2) })}</b>
@@ -191,8 +207,10 @@ export function Walk() {
         {v.stage === "walking" && (
           <>
             {v.photoTarget && (
-              <button className="btn primary camera" onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn">
-                {v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : v.photoTarget.why === "move" ? t("walk.standStill") : t("walk.gpsTooWeak")}
+              <button className={`btn primary camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"}>
+                {/* Mätaren: tom när man rör sig, fylls medan man står still, full när kameran är aktiv (fälttest 2). */}
+                {v.photoTarget.why !== "gps" && <Meter key={`p${v.photoTarget.fromMs ?? v.photoTarget.why}`} fromMs={v.photoTarget.ready ? null : v.photoTarget.fromMs} untilMs={v.photoTarget.readyAtMs} full={v.photoTarget.ready} />}
+                <span>{v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : v.photoTarget.why === "move" ? t("walk.standStill") : v.photoTarget.why === "settle" ? t("walk.holdStill") : t("walk.gpsTooWeak")}</span>
               </button>
             )}
           </>

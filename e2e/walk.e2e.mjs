@@ -89,7 +89,7 @@ try {
   await page.screenshot({ path: `${OUT}/02-animal.png` });
 
   // Smyg fram (0,4 m/s) tills kameran blir aktiv; om djuret flyr, prova nästa.
-  let target = null;
+  let target = null, sawSettle = false;
   for (let tries = 0; tries < 6 && !target; tries++) {
     v = await view();
     const a = v.animals.find((x) => x.state !== "flee" && x.state !== "gone");
@@ -98,14 +98,16 @@ try {
       v = await view();
       const cur = v.animals.find((x) => x.id === a.id);
       if (!cur || cur.state === "flee" || cur.state === "gone") break;
+      if (v.photoTarget?.why === "settle" && !sawSettle) { sawSettle = true; await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/02b-hold-still.png` }); }
       if (v.photoTarget?.ready) { target = cur; break; }
       const dLat = cur.lat - p.latitude, dLon = cur.lon - p.longitude;
       const dist = Math.hypot(dLat * 111320, dLon * 111320 * Math.cos((p.latitude * Math.PI) / 180));
-      if (dist > 6) { const k = 0.4 / dist; p = { latitude: p.latitude + dLat * k, longitude: p.longitude + dLon * k }; }
+      if (dist > 6) { const k = 0.6 / dist; /* smyg (GPS-fart 0,6 m/s), sedan stanna */ p = { latitude: p.latitude + dLat * k, longitude: p.longitude + dLon * k }; }
       await fix(p);
     }
   }
   check("smyga fram ger aktiv kameraknapp", !!target);
+  check("stå still: knappen visar en mätare som fylls innan kameran blir aktiv", sawSettle);
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
     check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("tiptoe.hint.animal"))) === "1");
