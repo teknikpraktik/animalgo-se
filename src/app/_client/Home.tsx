@@ -75,7 +75,6 @@ export function Home() {
       <header className="homehead">
         <h1 className="title">{t("app.name")}</h1>
         <p className="sub">{t("app.subtitle")}</p>
-        <p className="tagline">{t("app.tagline")}</p>
         {/* Diskret länk i stället för en knapp till: startsidan ska ha få knappar. */}
         <button className="howlink" onClick={() => setHowto(true)} data-testid="howto"><span aria-hidden="true">?</span>{t("howto.link")}</button>
       </header>
@@ -89,10 +88,21 @@ export function Home() {
           </div>
         )}
         {v?.profile && (
-          <button className="profilechip" onClick={() => setPicker(true)} data-testid="profile-chip">{t("home.profile", { name: v.profile.name })}</button>
+          <button className="profilechip" onClick={() => setPicker(true)} data-testid="profile-chip" aria-label={t("home.profile", { name: v.profile.name })}>
+            <span className="avatar" aria-hidden="true">{v.profile.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span>
+            <span className="who"><small>{t("home.playing")}</small><b>{v.profile.name}</b></span>
+            <span className="swap" aria-hidden="true">{t("home.switch")}</span>
+          </button>
         )}
         {v && v.storage === "ok" && (
-          <p className="muted center" data-testid="stats"><b>{t(`title.${titleFor(v.score.species.length)}`)}</b> · {t("home.stats", { points: v.score.total, species: v.score.species.length, total: ALL_SPECIES.length, ha: (v.totalAreaM2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1 }) })}</p>
+          <div className="homestats" data-testid="stats">
+            <div className="homestats-title">{t(`title.${titleFor(v.score.species.length)}`)}</div>
+            <div className="homestats-row">
+              <span><b>{v.score.total}</b>{t("home.statPoints")}</span>
+              <span><b>{v.score.species.length}/{ALL_SPECIES.length}</b>{t("home.statSpecies")}</span>
+              <span><b>{(v.totalAreaM2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1 })} ha</b>{t("home.statReserve")}</span>
+            </div>
+          </div>
         )}
         {going && v?.walk ? (
           <div className="card walkcard" data-testid="walk-active">
@@ -123,7 +133,7 @@ export function Home() {
             <h3>{t("howto.progress.title")}</h3>
             <p>{t("howto.progress.points")}</p>
             <table><tbody>
-              {(["common", "uncommon", "rare", "very_rare"] as const).map((r) => <tr key={r}><td>{t(`fieldbook.class.${r}`)}</td><td>{t("howto.progress.pointsN", { n: RARITY_POINTS[r] })}</td></tr>)}
+              {(["common", "uncommon", "rare", "very_rare"] as const).map((r) => <tr key={r}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`fieldbook.class.${r}`)} · {t(`medal.${r}`)}</td><td>{t("howto.progress.pointsN", { n: RARITY_POINTS[r] })}</td></tr>)}
             </tbody></table>
             <p>{t("howto.progress.titles")}</p>
             <table><tbody>

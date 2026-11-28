@@ -327,10 +327,10 @@ export class WorldEngine {
   }
 
   /** Spår för djur som finns men inte syns än (längre bort än synavståndet). */
-  trails(player: LatLon | null): { id: string; points: LatLon[] }[] {
+  trails(player: LatLon | null): { id: string; species: SpeciesId; points: LatLon[] }[] {
     if (!player) return [];
     return this.s.active.filter((a) => a.state !== "gone" && a.state !== "flee" && a.trail?.length).map((a) => ({ a, d: haversineM(a.pos, player) }))
-      .filter((x) => x.d <= BEHAVIOR.trailM).map((x) => ({ id: x.a.id, points: x.a.trail! }));
+      .filter((x) => x.d <= BEHAVIOR.trailM).map((x) => ({ id: x.a.id, species: x.a.species, points: x.a.trail! }));
   }
 
   private startFlee(a: Animal, player: LatLon, t: number, tempo: Tempo, d: number, ev: EngineEvent[]): void {

@@ -113,7 +113,6 @@ export function FieldBookPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt="" />}
                 <span className="fbname">{e.found ? t(`species.${e.species}`) : "?"}</span>
-                {e.found && <span className="fbcount">{t("fieldbook.photosShort", { n: e.photos })}</span>}
               </button>
             );
           })}

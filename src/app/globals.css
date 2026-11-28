@@ -121,9 +121,9 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 /* Djur på kartan: diskreta markörer (spec: inte tecknade figurer). */
 .amark { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3; }
 .amark .adot { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; transition: transform .3s, opacity .6s; filter: drop-shadow(0 1px 2px #0006); }
-.amark .paw { fill: #6b4423; }
-.amark[data-rarity=uncommon] .paw { fill: #2f6f8f; }
-.amark[data-state=alert] .paw { fill: #d9822b; } .amark[data-state=alert] .adot { animation: apulse 1s infinite; }
+.amark .paw { fill: #a8612a; } /* brons (vanlig); silver och guld nedan (src/config/medals.ts) */
+.amark[data-rarity=uncommon] .paw { fill: #8d9aa6; }
+.amark[data-state=alert] .adot { animation: apulse 1s infinite; }
 .amark[data-state=flee] .adot { opacity: .45; transform: scale(.7); }
 .amark[data-state=gone] .adot { opacity: 0; }
 @keyframes apulse { 50% { transform: scale(1.2); } }
@@ -140,8 +140,8 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .stat span { color: var(--muted); }
 .install h3 { margin-bottom: 6px; }
 .install p { margin: 6px 0; }
-.amark[data-rarity=rare] .paw { fill: #7b4fa0; }
-.amark[data-rarity=very_rare] .paw { fill: #b8860b; } .amark[data-rarity=very_rare] .adot { transform: scale(1.15); }
+.amark[data-rarity=rare] .paw { fill: #d9a316; }
+.amark[data-rarity=very_rare] .paw { fill: #d9a316; } .amark[data-rarity=very_rare] .adot { transform: scale(1.15); }
 /* Fåglar lyfter, utter och bäver dyker undan (spec: Vatten). */
 .amark[data-state=flee][data-escape=fly] .adot { transform: translateY(-24px) scale(.6); opacity: .3; transition: transform 1.4s ease-out, opacity 1.4s; }
 .amark[data-state=gone][data-escape=dive] .adot { transform: scale(1.8); opacity: 0; }
@@ -165,9 +165,9 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .fbcell img { height: 58px; max-width: 100%; object-fit: contain; }
 .fbcell.missing img { filter: brightness(0) opacity(.45); }
 .fbcell.missing { cursor: default; opacity: .8; }
-.fbcell.r-uncommon { border-color: #9fd0e655; } .fbcell.r-rare { border-color: #c9a2e677; } .fbcell.r-very_rare { border-color: #f2d36b88; }
+/* Kanten i djurets metallfärg (brons, silver, guld), också för arter man inte hittat än: man ser vad som är värt mest. */
+.fbcell.r-common { border: 2px solid #a8612a; } .fbcell.r-uncommon { border: 2px solid #8d9aa6; } .fbcell.r-rare { border: 2px solid #d9a316; } .fbcell.r-very_rare { border: 2px solid #d9a316; box-shadow: 0 0 10px #ffd84a66; }
 .fbname { font-size: 13px; text-align: center; }
-.fbcount { color: var(--muted); font-size: 13px; }
 .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .thumb { aspect-ratio: 3 / 4; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: #000; cursor: pointer; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -177,7 +177,12 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .form h4 { margin: 8px 0 0; }
 .profilerow { justify-content: space-between; align-items: center; }
 .warn-text { color: var(--warn); }
-.profilechip { align-self: center; background: #1f231cd9; border: 1px solid #ffffff44; color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px #0005; }
+.profilechip { align-self: center; display: flex; align-items: center; gap: 12px; min-width: 220px; background: #1f231ce6; border: 2px solid var(--accent); color: var(--ink); border-radius: 999px; padding: 6px 16px 6px 6px; font: inherit; cursor: pointer; box-shadow: 0 2px 10px #0006; text-align: left; }
+.profilechip .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+.profilechip .who { display: flex; flex-direction: column; line-height: 1.15; flex: 1; }
+.profilechip .who small { font-size: 12px; color: var(--muted); }
+.profilechip .who b { font-size: 18px; }
+.profilechip .swap { font-size: 13px; color: var(--accent); font-weight: 600; }
 .field select { min-height: 44px; border-radius: 10px; background: var(--bg); color: var(--ink); border: 1px solid #ffffff22; padding: 0 10px; font: inherit; }
 
 /* Tips första gången och kortet när man trycker på ett djur. */
@@ -251,11 +256,11 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .amark .qring { display: none; }
 .amark[data-known="0"] { width: 34px; height: 34px; }
 .amark[data-known="0"] .adot { display: none; }
-.amark[data-known="0"] .qring { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 3px solid #6b4423; background: #fbf9f3cc; color: #2b2f27; font: 800 19px/1 system-ui, sans-serif; filter: drop-shadow(0 1px 2px #0006); transition: transform .3s, opacity .6s; }
-.amark[data-known="0"][data-rarity=uncommon] .qring { border-color: #2f6f8f; }
-.amark[data-known="0"][data-rarity=rare] .qring { border-color: #7b4fa0; }
-.amark[data-known="0"][data-rarity=very_rare] .qring { border-color: #b8860b; }
-.amark[data-known="0"][data-state=alert] .qring { border-color: #d9822b; animation: apulse 1s infinite; }
+.amark[data-known="0"] .qring { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 3px solid #a8612a; background: radial-gradient(circle at 35% 30%, #fff, #f3dfca); color: #6e3c14; font: 800 19px/1 system-ui, sans-serif; filter: drop-shadow(0 1px 2px #0006); transition: transform .3s, opacity .6s; }
+.amark[data-known="0"][data-rarity=uncommon] .qring { border-color: #8d9aa6; background: radial-gradient(circle at 35% 30%, #fff, #e3e8ec); color: #4e5a64; }
+.amark[data-known="0"][data-rarity=rare] .qring { border-color: #d9a316; background: radial-gradient(circle at 35% 30%, #fff, #fbe9a8); color: #7a5a00; }
+.amark[data-known="0"][data-rarity=very_rare] .qring { border-color: #d9a316; background: radial-gradient(circle at 35% 30%, #fff, #fbe9a8); color: #7a5a00; animation: goldglint 1.6s ease-in-out infinite; }
+.amark[data-known="0"][data-state=alert] .qring { animation: apulse 1s infinite; } /* oroligt: pulserar, färgen (metallen) är kvar */
 .amark[data-known="0"][data-state=flee] .qring { opacity: .45; transform: scale(.7); }
 .amark[data-known="0"][data-state=gone] .qring { opacity: 0; }
 
@@ -300,3 +305,17 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .progress-help table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .progress-help td { padding: 3px 0; vertical-align: top; }
 .progress-help td:last-child { text-align: right; color: var(--muted); padding-left: 12px; }
+
+/* Mycket sällsynt: guld som glittrar (fälttest 2). */
+@keyframes goldglint { 0%, 100% { box-shadow: 0 0 0 0 #ffd84a00; } 50% { box-shadow: 0 0 10px 3px #ffd84acc; } }
+.amark[data-rarity=very_rare] .adot { animation: goldglint 1.6s ease-in-out infinite; border-radius: 50%; }
+
+/* Startsidans siffror: titeln på en rad, poäng, arter och reservat i var sin kolumn (fälttest 2). */
+.homestats { text-align: center; text-shadow: 0 1px 2px #000c; }
+.homestats-title { font-weight: 800; font-size: 17px; color: #ffdc93; margin-bottom: 6px; }
+.homestats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.homestats-row span { display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--muted); font-size: 13px; }
+.homestats-row b { color: var(--ink); font-size: 18px; }
+/* Metallprick i Så spelar du. */
+.medal { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.medal.m-common { background: #a8612a; } .medal.m-uncommon { background: #8d9aa6; } .medal.m-rare, .medal.m-very_rare { background: #d9a316; } .medal.m-very_rare { box-shadow: 0 0 6px 2px #ffd84aaa; }

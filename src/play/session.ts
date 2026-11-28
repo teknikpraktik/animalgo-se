@@ -84,7 +84,7 @@ export interface WalkView {
   /** Annonserade observationer (ungefärlig plats). */
   sightings: { id: string; species: SpeciesId; lat: number; lon: number; untilMs: number }[];
   /** Spår mot djur som ännu inte syns. */
-  trails: { id: string; points: LatLon[] }[];
+  trails: { id: string; species: SpeciesId; points: LatLon[] }[];
   /** Ett djur i närheten förvarnar eller tittar: spelaren ska frysa. */
   freeze: "warn" | "look" | null;
   /** Frys-momentet: när förvarningen eller blicken slutar (ms), och när den började, för mätaren i rutan. */
