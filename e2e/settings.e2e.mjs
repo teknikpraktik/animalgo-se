@@ -6,7 +6,7 @@ const { base, page, check, done } = await setup({ out: OUT });
 try {
   await page.goto(base + "/");
   await page.getByTestId("profile-chip").waitFor({ timeout: 10000 });
-  check("startsidan visar aktiv profil", /Profil: Ranger/.test(await page.getByTestId("profile-chip").innerText()));
+  check("startsidan visar aktiv profil", /Profil: Ranger/.test(await page.getByTestId("profile-chip").getAttribute("aria-label")));
   await page.getByTestId("home-settings").click();
   await page.waitForURL("**/settings/");
   check("en sektion för profilen (inte två)", (await page.locator("section h3", { hasText: /^Profil/ }).count()) === 1);
@@ -23,18 +23,18 @@ try {
   await page.screenshot({ path: `${OUT}/01-settings-en.png`, fullPage: true });
   await page.goto(base + "/");
   await page.getByTestId("profile-chip").waitFor();
-  check("startsidan på engelska med Alva", /Profile: Alva/.test(await page.getByTestId("profile-chip").innerText()));
+  check("startsidan på engelska med Alva", /Profile: Alva/.test(await page.getByTestId("profile-chip").getAttribute("aria-label")));
   check("engelska: produktnamnet är SPÅR och sloganen engelsk", (await page.locator("h1.title").innerText()).trim() === "SPÅR" && (await page.locator(".homehead .sub").innerText()).includes("Make your mark"));
   await page.screenshot({ path: `${OUT}/start-en.png` });
   // Byt tillbaka till Ranger via profilväljaren: språket följer profilen (svenska).
   await page.getByTestId("profile-chip").click();
   await page.getByRole("button", { name: "Ranger", exact: true }).click();
-  await page.waitForFunction(() => /Profil: Ranger/.test(document.querySelector('[data-testid="profile-chip"]')?.textContent ?? ""), null, { timeout: 5000 });
+  await page.waitForFunction(() => /Profil: Ranger/.test(document.querySelector('[data-testid="profile-chip"]')?.getAttribute("aria-label") ?? ""), null, { timeout: 5000 });
   check("profilväljaren byter profil och språket följer med", true);
   await page.reload();
   await page.getByTestId("profile-chip").waitFor();
-  await page.waitForFunction(() => /Ranger/.test(document.querySelector('[data-testid="profile-chip"]')?.textContent ?? ""), null, { timeout: 5000 }).catch(() => undefined);
-  check("valet överlever omladdning", /Profil: Ranger/.test(await page.getByTestId("profile-chip").innerText()));
+  await page.waitForFunction(() => /Ranger/.test(document.querySelector('[data-testid="profile-chip"]')?.getAttribute("aria-label") ?? ""), null, { timeout: 5000 }).catch(() => undefined);
+  check("valet överlever omladdning", /Profil: Ranger/.test(await page.getByTestId("profile-chip").getAttribute("aria-label")));
   // Byte under en pågående promenad: tidigare var knapparna låsta. Nu pausas promenaden (efter bekräftelse) och bytet går igenom.
   page.on("dialog", (d) => void d.accept());
   await page.getByTestId("home-start").click();
@@ -53,7 +53,7 @@ try {
   for (const name of ["Ranger", "Alva", "Ranger", "Alva"]) {
     await page.getByTestId("profile-chip").click();
     await page.getByRole("button", { name, exact: true }).click({ timeout: 3000 }).catch(() => { ok = false; });
-    await page.waitForFunction((n) => (document.querySelector('[data-testid="profile-chip"]')?.textContent ?? "").includes(n), name, { timeout: 3000 }).catch(() => { ok = false; });
+    await page.waitForFunction((n) => (document.querySelector('[data-testid="profile-chip"]')?.getAttribute("aria-label") ?? "").includes(n), name, { timeout: 3000 }).catch(() => { ok = false; });
   }
   check("profilväljaren byter profil flera gånger i rad", ok);
 } catch (e) {

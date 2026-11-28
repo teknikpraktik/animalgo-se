@@ -24,6 +24,10 @@ try {
   await page.getByTestId("howto").click();
   check("Hur funkar det? visar stegen", (await page.locator('[data-testid="howto-steps"] li').count()) === 6);
   await page.screenshot({ path: `${OUT}/01-howto.png` });
+  const prog = await page.getByTestId("howto-progress").innerText().catch(() => "");
+  check("Hur funkar det? förklarar poäng, titlar och reservatsnivåer", /Mästerranger/.test(prog) && /1000 poäng/.test(prog) && /Nivå 3/.test(prog), prog.split("\n").slice(0, 3).join(" · "));
+  await page.getByTestId("howto-progress").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${OUT}/01b-howto-progress.png` });
   await page.getByText("Nu kör vi", { exact: true }).click();
   check("startsidan har tre stora knappar (ingen fälttestknapp)", (await page.locator(".homenav > .btn").count()) === 3 && (await page.getByText("Fälttest").count()) === 0);
   await page.waitForFunction(() => !document.querySelector('[data-testid="home-start"]')?.hasAttribute("disabled"), null, { timeout: 10000 });

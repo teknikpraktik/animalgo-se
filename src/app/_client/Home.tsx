@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ALL_SPECIES } from "@/engine/species";
-import { titleFor } from "@/engine/progress";
+import { TITLES, titleFor } from "@/engine/progress";
+import { LEVELS } from "@/engine/levels";
+import { RARITY_POINTS } from "@/engine/species";
 import { audio } from "./audio";
 import { mapCompass } from "./mapCompass";
 import { useLang, useT } from "./i18n";
@@ -69,11 +71,10 @@ export function Home() {
   return (
     <main className="home">
       {/* Bakgrundsbilden täcker hela skärmen, även under statusfältet och hemindikatorn (eget fast lager). Ingen mörk toning upptill. */}
-      <div className="homebg" aria-hidden="true" style={bg ? { backgroundImage: `linear-gradient(rgba(20,24,18,0) 45%, rgba(20,24,18,.82) 75%, rgba(20,24,18,.9)), url(${bg})` } : undefined} />
+      <div className="homebg" aria-hidden="true" style={bg ? { backgroundImage: `linear-gradient(rgba(20,24,18,.55), rgba(20,24,18,0) calc(var(--safe-top) + 28px)), linear-gradient(rgba(31,35,28,0) 45%, rgba(31,35,28,.85) 75%, #1f231c 96%), url(${bg})` } : undefined} />
       <header className="homehead">
         <h1 className="title">{t("app.name")}</h1>
         <p className="sub">{t("app.subtitle")}</p>
-        <p className="tagline">{t("app.tagline")}</p>
         {/* Diskret länk i stället för en knapp till: startsidan ska ha få knappar. */}
         <button className="howlink" onClick={() => setHowto(true)} data-testid="howto"><span aria-hidden="true">?</span>{t("howto.link")}</button>
       </header>
@@ -87,10 +88,21 @@ export function Home() {
           </div>
         )}
         {v?.profile && (
-          <button className="profilechip" onClick={() => setPicker(true)} data-testid="profile-chip">{t("home.profile", { name: v.profile.name })}</button>
+          <button className="profilechip" onClick={() => setPicker(true)} data-testid="profile-chip" aria-label={t("home.profile", { name: v.profile.name })}>
+            <span className="avatar" aria-hidden="true">{v.profile.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span>
+            <span className="who"><small>{t("home.playing")}</small><b>{v.profile.name}</b></span>
+            <span className="swap" aria-hidden="true">{t("home.switch")}</span>
+          </button>
         )}
         {v && v.storage === "ok" && (
-          <p className="muted center" data-testid="stats"><b>{t(`title.${titleFor(v.score.species.length)}`)}</b> · {t("home.stats", { points: v.score.total, species: v.score.species.length, total: ALL_SPECIES.length, ha: (v.totalAreaM2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1 }) })}</p>
+          <div className="homestats" data-testid="stats">
+            <div className="homestats-title">{t(`title.${titleFor(v.score.species.length)}`)}</div>
+            <div className="homestats-row">
+              <span><b>{v.score.total}</b>{t("home.statPoints")}</span>
+              <span><b>{v.score.species.length}/{ALL_SPECIES.length}</b>{t("home.statSpecies")}</span>
+              <span><b>{(v.totalAreaM2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1 })} ha</b>{t("home.statReserve")}</span>
+            </div>
+          </div>
         )}
         {going && v?.walk ? (
           <div className="card walkcard" data-testid="walk-active">
@@ -116,6 +128,22 @@ export function Home() {
               <li key={k}><span className="num" aria-hidden="true">{k === "safety" ? "!" : i + 1}</span><div><b>{t(`howto.${k}.title`)}</b><p>{t(`howto.${k}.body`)}</p></div></li>
             ))}
           </ol>
+          {/* Progressionen (fälttest 2): poäng per klass, titlar efter antal arter och reservatsnivåer. Talen kommer ur spelets konfiguration. */}
+          <div className="progress-help" data-testid="howto-progress">
+            <h3>{t("howto.progress.title")}</h3>
+            <p>{t("howto.progress.points")}</p>
+            <table><tbody>
+              {(["common", "uncommon", "rare", "very_rare"] as const).map((r) => <tr key={r}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`fieldbook.class.${r}`)} · {t(`medal.${r}`)}</td><td>{t("howto.progress.pointsN", { n: RARITY_POINTS[r] })}</td></tr>)}
+            </tbody></table>
+            <p>{t("howto.progress.titles")}</p>
+            <table><tbody>
+              {TITLES.map((x) => <tr key={x.id}><td>{t(`title.${x.id}`)}</td><td>{x.species === 0 ? t("howto.progress.start") : t("howto.progress.species", { n: x.species })}</td></tr>)}
+            </tbody></table>
+            <p>{t("howto.progress.levels")}</p>
+            <table><tbody>
+              {([1, 2, 3] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
+            </tbody></table>
+          </div>
         </Modal>
       )}
       {picker && v && (

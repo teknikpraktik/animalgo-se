@@ -9,7 +9,9 @@ import { Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSou
 import { useEffect, useRef, useState } from "react";
 import { haversineM, type LatLon } from "@/geo/geometry";
 import { wrap180 } from "@/sensors/heading";
-import { MAP_ATTRIBUTION, MAP_STYLE, MARSH_PATTERN, PAW_IMAGE, marshPattern, pawImage } from "./mapStyle";
+import { MAP_ATTRIBUTION, MAP_STYLE, MARSH_PATTERN, PAW_IMAGE, marshPattern, pawImage, pawImageId } from "./mapStyle";
+import { MEDAL, MEDAL_COLOR, type Medal } from "@/config/medals";
+import type { Rarity } from "@/engine/species";
 import { bearingDeg } from "@/geo/geometry";
 import { MAP_TEXTURES } from "./mapTextures";
 
@@ -63,7 +65,7 @@ export interface GameMapProps {
   reserves?: [number, number][][][];
   reserveLevels?: number[];
   /** Spår mot djur som inte syns än (prickar). */
-  trails?: { id: string; points: LatLon[] }[];
+  trails?: { id: string; rarity?: Rarity; points: LatLon[] }[];
   /** Observationer: ungefärlig plats och etikett. */
   sightings?: { id: string; lat: number; lon: number; label: string }[];
   /** Nyss tillagd yta (växer fram); byt `id` för att spela animationen igen. */
@@ -125,9 +127,10 @@ export default function GameMap(props: GameMapProps) {
       if (map.hasImage(id)) return;
       if (id === MARSH_PATTERN) map.addImage(id, marshPattern());
       else if (id === PAW_IMAGE) map.addImage(id, pawImage(), { pixelRatio: 2 });
+      else if (id.startsWith(`${PAW_IMAGE}-`)) map.addImage(id, pawImage(MEDAL_COLOR[id.slice(PAW_IMAGE.length + 1) as Medal] ?? undefined), { pixelRatio: 2 });
       else if (MAP_TEXTURES[id]) map.addImage(id, MAP_TEXTURES[id](), { pixelRatio: 2 });
     };
-    map.on("styledata", () => { for (const id of [MARSH_PATTERN, PAW_IMAGE, ...Object.keys(MAP_TEXTURES)]) addImage(id); });
+    map.on("styledata", () => { for (const id of [MARSH_PATTERN, PAW_IMAGE, ...(Object.keys(MEDAL_COLOR) as Medal[]).map(pawImageId), ...Object.keys(MAP_TEXTURES)]) addImage(id); });
     map.on("styleimagemissing", (e) => addImage(e.id));
     map.on("load", () => {
       map.addSource("acc", { type: "geojson", data: fc() });
@@ -140,10 +143,10 @@ export default function GameMap(props: GameMapProps) {
       map.addSource("closure", { type: "geojson", data: fc() });
       map.addLayer({ id: "closure", type: "fill", source: "closure", paint: { "fill-color": "#d9ffb8", "fill-opacity": 0 } });
       map.addSource("animal-prints", { type: "geojson", data: fc() });
-      map.addLayer({ id: "animal-prints", type: "symbol", source: "animal-prints", layout: { "icon-image": PAW_IMAGE, "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.55, 18, 1], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
+      map.addLayer({ id: "animal-prints", type: "symbol", source: "animal-prints", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.55, 18, 1], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
       map.addSource("trails", { type: "geojson", data: fc() });
       // Djurspår: tassavtryck vridna längs spåret mot djuret, omväxlande vänster och höger fot.
-      map.addLayer({ id: "trails", type: "symbol", source: "trails", layout: { "icon-image": PAW_IMAGE, "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 1.1], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
+      map.addLayer({ id: "trails", type: "symbol", source: "trails", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 1.1], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
       map.addSource("track", { type: "geojson", data: fc() });
       // Spåret där man gått: ljus kant under och en tydlig orange linje, som på en friluftsapp.
       map.addLayer({ id: "walked-case", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 18, 9], "line-opacity": 0.9 } });
@@ -193,7 +196,7 @@ export default function GameMap(props: GameMapProps) {
     src("trails", fc((props.trails ?? []).flatMap((tr) => tr.points.map((p, i) => {
       const a = tr.points[Math.min(i, tr.points.length - 2)], b = tr.points[Math.min(i + 1, tr.points.length - 1)];
       const r = tr.points.length > 1 ? bearingDeg(a, b) : 0;
-      return { type: "Feature", properties: { o: 0.4 + (0.6 * (i + 1)) / tr.points.length, r, off: [i % 2 ? 5 : -5, 0] }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } } as GeoJSON.Feature;
+      return { type: "Feature", properties: { o: 0.4 + (0.6 * (i + 1)) / tr.points.length, r, off: [i % 2 ? 5 : -5, 0], ...(tr.rarity ? { img: pawImageId(MEDAL[tr.rarity]) } : {}) }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } } as GeoJSON.Feature;
     }))));
   }, [loaded, props.trails]);
   // Observationer: en pulserande ring där arten sågs (ungefärligt).
@@ -237,7 +240,7 @@ export default function GameMap(props: GameMapProps) {
    */
   const animalMarkers = useRef(new Map<string, { m: Marker; el: HTMLDivElement; at: LatLon; from: LatLon; target: LatLon; t0: number; dur: number; lastPrint: LatLon }>());
   /** Avtryck som djuren lämnat efter sig (tonar bort efter PRINT_FADE_S). */
-  const prints = useRef<{ lat: number; lon: number; r: number; t: number; i: number }[]>([]);
+  const prints = useRef<{ lat: number; lon: number; r: number; t: number; i: number; img?: string }[]>([]);
   useEffect(() => {
     const map = mapRef.current;
     if (!loaded || !map) return;
@@ -349,7 +352,8 @@ export default function GameMap(props: GameMapProps) {
         x.m.setLngLat([x.at.lon, x.at.lat]);
         // Ett avtryck bakom djuret när det flyttat sig en bit: djuret syns som sitt eget spår, som tonar bort.
         if (haversineM(x.lastPrint, x.at) >= PRINT_STEP_M) {
-          prints.current.push({ lat: x.lastPrint.lat, lon: x.lastPrint.lon, r: bearingDeg(x.lastPrint, x.at), t: now, i: prints.current.length });
+          const rar = x.el.dataset.rarity as Rarity | undefined;
+          prints.current.push({ lat: x.lastPrint.lat, lon: x.lastPrint.lon, r: bearingDeg(x.lastPrint, x.at), t: now, i: prints.current.length, ...(rar && MEDAL[rar] ? { img: pawImageId(MEDAL[rar]) } : {}) });
           x.lastPrint = { lat: x.at.lat, lon: x.at.lon };
         }
       }
@@ -357,7 +361,7 @@ export default function GameMap(props: GameMapProps) {
         lastPrintDraw = now;
         prints.current = prints.current.filter((p) => now - p.t < PRINT_FADE_S * 1000);
         const ps = map.getSource("animal-prints") as GeoJSONSource | undefined;
-        ps?.setData(fc(prints.current.map((p, k) => ({ type: "Feature", properties: { r: p.r, o: 0.85 * (1 - (now - p.t) / (PRINT_FADE_S * 1000)), off: [k % 2 ? 4 : -4, 0] }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }) as GeoJSON.Feature)));
+        ps?.setData(fc(prints.current.map((p, k) => ({ type: "Feature", properties: { r: p.r, o: 0.85 * (1 - (now - p.t) / (PRINT_FADE_S * 1000)), off: [k % 2 ? 4 : -4, 0], ...(p.img ? { img: p.img } : {}) }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }) as GeoJSON.Feature)));
       }
       const h = P.getHeading ? P.getHeading() : P.heading ?? null;
       let turned = false;

@@ -123,6 +123,7 @@ export function Walk() {
   useEffect(() => { if (!hint) return; const h = setTimeout(() => setHint(null), 7000); return () => clearTimeout(h); }, [hint]);
   const reserves = useMemo(() => (v?.reserves ?? []).map((r) => r.rings), [v?.reserves]);
   const reserveLevels = useMemo(() => (v?.reserves ?? []).map((r) => levelForArea(r.areaM2)), [v?.reserves]);
+  const trails = useMemo(() => (v?.trails ?? []).map((x) => ({ id: x.id, rarity: SPECIES[x.species].rarity, points: x.points })), [v?.trails]);
   const sightings = useMemo(() => (v?.sightings ?? []).map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, label: t(`species.${x.species}`) })), [v?.sightings, t]);
   // Meddelanden från sessionen (inflyttning, ny nivå, observation).
   const lastNotice = useRef<number | null>(null);
@@ -160,7 +161,7 @@ export function Walk() {
 
   return (
     <main className="mapshell" onPointerDown={() => { audio.unlock(); void s.enableMotion(); }}>
-      <GameMap player={v.pos} accuracyM={v.accuracyM} heading={v.headingDeg} getHeading={getHeading} trackUp={trackUp} follow={follow} onUserMove={() => setFollow(false)} scale track={v.trackMap} reserves={reserves} reserveLevels={reserveLevels} closure={closure} animals={animals} sightings={sightings} trails={v.trails} onAnimalTap={setPicked} needle={needle} />
+      <GameMap player={v.pos} accuracyM={v.accuracyM} heading={v.headingDeg} getHeading={getHeading} trackUp={trackUp} follow={follow} onUserMove={() => setFollow(false)} scale track={v.trackMap} reserves={reserves} reserveLevels={reserveLevels} closure={closure} animals={animals} sightings={sightings} trails={trails} onAnimalTap={setPicked} needle={needle} />
       <div className="statusbar" data-testid="status">
         {/* GPS-status visas bara när den är för dålig för att spela. */}
         {v.stage === "walking" && (v.quality === "poor" || v.quality === "unavailable") && <span className={`gps q-${v.quality}`} data-testid="gps-warn">{t(`gps.quality.${v.quality}`)}</span>}
@@ -278,7 +279,7 @@ export function Walk() {
           <img src={result.url} alt="" className="photo" />
           {result.missed || !result.r ? <p>{t("result.missed")}</p> : (
             <div className="result-line" data-testid="result">
-              <span className="stars" aria-label={t("result.stars", { n: result.r.stars })}>{"★".repeat(result.r.stars)}{"☆".repeat(3 - result.r.stars)}</span>
+              <span className="chip good" data-testid="result-caught">{t("result.caught")}</span>
               {result.r.newSpecies && <span className="chip good">{t("result.newSpecies")}</span>}
               {result.r.variant && <span className="chip rare">{t("result.variant", { variant: t(`variant.${result.r.variant}` as "variant.dark") })}</span>}
               {result.r.newTitle && <span className="chip good" data-testid="new-title">{t("result.newTitle", { title: t(`title.${result.r.newTitle}`) })}</span>}

@@ -135,7 +135,7 @@ try {
     await page.getByTestId("shutter").click();
     await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
     const res = await page.getByTestId("result").innerText().catch(() => "");
-    check("fotot får betyg och poäng", /★/.test(res) && /poäng/.test(res), res.replace(/\n/g, " "));
+    check("fotot räknas som fotad (utan betyg) och ger poäng", /Fotad/.test(res) && !/★/.test(res) && /poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });
     await page.getByTestId("result-ok").click();
     // Fångad: djuret visas med en bild i en grön ring och går inte att fotografera igen.
@@ -174,7 +174,7 @@ try {
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
-  check("startsidan visar poäng och areal", /poäng/.test(stats) && /ha reservat/.test(stats), stats);
+  check("startsidan visar poäng och areal", /poäng/.test(stats) && /ha\s+reservat/.test(stats), stats.replace(/\n/g, " "));
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
@@ -235,7 +235,7 @@ try {
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("tiptoe"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor({ timeout: 10000 });
-  check("efter rensning är allt borta", /^.*0 poäng · 0 av 16 arter/.test(await page.getByTestId("stats").innerText()), await page.getByTestId("stats").innerText());
+  check("efter rensning är allt borta", /(^|\s)0\s+poäng\s+0\/16\s+arter\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
   await page.getByTestId("import-summary").waitFor({ timeout: 10000 });

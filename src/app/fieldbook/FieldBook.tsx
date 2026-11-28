@@ -14,7 +14,6 @@ import { useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { asciiFileName } from "@/config/brand";
 
-const stars = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
 const fmtHa = (m2: number) => (m2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: m2 < 100_000 ? 1 : 0 });
 /** Ett reservats utbredning [väst, syd, öst, nord] (yttre ringen). */
@@ -114,7 +113,6 @@ export function FieldBookPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt="" />}
                 <span className="fbname">{e.found ? t(`species.${e.species}`) : "?"}</span>
-                {e.found && <span className="fbstars">{stars(e.bestStars)}</span>}
               </button>
             );
           })}
@@ -123,7 +121,7 @@ export function FieldBookPage() {
       {open && !photo && (
         <Modal title={t(`species.${open.species}`)} onClose={() => setOpen(null)} actions={<button className="btn" onClick={() => setOpen(null)}>{t("common.close")}</button>}>
           <p className="muted">{t(`fieldbook.class.${SPECIES[open.species].rarity}`)} · {t("fieldbook.points", { n: SPECIES[open.species].points })}</p>
-          <p>{t("fieldbook.individuals", { n: open.individuals })} · {t("fieldbook.photos", { n: open.photos })} · {t("fieldbook.best", { stars: stars(open.bestStars) })}</p>
+          <p>{t("fieldbook.individuals", { n: open.individuals })} · {t("fieldbook.photos", { n: open.photos })}</p>
           {open.variants.length > 0 && <p className="rare-text">{t("fieldbook.variants", { list: open.variants.map((x) => t(`variant.${x}` as "variant.dark")).join(", ") })}</p>}
           {open.photoIds.length ? <div className="thumbs">{open.photoIds.map((id) => <Thumb key={id} repo={repo} id={id} onOpen={() => setPhoto(id)} />)}</div> : <p className="muted">{t("fieldbook.noPhotos")}</p>}
         </Modal>
