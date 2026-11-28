@@ -23,11 +23,12 @@ function sample(x0: number, x1: number, y0: number, y1: number, windows: number[
 const count = (cs: Candidate[], s: SpeciesId) => cs.filter((c) => c.species === s).length;
 
 describe("specens 15 arter och renen", () => {
-  it("alla arter har klass, poäng och rimliga värden", () => {
+  it("alla arter har klass och rimliga värden (inga poäng)", () => {
     expect(ALL_SPECIES).toHaveLength(16);
     for (const id of ALL_SPECIES) {
       const s = SPECIES[id];
-      expect(s.points).toBe({ common: 50, uncommon: 100, rare: 250, very_rare: 1000 }[s.rarity]);
+      expect(["common", "uncommon", "rare", "very_rare"]).toContain(s.rarity);
+      expect("points" in s).toBe(false);
       // Sällsynta djur märker en innan man är inom fotoavstånd; vanliga är lättare (EASE).
       if (s.rarity === "rare" || s.rarity === "very_rare") expect(s.photoM).toBeLessThanOrEqual(s.detectionM);
       expect(s.photoM).toBeGreaterThanOrEqual(BASE_SPECIES[id].photoM);

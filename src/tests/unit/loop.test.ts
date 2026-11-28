@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { ratePhoto } from "@/camera/rating";
-import { pointsForNew, scoreFrom } from "@/engine/scoring";
+import { collectionFrom } from "@/engine/collection";
 import { openDb } from "@/storage/idb";
 import { Repo, type Observation } from "@/storage/repo";
 
@@ -20,24 +20,18 @@ describe("fotobetyg", () => {
   });
 });
 
-describe("poäng", () => {
-  it("första fotot av en individ ger klasspoäng, fler foton av samma ger inget", () => {
-    expect(pointsForNew("roe_deer", false)).toBe(50);
-    expect(pointsForNew("moose", false)).toBe(100);
-    expect(pointsForNew("moose", true)).toBe(0);
-  });
-  it("totalen räknas om identiskt från observationerna, i vilken ordning de än läses", () => {
+describe("artsamlingen (inga poäng)", () => {
+  it("räknar fotograferade arter och individer; foton där djuret inte syns räknas inte; ordningen spelar ingen roll", () => {
     const obs = [
       { animalId: "a", species: "roe_deer" as const, stars: 2, tMs: 1 },
       { animalId: "a", species: "roe_deer" as const, stars: 3, tMs: 2 },
       { animalId: "b", species: "moose" as const, stars: 1, tMs: 3 },
       { animalId: "c", species: "badger" as const, stars: 0, tMs: 4 },
     ];
-    const s = scoreFrom(obs);
-    expect(s.total).toBe(150);
-    expect(s.individuals).toBe(2);
-    expect(s.bestStars).toEqual({ roe_deer: 3, moose: 1 });
-    expect(scoreFrom([...obs].reverse())).toEqual(s);
+    const c = collectionFrom(obs);
+    expect(c).toEqual({ species: ["roe_deer", "moose"], individuals: 2 });
+    expect(collectionFrom([...obs].reverse())).toEqual(c);
+    expect(Object.keys(c)).not.toContain("total");
   });
 });
 
@@ -47,11 +41,11 @@ describe("lagringslagret", () => {
     let repo = new Repo(db);
     const p = await repo.ensureProfile("sv", 1);
     expect((await repo.ensureProfile("en", 2)).id).toBe(p.id);
-    await repo.saveWalk({ id: "w1", profileId: p.id, startedAt: 1, endedAt: null, distanceM: 0, trackPoints: 0, photos: 0, points: 0, addedM2: 0 });
+    await repo.saveWalk({ id: "w1", profileId: p.id, startedAt: 1, endedAt: null, distanceM: 0, trackPoints: 0, photos: 0, addedM2: 0 });
     const pts = Array.from({ length: 120 }, (_, i) => ({ lat: 59 + i * 1e-4, lon: 13, tMs: i * 4000, accuracyM: 5 }));
     for (let seq = 0; seq * 50 < pts.length; seq++) await repo.saveChunk(p.id, "w1", seq, pts.slice(seq * 50, seq * 50 + 50));
     await repo.replaceReserves(p.id, [{ id: "r1", rings: [[[13, 59], [13.001, 59], [13.001, 59.001]]], areaM2: 5000, createdAt: 1, updatedAt: 1 }]);
-    const o: Observation = { id: "o1", profileId: p.id, walkId: "w1", animalId: "a", species: "roe_deer", photoId: "ph", stars: 2, points: 50, distM: 20, tMs: 5, lat: 59, lon: 13 };
+    const o: Observation = { id: "o1", profileId: p.id, walkId: "w1", animalId: "a", species: "roe_deer", photoId: "ph", stars: 2, distM: 20, tMs: 5, lat: 59, lon: 13 };
     await repo.addObservation(o);
     db.close();
     db = await openDb(indexedDB, "tiptoe-test-repo");

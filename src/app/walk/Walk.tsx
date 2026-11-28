@@ -104,7 +104,7 @@ export function Walk() {
   useEffect(() => { if (camera && (v?.tempo === "walk" || v?.tempo === "run")) setCamera(null); }, [camera, v?.tempo]);
 
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
-  const known = useMemo(() => new Set(v?.score.species ?? []), [v?.score.species]);
+  const known = useMemo(() => new Set(v?.collection.species ?? []), [v?.collection.species]);
   const nameOf = useCallback((sp: SpeciesId) => (known.has(sp) ? t(`species.${sp}`) : t("animal.unknown")), [known, t]);
   const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, look: a.look, headingDeg: a.headingDeg, known: known.has(a.species), ...(a.caught ? { caught: true, img: manifest?.species[a.species]?.views.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: nameOf(a.species), m: Math.round(a.distM) }) })), [v?.animals, t, nameOf, known, manifest]);
   // Tryck på ett djur: ett kort med vad det är, hur långt bort och vad det gör. Stängs efter 6 s, vid tryck eller när djuret är borta.
@@ -155,7 +155,7 @@ export function Walk() {
     setCamera(null);
     if (!id) return;
     const r = await s.photo(id, shot);
-    setResult({ r, url: URL.createObjectURL(shot.blob), blob: shot.blob, missed: !r || r.stars === 0 });
+    setResult({ r, url: URL.createObjectURL(shot.blob), blob: shot.blob, missed: !r || !r.inFrame });
   };
   const near = v.photoTarget ? v.animals.find((a) => a.id === v.photoTarget!.id) : null;
 
@@ -254,7 +254,6 @@ export function Walk() {
             <div><b>{summary.photos}</b><span>{t("summary.photos")}</span></div>
             <div><b>{summary.newSpecies}</b><span>{t("summary.newSpecies")}</span></div>
             <div><b>{fmtHa(summary.addedM2)} ha</b><span>{t("summary.area")}</span></div>
-            <div><b>{summary.points}</b><span>{t("summary.points")}</span></div>
           </div>
           {summary.addedM2 <= 0 && summary.distanceM >= 200 && <p data-testid="summary-no-reserve">{t("summary.noReserve")}</p>}
         </Modal>
@@ -282,8 +281,7 @@ export function Walk() {
               <span className="chip good" data-testid="result-caught">{t("result.caught")}</span>
               {result.r.newSpecies && <span className="chip good">{t("result.newSpecies")}</span>}
               {result.r.variant && <span className="chip rare">{t("result.variant", { variant: t(`variant.${result.r.variant}` as "variant.dark") })}</span>}
-              {result.r.newTitle && <span className="chip good" data-testid="new-title">{t("result.newTitle", { title: t(`title.${result.r.newTitle}`) })}</span>}
-              <span>{result.r.points ? t("result.points", { n: result.r.points }) : t("result.noPoints")}</span>
+              {!result.r.newSpecies && <span className="muted">{t("result.knownSpecies")}</span>}
             </div>
           )}
         </Modal>

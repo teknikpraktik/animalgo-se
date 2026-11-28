@@ -7,7 +7,7 @@ import { newEngineState, WorldEngine, type Animal, type EngineEvent } from "@/en
 import { hash32 } from "@/engine/hash";
 import { LevelIndex, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
 import { OBSERVATION, chooseResident, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
-import { scoreFrom, type ScoreSummary } from "@/engine/scoring";
+import { collectionFrom, type Collection } from "@/engine/collection";
 import { SPECIES, type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
 import { bearingDeg, haversineM, type LatLon } from "@/geo/geometry";
@@ -21,7 +21,6 @@ import { SpeedTracker } from "@/sensors/speed";
 import { currentTempo, StepDetector } from "@/sensors/tempo";
 import { CHUNK_POINTS, type Observation, type Profile, type Repo, type WalkMeta } from "@/storage/repo";
 import { FieldLog, loadLog } from "./fieldlog";
-import { titleFor, type TitleId } from "@/engine/progress";
 import { SoundDirector, ambienceFor, type Ambience, type SoundCue } from "@/audio/director";
 import { dayPhase } from "@/engine/sun";
 
@@ -96,7 +95,8 @@ export interface WalkView {
    * svag GPS.
    */
   photoTarget: { id: string; ready: boolean; why: null | "move" | "settle" | "gps"; fromMs?: number; readyAtMs?: number } | null;
-  score: ScoreSummary;
+  /** Artsamlingen: fotograferade arter och individer (inga poäng). */
+  collection: Collection;
   env: "none" | "loading" | "ok" | "missing";
   storage: "ok" | "none";
 }
@@ -104,13 +104,14 @@ export interface WalkView {
 export type NoticeKey = "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.trackGap";
 
 /** Sammanfattning efter en avslutad promenad. */
-export interface WalkSummary { distanceM: number; durationS: number; photos: number; points: number; addedM2: number; newSpecies: number }
+export interface WalkSummary { distanceM: number; durationS: number; photos: number; addedM2: number; newSpecies: number }
 
 
 /** Väderstreck för en bäring (för observationer). */
 export const compassPoint = (deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW" => (["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const)[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
-export interface PhotoResult { stars: Rating["stars"]; rating: Rating; points: number; newSpecies: boolean; species: SpeciesId; variant?: string; photoId: string; observation: Observation | null; newTitle: TitleId | null }
+/** Ett taget foto: kom djuret med i bild (då är det fotograferat), är det en ny art i samlingen. `rating` räknas internt men visas inte. */
+export interface PhotoResult { inFrame: boolean; rating: Rating; newSpecies: boolean; species: SpeciesId; variant?: string; photoId: string; observation: Observation | null }
 
 const ENV_RADIUS_M = 900;
 const ENV_RELOAD_M = 500;
@@ -170,7 +171,7 @@ export class WalkSession {
     this.provider = new GpsProvider(d.geo, () => this.now());
     this.view = {
       stage: "loading", profile: null, profiles: [], walk: null, pos: null, accuracyM: null, quality: "unavailable", headingDeg: null, tempo: "still", tempoSource: "gps", gpsError: null,
-      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], freeze: null, freezeSpan: null, animals: [], photoTarget: null, score: scoreFrom([]), env: "none", storage: d.repo ? "ok" : "none",
+      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], freeze: null, freezeSpan: null, animals: [], photoTarget: null, collection: collectionFrom([]), env: "none", storage: d.repo ? "ok" : "none",
     };
   }
 
@@ -204,7 +205,7 @@ export class WalkSession {
     const [reserves, observations, active, residents] = await Promise.all([repo.reserves(profile.id), repo.observations(profile.id), repo.activeWalk(profile.id), repo.residents(profile.id)]);
     this.observations = observations;
     this.residents = residents;
-    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), score: scoreFrom(observations), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
+    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), collection: collectionFrom(observations), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
     if (active) {
       this.track = await repo.track(profile.id, active.id);
       this.savedChunks = Math.ceil(this.track.length / CHUNK_POINTS);
@@ -288,7 +289,7 @@ export class WalkSession {
     const repo = this.d.repo, profile = this.view.profile;
     let walk = this.view.walk;
     if (!walk) {
-      walk = { id: this.id(), profileId: profile?.id ?? "p1", startedAt: this.now(), endedAt: null, distanceM: 0, trackPoints: 0, photos: 0, points: 0, addedM2: 0 };
+      walk = { id: this.id(), profileId: profile?.id ?? "p1", startedAt: this.now(), endedAt: null, distanceM: 0, trackPoints: 0, photos: 0, addedM2: 0 };
       this.track = []; this.savedChunks = 0; this.addedThisWalkM2 = 0;
       this.engine = new WorldEngine(newEngineState(this.now()), emptyEnv);
       this.fieldLog = new FieldLog(walk.id, this.now(), this.d.build ?? "dev", this.d.userAgent, this.d.standalone);
@@ -314,14 +315,14 @@ export class WalkSession {
     const w = this.view.walk, repo = this.d.repo, p = this.view.profile;
     if (w && repo && p) {
       await this.recomputeReserves(true);
-      this.fieldLog?.summarize({ distanceM: Math.round(w.distanceM), trackPoints: this.track.length, addedM2: Math.round(this.addedThisWalkM2), points: w.points, durationS: Math.round((this.now() - w.startedAt) / 1000) });
+      this.fieldLog?.summarize({ distanceM: Math.round(w.distanceM), trackPoints: this.track.length, addedM2: Math.round(this.addedThisWalkM2), durationS: Math.round((this.now() - w.startedAt) / 1000) });
       if (this.fieldLog) await this.fieldLog.save(repo.db).catch(() => undefined);
       const done = { ...w, endedAt: this.now(), trackPoints: this.track.length };
       await repo.saveWalk(done);
       await repo.deleteSnapshot(p.id, w.id);
       this.log("walk_end", { walk: w.id, points: this.track.length, addedM2: Math.round(this.addedThisWalkM2) });
       const mine = this.observations.filter((o) => o.walkId === w.id && o.stars > 0);
-      summary = { distanceM: w.distanceM, durationS: Math.max(0, Math.round((done.endedAt - w.startedAt) / 1000)), photos: w.photos, points: w.points, addedM2: Math.max(this.addedThisWalkM2, w.addedM2 ?? 0), newSpecies: new Set(mine.map((o) => o.species).filter((x) => !speciesBefore.has(x))).size };
+      summary = { distanceM: w.distanceM, durationS: Math.max(0, Math.round((done.endedAt - w.startedAt) / 1000)), photos: w.photos, addedM2: Math.max(this.addedThisWalkM2, w.addedM2 ?? 0), newSpecies: new Set(mine.map((o) => o.species).filter((x) => !speciesBefore.has(x))).size };
     }
     this.engine = null;
     this.fieldLog = null;
@@ -607,7 +608,7 @@ export class WalkSession {
   /** Individen är fångad: profilen har ett godkänt foto av den (fälttest 2: en fångad individ går inte att fotografera igen). */
   private isCaught(animalId: string): boolean { return this.observations.some((o) => o.animalId === animalId && o.stars > 0); }
 
-  /** Ett taget foto: betyg, sparat foto, observation och poäng (första fotot av en individ). */
+  /** Ett taget foto: sparat foto och, om djuret kom med i bild, en observation (individen är fotograferad, kanske en ny art). */
   async photo(animalId: string, shot: { blob: Blob; width: number; height: number; placement: Placement }): Promise<PhotoResult | null> {
     const a = this.engine?.s.active.find((x) => x.id === animalId), pos = this.view.pos, w = this.view.walk, p = this.view.profile;
     if (!a || !pos || !w || !p || this.isCaught(a.id)) return null;
@@ -617,24 +618,21 @@ export class WalkSession {
     const photoId = `ph${this.id()}`;
     await this.d.repo?.savePhoto({ id: photoId, profileId: p.id, createdAt: this.now(), blob: shot.blob, width: shot.width, height: shot.height, meta: { animalId, species: a.species, stars: rating.stars } });
     w.photos++;
-    let observation: Observation | null = null, points = 0;
-    const before = scoreFrom(this.observations);
-    if (rating.stars > 0) {
-      const already = this.observations.some((o) => o.animalId === a.id && o.stars > 0);
-      points = already ? 0 : sp.points;
-      observation = { id: `o${this.id()}`, profileId: p.id, walkId: w.id, animalId: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, stars: rating.stars as 1 | 2 | 3, points, distM: Math.round(distM), tMs: this.now(), lat: a.pos.lat, lon: a.pos.lon };
+    let observation: Observation | null = null;
+    const before = collectionFrom(this.observations);
+    const inFrame = rating.stars > 0;
+    if (inFrame) {
+      observation = { id: `o${this.id()}`, profileId: p.id, walkId: w.id, animalId: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, stars: rating.stars as 1 | 2 | 3, distM: Math.round(distM), tMs: this.now(), lat: a.pos.lat, lon: a.pos.lon };
       this.observations.push(observation);
       await this.d.repo?.addObservation(observation);
-      w.points += points;
     }
     await this.d.repo?.saveWalk(w);
-    const score = scoreFrom(this.observations);
-    this.set({ score, walk: { ...w } });
-    const newSpecies = !before.species.includes(a.species) && score.species.includes(a.species);
-    const tBefore = titleFor(before.species.length), tAfter = titleFor(score.species.length);
-    this.log("photo_rated", { animalId, species: a.species, stars: rating.stars, distM: Math.round(distM), points, newSpecies });
+    const collection = collectionFrom(this.observations);
+    this.set({ collection, walk: { ...w } });
+    const newSpecies = !before.species.includes(a.species) && collection.species.includes(a.species);
+    this.log("photo_rated", { animalId, species: a.species, inFrame, distM: Math.round(distM), newSpecies });
     this.saveLog();
-    return { stars: rating.stars, rating, points, newSpecies, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, observation, newTitle: tAfter !== tBefore ? tAfter : null };
+    return { inFrame, rating, newSpecies, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, observation };
   }
 
   /** För fältdiagnostik och e2e. */

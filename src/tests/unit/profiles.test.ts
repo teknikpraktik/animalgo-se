@@ -22,13 +22,13 @@ describe("profiler", () => {
     for (const p of [first, kid]) {
       await repo.replaceReserves(p.id, [{ id: `r-${p.id}`, rings: [], areaM2: 1, createdAt: 0, updatedAt: 0 }]);
       await repo.savePhoto({ id: `ph-${p.id}`, profileId: p.id, createdAt: 0, blob: new Blob(["x"]), width: 1, height: 1 });
-      await repo.addObservation({ id: `o-${p.id}`, profileId: p.id, walkId: "w", animalId: "a", species: "hare", photoId: `ph-${p.id}`, stars: 2, points: 50, distM: 10, tMs: 1, lat: 0, lon: 0 });
+      await repo.addObservation({ id: `o-${p.id}`, profileId: p.id, walkId: "w", animalId: "a", species: "hare", photoId: `ph-${p.id}`, stars: 2, distM: 10, tMs: 1, lat: 0, lon: 0 });
     }
     // Den aktiva profilen överlever en omstart.
     const s2 = new WalkSession({ geo: undefined, repo, loadEnv: async () => simEnvironment(), now: () => 2000 });
     await s2.init("sv");
     expect(s2.getView().profile?.id).toBe(kid.id);
-    expect(s2.getView().score.total).toBe(50);
+    expect(s2.getView().collection.species).toEqual(["hare"]);
     expect(await s2.deleteProfile(kid.id)).toBe(true);
     expect(s2.getView().profile?.id).toBe(first.id);
     expect(await repo.reserves(kid.id)).toEqual([]);

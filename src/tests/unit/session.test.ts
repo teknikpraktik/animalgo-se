@@ -91,9 +91,12 @@ describe("promenadsessionen", () => {
     expect(v.photoTarget?.id).toBe(animal.id);
     expect(v.photoTarget?.ready).toBe(true);
     const res = await a.s.photo(animal.id, { blob: new Blob(["x"]), width: 10, height: 10, placement: { x: 0.5, y: 0.6, heightFrac: 0.2, offAxisDeg: 0, inFrame: true } });
-    expect(res?.stars).toBeGreaterThanOrEqual(2);
-    expect(res?.points).toBeGreaterThan(0);
+    expect(res?.inFrame).toBe(true);
     expect(res?.newSpecies).toBe(true);
+    expect(res && "points" in res).toBe(false);
+    expect(a.s.getView().collection.species).toContain(animal.species);
+    // Inga poäng sparas längre.
+    expect((await a.repo.observations(v.profile!.id))[0].points).toBeUndefined();
     // Fångad (fälttest 2): individen visas som fångad, är inget fotomål längre och går inte att fotografera igen.
     a.advance(1000); a.fix(me);
     const after = a.s.getView();
@@ -101,7 +104,7 @@ describe("promenadsessionen", () => {
     expect(after.photoTarget?.id).not.toBe(animal.id);
     const again = await a.s.photo(animal.id, { blob: new Blob(["y"]), width: 10, height: 10, placement: { x: 0.5, y: 0.6, heightFrac: 0.2, offAxisDeg: 0, inFrame: true } });
     expect(again).toBeNull();
-    expect(a.s.getView().score.total).toBe(res!.points);
+    expect(a.s.getView().collection.individuals).toBe(1);
     expect((await a.repo.observations(v.profile!.id)).length).toBe(1);
     void target;
     a.db.close();

@@ -24,7 +24,7 @@ try {
   await page.goto(base + "/");
   await page.getByTestId("profile-chip").waitFor();
   check("startsidan på engelska med Alva", /Profile: Alva/.test(await page.getByTestId("profile-chip").getAttribute("aria-label")));
-  check("engelska: produktnamnet är SPÅR och sloganen engelsk", (await page.locator("h1.title").innerText()).trim() === "SPÅR" && (await page.locator(".homehead .sub").innerText()).includes("Make your mark"));
+  check("engelska: produktnamnet är SPÅR, taglinen How wild are you? och knapparna Explore och Field journal", (await page.locator("h1.title").innerText()).trim() === "SPÅR" && (await page.locator(".homehead .tagline").innerText()) === "How wild are you?" && (await page.getByTestId("home-start").innerText()).includes("Explore") && (await page.getByTestId("home-fieldbook").innerText()).includes("Field journal"));
   await page.screenshot({ path: `${OUT}/start-en.png` });
   // Byt tillbaka till Ranger via profilväljaren: språket följer profilen (svenska).
   await page.getByTestId("profile-chip").click();

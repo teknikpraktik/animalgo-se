@@ -19,7 +19,7 @@ const fix = (p, ms = 1000) => page.evaluate(([p, ms]) => {
   window.__simT += ms;
   window.__tiptoe.injectGps({ type: "fix", receivedAtMs: window.__simT, fix: { latitude: p.latitude, longitude: p.longitude, accuracyM: 5, timestampMs: window.__simT, speedMps: null, headingDeg: null } });
 }, [p, ms]);
-const view = () => page.evaluate(() => { const v = window.__tiptoe.getView(); return { stage: v.stage, reserves: v.reserves.length, area: v.totalAreaM2, animals: v.animals, photoTarget: v.photoTarget, score: v.score.total, track: v.track.length, env: v.env, pos: v.pos }; });
+const view = () => page.evaluate(() => { const v = window.__tiptoe.getView(); return { stage: v.stage, reserves: v.reserves.length, area: v.totalAreaM2, animals: v.animals, photoTarget: v.photoTarget, species: v.collection.species.length, track: v.track.length, env: v.env, pos: v.pos }; });
 async function walkLine(from, bearing, dist, speed = 1.3) {
   let p = from;
   for (let d = 0; d < dist; d += speed) { p = destPoint(p, speed, bearing); await fix(p); }
@@ -135,7 +135,7 @@ try {
     await page.getByTestId("shutter").click();
     await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
     const res = await page.getByTestId("result").innerText().catch(() => "");
-    check("fotot räknas som fotad (utan betyg) och ger poäng", /Fotad/.test(res) && !/★/.test(res) && /poäng/.test(res), res.replace(/\n/g, " "));
+    check("fotot räknas som fotad, ny art, utan betyg och poäng", /Fotad/.test(res) && /Ny art/.test(res) && !/★|poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });
     await page.getByTestId("result-ok").click();
     // Fångad: djuret visas med en bild i en grön ring och går inte att fotografera igen.
@@ -154,7 +154,7 @@ try {
   await page.getByTestId("menu").click();
   const before = await view();
 
-  // Omstart: appen öppnas igen på startsidan. En promenad som är igång öppnas direkt (ingen paus), med reservat, spår och poäng kvar.
+  // Omstart: appen öppnas igen på startsidan. En promenad som är igång öppnas direkt (ingen paus), med reservat, spår och arter kvar.
   // Testets simulerade klocka ligger i juni, så promenaden räknas som gammal (> 3 h): först frågas Fortsätt/Avsluta.
   await page.goto(base + "/");
   await page.getByTestId("stale-continue").waitFor({ timeout: 10000 }).catch(() => undefined);
@@ -164,7 +164,7 @@ try {
   await page.waitForFunction(() => window.__tiptoe?.getView().stage === "walking", null, { timeout: 10000 }).catch(() => undefined);
   const after = await view();
   check("Fortsätt öppnar promenaden och den är igång direkt (ingen paus)", page.url().endsWith("/walk/") && after.stage === "walking", `${page.url()} ${after.stage}`);
-  check("efter omstart: reservat, spår och poäng finns kvar", after.reserves === before.reserves && after.track === before.track && after.score === before.score, `reservat ${after.reserves}, spår ${after.track}, poäng ${after.score}`);
+  check("efter omstart: reservat, spår och arter finns kvar", after.reserves === before.reserves && after.track === before.track && after.species === before.species, `reservat ${after.reserves}, spår ${after.track}, arter ${after.species}`);
   await clock();
   await page.getByTestId("menu").click();
   await page.getByTestId("end").click();
@@ -174,13 +174,13 @@ try {
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
-  check("startsidan visar poäng och areal", /poäng/.test(stats) && /ha\s+reservat/.test(stats), stats.replace(/\n/g, " "));
+  check("startsidan visar upptäckta arter och reservatsyta, inga poäng", /1\/16\s+Upptäckta arter/.test(stats) && /ha\s+Reservatsyta/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
   await page.waitForFunction(() => /1\/16/.test(document.querySelector('[data-testid="fieldbook-head"]')?.textContent ?? ""), null, { timeout: 5000 }).catch(() => undefined);
   const head = await page.getByTestId("fieldbook-head").innerText({ timeout: 5000 });
-  check("fältdagboken räknar arter och visar titel", /1\/16 arter/.test(head) && /Nykomling/.test(head), head.replace(/\n/g, " "));
+  check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 16 arter upptäckta/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
   const found = page.locator(".fbcell.found");
   check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing").count()) === 15);
   await found.first().click();
@@ -235,7 +235,7 @@ try {
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("tiptoe"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor({ timeout: 10000 });
-  check("efter rensning är allt borta", /(^|\s)0\s+poäng\s+0\/16\s+arter\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
+  check("efter rensning är allt borta", /0\/16\s+Upptäckta arter\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
   await page.getByTestId("import-summary").waitFor({ timeout: 10000 });
@@ -247,7 +247,7 @@ try {
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor();
   const statsAfter = await page.getByTestId("stats").innerText();
-  check("startsidan visar samma poäng, arter och areal igen", statsAfter === stats, `${statsAfter} (före: ${stats})`);
+  check("startsidan visar samma arter och areal igen", statsAfter === stats, `${statsAfter} (före: ${stats})`);
   void ctx;
 } catch (e) {
   check("oväntat fel", false, String(e));

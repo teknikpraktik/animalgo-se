@@ -30,8 +30,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
 
 /* Start */
-.home { position: relative; isolation: isolate; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; padding: calc(48px + var(--safe-top)) 24px calc(32px + var(--safe-bottom));
-  background: transparent; }
+.home { position: relative; isolation: isolate; min-height: 100%; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(10px + var(--safe-top)) 20px calc(24px + var(--safe-bottom)); background: transparent; overflow-x: hidden; }
 /* Fast lager bakom startsidan: hela skärmen (stora viewporten), så att inget tomt band syns längst ner i en installerad app. */
 .homebg { position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; bottom: auto; min-height: 100%;
   background: radial-gradient(120% 70% at 50% 0%, #4a4a33 0%, #2b2f27 45%, #1a1d17 100%); background-size: cover; background-position: center; }
@@ -40,16 +39,10 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
  * i sidans bakgrundsfärg längst ner, och lagret fortsätter nedåt i samma färg, så att det inte syns någon skarv var det än slutar.
  */
 .homebg::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: calc(200px + var(--safe-bottom)); background: #1f231c; }
-.homehead .title, .homehead .sub, .homehead .tagline { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.65), 0 0 4px rgba(0, 0, 0, 0.5); }
-.homehead .sub { color: #ffdc93; }
-.homehead .tagline { color: #e8e2d2; }
 .fbhead { background-size: cover; background-position: center; }
-.homehead { text-align: center; margin-top: 12vh; }
 /* Logotypen SPÅR: ringen över Å får plats (radhöjd och luft ovanför), versaler med lite spärrning. */
 .title { margin: 0; padding-top: 0.12em; font-size: 60px; line-height: 1.15; font-weight: 800; letter-spacing: 0.12em; margin-right: -0.12em; }
-.sub { margin: 8px 0 0; font-size: 15px; letter-spacing: 0.02em; color: var(--accent); font-weight: 600; }
 .tagline { margin: 24px 0 0; color: var(--muted); font-style: italic; }
-.homenav { display: flex; flex-direction: column; gap: 12px; max-width: 420px; width: 100%; margin: 0 auto; }
 
 /* Karta */
 .mapshell { position: fixed; inset: 0; overflow: hidden; }
@@ -177,12 +170,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .form h4 { margin: 8px 0 0; }
 .profilerow { justify-content: space-between; align-items: center; }
 .warn-text { color: var(--warn); }
-.profilechip { align-self: center; display: flex; align-items: center; gap: 12px; min-width: 220px; background: #1f231ce6; border: 2px solid var(--accent); color: var(--ink); border-radius: 999px; padding: 6px 16px 6px 6px; font: inherit; cursor: pointer; box-shadow: 0 2px 10px #0006; text-align: left; }
-.profilechip .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
-.profilechip .who { display: flex; flex-direction: column; line-height: 1.15; flex: 1; }
-.profilechip .who small { font-size: 12px; color: var(--muted); }
-.profilechip .who b { font-size: 18px; }
-.profilechip .swap { font-size: 13px; color: var(--accent); font-weight: 600; }
 .field select { min-height: 44px; border-radius: 10px; background: var(--bg); color: var(--ink); border: 1px solid #ffffff22; padding: 0 10px; font: inherit; }
 
 /* Tips första gången och kortet när man trycker på ett djur. */
@@ -218,8 +205,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .switch.on span { transform: translateX(20px); }
 
 /* "Hur funkar det?": en diskret textlänk under taglinen, och stegen i ett ark. */
-.howlink { margin: 14px auto 0; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 0; border-radius: 999px; background: #00000040; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; text-shadow: 0 1px 2px #000a; }
-.howlink span { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 13px; text-shadow: none; }
 .howto { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .howto li { display: flex; gap: 12px; align-items: flex-start; }
 .howto .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; }
@@ -310,12 +295,34 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 @keyframes goldglint { 0%, 100% { box-shadow: 0 0 0 0 #ffd84a00; } 50% { box-shadow: 0 0 10px 3px #ffd84acc; } }
 .amark[data-rarity=very_rare] .adot { animation: goldglint 1.6s ease-in-out infinite; border-radius: 50%; }
 
-/* Startsidans siffror: titeln på en rad, poäng, arter och reservat i var sin kolumn (fälttest 2). */
-.homestats { text-align: center; text-shadow: 0 1px 2px #000c; }
-.homestats-title { font-weight: 800; font-size: 17px; color: #ffdc93; margin-bottom: 6px; }
-.homestats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.homestats-row span { display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--muted); font-size: 13px; }
-.homestats-row b { color: var(--ink); font-size: 18px; }
 /* Metallprick i Så spelar du. */
 .medal { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 .medal.m-common { background: #a8612a; } .medal.m-uncommon { background: #8d9aa6; } .medal.m-rare, .medal.m-very_rare { background: #d9a316; } .medal.m-very_rare { box-shadow: 0 0 6px 2px #ffd84aaa; }
+
+/*
+ * Startsidan (fälttest 2): toppfält, titelyta, progressionskort och två knappar. Flexibel höjd: titeln ligger i övre tredjedelen, korten och
+ * knapparna längst ner; på låga skärmar får sidan rulla hellre än att något blir för litet.
+ */
+.hometop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.homeprofile { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 62%; padding: 4px 12px 4px 4px; border: 1px solid #ffffff1f; border-radius: 22px; background: #141811a6; color: var(--ink); font: inherit; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.homeprofile .avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+.homeprofile .name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.homeprofile svg { flex: none; opacity: .8; }
+.hometop-icons { display: flex; gap: 8px; }
+.iconlink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ffffff1f; border-radius: 50%; background: #141811a6; color: var(--ink); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.homehead { text-align: center; margin-top: clamp(28px, 9dvh, 96px); }
+.homehead .title { text-shadow: 0 1px 2px #000c, 0 0 18px #0009; }
+.homehead .tagline { margin: 6px 0 0; font-size: 18px; font-weight: 500; letter-spacing: .03em; color: #f4ecd8; text-shadow: 0 1px 2px #000c, 0 0 12px #0009; }
+.homebottom { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; margin: auto auto 0; padding-top: 28px; }
+.homecards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+.homecard { display: flex; flex-direction: column; gap: 2px; min-height: 92px; padding: 12px 14px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.homecard-icon { color: var(--accent); display: flex; height: 22px; }
+.homecard b { font-size: 24px; font-weight: 700; line-height: 1.15; margin-top: 2px; }
+.homecard-label { font-size: 13px; color: var(--muted); }
+.homecard-bar { display: block; height: 4px; margin-top: 8px; border-radius: 2px; background: #ffffff1f; overflow: hidden; }
+.homecard-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.btn.homego { min-height: 58px; border-radius: 16px; font-size: 18px; font-weight: 700; gap: 10px; }
+.btn.homebook { min-height: 50px; border-radius: 16px; background: #141811b3; border: 1px solid #ffffff26; gap: 10px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.btn.homebook svg { color: var(--accent); }
+.fbbar { margin: 6px 0 4px; }
+@media (max-height: 700px) { .title { font-size: 52px; } .homehead { margin-top: 20px; } .homecard { min-height: 84px; } }
