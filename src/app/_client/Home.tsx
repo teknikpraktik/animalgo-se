@@ -71,7 +71,7 @@ export function Home() {
   return (
     <main className="home">
       {/* Bakgrundsbilden täcker hela skärmen, även under statusfältet och hemindikatorn (eget fast lager). Ingen mörk toning upptill. */}
-      <div className="homebg" aria-hidden="true" style={bg ? { backgroundImage: `linear-gradient(rgba(20,24,18,0) 45%, rgba(20,24,18,.82) 75%, rgba(20,24,18,.9)), url(${bg})` } : undefined} />
+      <div className="homebg" aria-hidden="true" style={bg ? { backgroundImage: `linear-gradient(rgba(20,24,18,.55), rgba(20,24,18,0) calc(var(--safe-top) + 28px)), linear-gradient(rgba(31,35,28,0) 45%, rgba(31,35,28,.85) 75%, #1f231c 96%), url(${bg})` } : undefined} />
       <header className="homehead">
         <h1 className="title">{t("app.name")}</h1>
         <p className="sub">{t("app.subtitle")}</p>

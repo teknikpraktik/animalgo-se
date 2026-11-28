@@ -35,6 +35,11 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 /* Fast lager bakom startsidan: hela skärmen (stora viewporten), så att inget tomt band syns längst ner i en installerad app. */
 .homebg { position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; bottom: auto; min-height: 100%;
   background: radial-gradient(120% 70% at 50% 0%, #4a4a33 0%, #2b2f27 45%, #1a1d17 100%); background-size: cover; background-position: center; }
+/*
+ * Fälttest 2: i den installerade iPhone-appen slutade bildlagret ovanför skärmens underkant (ett grått band under knapparna). Bilden tonar ut
+ * i sidans bakgrundsfärg längst ner, och lagret fortsätter nedåt i samma färg, så att det inte syns någon skarv var det än slutar.
+ */
+.homebg::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: calc(200px + var(--safe-bottom)); background: #1f231c; }
 .homehead .title, .homehead .sub, .homehead .tagline { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.65), 0 0 4px rgba(0, 0, 0, 0.5); }
 .homehead .sub { color: #ffdc93; }
 .homehead .tagline { color: #e8e2d2; }
