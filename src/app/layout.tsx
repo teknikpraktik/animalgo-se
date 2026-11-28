@@ -36,6 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           desktop och vanlig webbläsare påverkas inte. Tas bort genom att ta bort detta skript och reglerna för html.ios-pwa.
         */}
         <script dangerouslySetInnerHTML={{ __html: IOS_PWA_SCRIPT }} />
+        {/* Logotypens typsnitt (självhostat, 22 kB) laddas tidigt så att SPÅR inte byter form efter första ritningen. */}
+        <link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <LangProvider>

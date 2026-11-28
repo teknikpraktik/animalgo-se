@@ -35,7 +35,7 @@ const Icon = {
   paw: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="15.6" rx="4.6" ry="3.9" /><ellipse cx="6.4" cy="9.4" rx="1.9" ry="2.4" /><ellipse cx="10" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="14" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="17.6" cy="9.4" rx="1.9" ry="2.4" /></g></svg>,
   tree: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 6.5 10.5h3L5.5 16h5v4.5h3V16h5l-4-5.5h3Z" fill="currentColor" /></svg>,
   compass: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.9" /><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1Z" fill="currentColor" /></svg>,
-  book: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.2c2.6-.9 5.1-.6 7.5 1v13c-2.4-1.6-4.9-1.9-7.5-1Zm15 0c-2.6-.9-5.1-.6-7.5 1v13c2.4-1.6 4.9-1.9 7.5-1Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>,
+  book: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 5.2c2.9-1 5.8-.6 8.5 1.1v13c-2.7-1.7-5.6-2.1-8.5-1.1Zm17 0c-2.9-1-5.8-.6-8.5 1.1v13c2.7-1.7 5.6-2.1 8.5-1.1Z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" /></svg>,
 };
 
 /**
@@ -83,7 +83,9 @@ export function Home() {
 
   const found = v?.collection.species.length ?? 0;
   const total = ALL_SPECIES.length;
-  const ha = ((v?.totalAreaM2 ?? 0) / 10_000).toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 });
+  const haNum = (v?.totalAreaM2 ?? 0) / 10_000;
+  // Stora reservat i hela hektar, så att värdet ryms på en rad i kortet.
+  const ha = haNum.toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: haNum >= 100 ? 0 : 1 });
   return (
     <main className="home">
       {/* Bakgrundsbilden täcker hela skärmen (eget fast lager). Överst och i mitten är skogen orörd; nedåt mörknar den för läsbarheten. */}

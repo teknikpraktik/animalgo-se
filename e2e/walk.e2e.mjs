@@ -174,13 +174,13 @@ try {
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
-  check("startsidan visar upptäckta arter och reservatsyta, inga poäng", /1\/16\s+Upptäckta arter/.test(stats) && /ha\s+Reservatsyta/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
+  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/16\s+Fotograferade arter/.test(stats) && /ha\s+Dina reservat/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
   await page.waitForFunction(() => /1\/16/.test(document.querySelector('[data-testid="fieldbook-head"]')?.textContent ?? ""), null, { timeout: 5000 }).catch(() => undefined);
   const head = await page.getByTestId("fieldbook-head").innerText({ timeout: 5000 });
-  check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 16 arter upptäckta/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
+  check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 16 arter fotograferade/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
   const found = page.locator(".fbcell.found");
   check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing").count()) === 15);
   await found.first().click();
@@ -235,7 +235,7 @@ try {
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("tiptoe"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor({ timeout: 10000 });
-  check("efter rensning är allt borta", /0\/16\s+Upptäckta arter\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
+  check("efter rensning är allt borta", /0\/16\s+Fotograferade arter\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
   await page.getByTestId("import-summary").waitFor({ timeout: 10000 });
