@@ -17,6 +17,6 @@ describe("fältdagboken", () => {
     expect(Object.keys(fb).sort()).toEqual(["entries", "speciesFound", "total"]);
     // Vanliga först.
     expect(fb.entries[0].species).toBe("squirrel");
-    expect(fb.entries[fb.entries.length - 1].species).toBe("white_tailed_eagle");
+    expect(fb.entries[fb.entries.length - 1].species).toBe("brown_bear");
   });
 });

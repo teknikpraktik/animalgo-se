@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WORLD } from "@/engine/config";
 import { newEngineState, WorldEngine, type EngineEvent } from "@/engine/engine";
+import { MEDAL } from "@/config/medals";
 import { ALL_SPECIES, BASE_SPECIES, SPECIES, WATER_ZONE, speciesWeight, type SpeciesId } from "@/engine/species";
 import { dayPhase } from "@/engine/sun";
 import { candidates, cellOf, idlePose, waterAt, windowOf, type Candidate } from "@/engine/world";
@@ -34,14 +35,23 @@ describe("specens 15 arter och renen", () => {
       expect(s.photoM).toBeGreaterThanOrEqual(BASE_SPECIES[id].photoM);
       expect(s.detectionM).toBeLessThanOrEqual(BASE_SPECIES[id].detectionM);
     }
-    expect(ALL_SPECIES.filter((s) => SPECIES[s].rarity === "very_rare")).toEqual(["wolf", "brown_bear", "white_tailed_eagle"]);
+    expect(ALL_SPECIES.filter((s) => SPECIES[s].rarity === "very_rare")).toEqual(["lynx", "wolf", "brown_bear"]);
   });
   it("mycket sällsynta arter finns inte utanför nivå 3", () => {
     const base = { habitat: "forest" as const, forestNear: false, water: { distToWater: () => 50 }, phase: "day" as const };
-    for (const id of ["wolf", "brown_bear", "white_tailed_eagle"] as SpeciesId[]) {
+    for (const id of ["lynx", "wolf", "brown_bear"] as SpeciesId[]) {
       expect(speciesWeight(SPECIES[id], { ...base, level: 0 })).toBe(0);
       expect(speciesWeight(SPECIES[id], { ...base, level: 2 })).toBe(0);
     }
+  });
+});
+
+describe("brons, silver och guld (2026-11-28)", () => {
+  it("de flesta är brons, guld är exklusivt: 8 brons, 5 silver, 3 guld (varg, brunbjörn, lodjur)", () => {
+    const by = (m: string) => ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === m);
+    expect(by("bronze")).toEqual(["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar"]);
+    expect(by("silver").sort()).toEqual(["capercaillie", "moose", "otter", "reindeer", "white_tailed_eagle"]);
+    expect(by("gold").sort()).toEqual(["brown_bear", "lynx", "wolf"]);
   });
 });
 
