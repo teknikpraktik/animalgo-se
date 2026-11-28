@@ -287,3 +287,11 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .fbreserves { display: flex; flex-direction: column; gap: 8px; }
 .fbreserve { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 2px solid transparent; border-radius: 12px; background: #00000030; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .fbreserve.on { border-color: #8fe85a; }
+
+/* Så spelar du: nivåer och titlar (fälttest 2). */
+.progress-help { margin-top: 18px; padding-top: 14px; border-top: 1px solid #ffffff22; }
+.progress-help h3 { margin: 0 0 6px; font-size: 17px; }
+.progress-help p { margin: 10px 0 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.progress-help table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.progress-help td { padding: 3px 0; vertical-align: top; }
+.progress-help td:last-child { text-align: right; color: var(--muted); padding-left: 12px; }

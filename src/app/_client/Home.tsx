@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ALL_SPECIES } from "@/engine/species";
-import { titleFor } from "@/engine/progress";
+import { TITLES, titleFor } from "@/engine/progress";
+import { LEVELS } from "@/engine/levels";
+import { RARITY_POINTS } from "@/engine/species";
 import { audio } from "./audio";
 import { mapCompass } from "./mapCompass";
 import { useLang, useT } from "./i18n";
@@ -116,6 +118,22 @@ export function Home() {
               <li key={k}><span className="num" aria-hidden="true">{k === "safety" ? "!" : i + 1}</span><div><b>{t(`howto.${k}.title`)}</b><p>{t(`howto.${k}.body`)}</p></div></li>
             ))}
           </ol>
+          {/* Progressionen (fälttest 2): poäng per klass, titlar efter antal arter och reservatsnivåer. Talen kommer ur spelets konfiguration. */}
+          <div className="progress-help" data-testid="howto-progress">
+            <h3>{t("howto.progress.title")}</h3>
+            <p>{t("howto.progress.points")}</p>
+            <table><tbody>
+              {(["common", "uncommon", "rare", "very_rare"] as const).map((r) => <tr key={r}><td>{t(`fieldbook.class.${r}`)}</td><td>{t("howto.progress.pointsN", { n: RARITY_POINTS[r] })}</td></tr>)}
+            </tbody></table>
+            <p>{t("howto.progress.titles")}</p>
+            <table><tbody>
+              {TITLES.map((x) => <tr key={x.id}><td>{t(`title.${x.id}`)}</td><td>{x.species === 0 ? t("howto.progress.start") : t("howto.progress.species", { n: x.species })}</td></tr>)}
+            </tbody></table>
+            <p>{t("howto.progress.levels")}</p>
+            <table><tbody>
+              {([1, 2, 3] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
+            </tbody></table>
+          </div>
         </Modal>
       )}
       {picker && v && (
