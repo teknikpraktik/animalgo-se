@@ -108,29 +108,28 @@ export function Home() {
         {!standalone && (
           <div className="card install" data-testid="install">
             <h3>{t("install.title")}</h3>
-            <p className="muted">{t("install.why")}</p>
             <p className="muted">{ios ? t("install.ios") : t("install.android")}</p>
             {canInstall && <button className="btn primary wide" onClick={() => void installPrompt.show()}>{t("install.button")}</button>}
           </div>
         )}
         {v && v.storage === "ok" && (
           <div className="homecards" data-testid="stats">
-            <Link className="homecard" href="/fieldbook" data-testid="stat-species">
-              <span className="homecard-icon">{Icon.paw}</span>
-              <b>{found}/{total}</b>
-              <span className="homecard-label">{t("home.statSpecies")}</span>
+            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total })}>
+              <span className="homecard-icon" aria-hidden="true">{Icon.paw}</span>
+              <b aria-hidden="true">{found}/{total}</b>
+              <span className="homecard-label" aria-hidden="true">{t("home.statSpecies")}</span>
               <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
             </Link>
-            <Link className="homecard" href="/fieldbook#reserves" data-testid="stat-reserves">
-              <span className="homecard-icon">{Icon.tree}</span>
-              <b>{ha} ha</b>
-              <span className="homecard-label">{t("home.statReserve")}</span>
+            <Link className="homecard" href="/fieldbook#reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha })}>
+              <span className="homecard-icon" aria-hidden="true">{Icon.tree}</span>
+              <b aria-hidden="true">{ha} ha</b>
+              <span className="homecard-label" aria-hidden="true">{t("home.statReserve")}</span>
             </Link>
           </div>
         )}
         {going && v?.walk ? (
           <div className="card walkcard" data-testid="walk-active">
-            <p>{t("home.walkActive", { km: (v.walk.distanceM / 1000).toLocaleString("sv-SE", { maximumFractionDigits: 1 }), min: Math.max(0, Math.round((Date.now() - v.walk.startedAt) / 60_000)) })}</p>
+            <p>{t("home.walkActive", { km: (v.walk.distanceM / 1000).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 }), min: Math.max(0, Math.round((Date.now() - v.walk.startedAt) / 60_000)) })}</p>
             <button className="btn primary wide homego" onClick={() => { audio.unlock(); router.push("/walk"); }} data-testid="home-start">{Icon.compass}{t("home.toWalk")}</button>
           </div>
         ) : (

@@ -297,6 +297,8 @@ export const en: Record<MessageKey, string> = {
   "settings.create": "Create",
   "settings.newName": "Name of the new profile",
   "settings.diagnostics": "Field test",
+  "home.statSpeciesAria": "Species discovered: {found} of {total}. Open the field journal",
+  "home.statReserveAria": "Reserve area: {ha} hectares. Show your reserves",
   "home.statSpecies": "Species discovered",
   "home.statReserve": "Reserve area",
   "medal.common": "bronze",

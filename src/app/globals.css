@@ -305,24 +305,34 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
  */
 .hometop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .homeprofile { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 62%; padding: 4px 12px 4px 4px; border: 1px solid #ffffff1f; border-radius: 22px; background: #141811a6; color: var(--ink); font: inherit; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.homeprofile .avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+.homeprofile .avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #f2b35b2e; color: var(--accent); box-shadow: inset 0 0 0 1px #f2b35b66; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
 .homeprofile .name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .homeprofile svg { flex: none; opacity: .8; }
 .hometop-icons { display: flex; gap: 8px; }
 .iconlink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ffffff1f; border-radius: 50%; background: #141811a6; color: var(--ink); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.homehead { text-align: center; margin-top: clamp(28px, 9dvh, 96px); }
-.homehead .title { text-shadow: 0 1px 2px #000c, 0 0 18px #0009; }
-.homehead .tagline { margin: 6px 0 0; font-size: 18px; font-weight: 500; letter-spacing: .03em; color: #f4ecd8; text-shadow: 0 1px 2px #000c, 0 0 12px #0009; }
+.homehead { text-align: center; margin-top: clamp(28px, 10dvh, 110px); padding: 8px 0 12px; background: radial-gradient(closest-side, #0000004d, #0000) center / 120% 140% no-repeat; }
+.homehead .title { text-shadow: 0 1px 3px #000b, 0 0 14px #0006; }
+.homehead .tagline { margin: 6px 0 0; font-size: 18px; font-weight: 500; letter-spacing: .03em; color: #f4ecd8; text-shadow: 0 1px 3px #000c; }
 .homebottom { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; margin: auto auto 0; padding-top: 28px; }
 .homecards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
-.homecard { display: flex; flex-direction: column; gap: 2px; min-height: 92px; padding: 12px 14px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.homecard-icon { color: var(--accent); display: flex; height: 22px; }
+.homecard { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 92px; padding: 12px 14px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.homecard-icon { color: var(--accent); display: flex; height: 22px; margin-bottom: auto; }
 .homecard b { font-size: 24px; font-weight: 700; line-height: 1.15; margin-top: 2px; }
-.homecard-label { font-size: 13px; color: var(--muted); }
-.homecard-bar { display: block; height: 4px; margin-top: 8px; border-radius: 2px; background: #ffffff1f; overflow: hidden; }
+.homecard-label { font-size: 14px; color: #c9bfa6; }
+.homecard-bar { display: block; height: 4px; margin-top: 8px; border-radius: 2px; background: #ffffff3d; overflow: hidden; }
 .homecard-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
-.btn.homego { min-height: 58px; border-radius: 16px; font-size: 18px; font-weight: 700; gap: 10px; }
-.btn.homebook { min-height: 50px; border-radius: 16px; background: #141811b3; border: 1px solid #ffffff26; gap: 10px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.btn.homego { min-height: 58px; border-radius: var(--radius); font-size: 18px; font-weight: 700; gap: 10px; }
+.btn.homebook { min-height: 50px; border-radius: var(--radius); background: #141811b3; border: 1px solid #ffffff26; gap: 10px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .btn.homebook svg { color: var(--accent); }
 .fbbar { margin: 6px 0 4px; }
 @media (max-height: 700px) { .title { font-size: 52px; } .homehead { margin-top: 20px; } .homecard { min-height: 84px; } }
+/* Tryck- och fokusåterkoppling (utomhus: ett tryck ska synas). */
+.home :is(.btn, .homecard, .iconlink, .homeprofile):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.home :is(.homecard, .iconlink, .homeprofile, .btn.homebook):active { background: #232a1ecc; }
+.btn.homego:active { filter: brightness(.92); }
+.btn.homego:disabled { opacity: .8; }
+/* Pågående promenad och installationsrutan i samma stil som korten. */
+.home .walkcard, .home .install { background: #141811b3; border: 1px solid #ffffff1f; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.home .install { padding: 10px 14px; font-size: 14px; }
+.home .install h3 { margin: 0 0 4px; font-size: 16px; }
+.home .install p { margin: 4px 0; }

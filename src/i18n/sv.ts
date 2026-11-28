@@ -298,6 +298,8 @@ export const sv = {
   "settings.create": "Skapa",
   "settings.newName": "Namn på ny profil",
   "settings.diagnostics": "Fälttest",
+  "home.statSpeciesAria": "Upptäckta arter: {found} av {total}. Öppna fältdagboken",
+  "home.statReserveAria": "Reservatsyta: {ha} hektar. Visa reservaten",
   "home.statSpecies": "Upptäckta arter",
   "home.statReserve": "Reservatsyta",
   "medal.common": "brons",
