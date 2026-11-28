@@ -98,7 +98,7 @@ export const sv = {
   "howto.sneak.title": "Smyg och frys",
   "howto.sneak.body": "Gå långsamt närmare. Tittar djuret mot dig ska du stå helt still, annars flyr det. Första gången stannar det oftast en bit bort: följ spåren och försök igen.",
   "howto.photo.title": "Fotografera",
-  "howto.photo.body": "När kameraknappen lyser: håll upp telefonen mot djuret och ta bilden. Närmare och skarpare ger fler stjärnor, och nya arter hamnar i fältdagboken.",
+  "howto.photo.body": "När kameraknappen lyser: håll upp telefonen mot djuret och ta bilden. Kommer djuret med på bilden är det fotat, och alla dina bilder hamnar i fältdagboken.",
   "howto.reserve.title": "Skapa reservat",
   "howto.reserve.body": "Gå en sluten slinga, till exempel runt ett kvarter. Området blir ditt reservat, och större reservat lockar ovanligare djur.",
   "howto.safety.title": "Säkerhet",
@@ -157,7 +157,7 @@ export const sv = {
   "result.noPoints": "Redan fotograferad – inga nya poäng",
   "result.missed": "Djuret kom inte med på bilden.",
   "result.continue": "Fortsätt",
-  "result.stars": "{n} av 3 stjärnor",
+  "result.caught": "Fotad ✓",
 
   "home.stats": "{points} poäng · {species} av {total} arter · {ha} ha reservat",
 
@@ -281,7 +281,7 @@ export const sv = {
   "fieldbook.unknown": "Okänd art",
   "fieldbook.individuals": "{n} individer",
   "fieldbook.photos": "{n} foton",
-  "fieldbook.best": "Bästa: {stars}",
+  "fieldbook.photosShort": "{n} foton",
   "fieldbook.variants": "Sällsynta utseenden: {list}",
   "fieldbook.noPhotos": "Inga foton än.",
   "fieldbook.empty": "Fotografera ditt första djur på en promenad, så hamnar det här.",

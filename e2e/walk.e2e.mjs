@@ -135,7 +135,7 @@ try {
     await page.getByTestId("shutter").click();
     await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
     const res = await page.getByTestId("result").innerText().catch(() => "");
-    check("fotot får betyg och poäng", /★/.test(res) && /poäng/.test(res), res.replace(/\n/g, " "));
+    check("fotot räknas som fotad (utan betyg) och ger poäng", /Fotad/.test(res) && !/★/.test(res) && /poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });
     await page.getByTestId("result-ok").click();
     // Fångad: djuret visas med en bild i en grön ring och går inte att fotografera igen.

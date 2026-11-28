@@ -97,7 +97,7 @@ export const en: Record<MessageKey, string> = {
   "howto.sneak.title": "Sneak and freeze",
   "howto.sneak.body": "Walk slowly closer. If the animal looks at you, stand completely still, or it will flee. The first time it usually stops a little way off: follow the tracks and try again.",
   "howto.photo.title": "Take the photo",
-  "howto.photo.body": "When the camera button lights up, hold the phone up towards the animal and take the picture. Closer and sharper gives more stars, and new species go into your field book.",
+  "howto.photo.body": "When the camera button lights up: hold the phone up towards the animal and take the picture. If the animal is in the picture it counts as photographed, and all your pictures go into the field book.",
   "howto.reserve.title": "Create reserves",
   "howto.reserve.body": "Walk a closed loop, for example around a block. The area becomes your reserve, and bigger reserves attract rarer animals.",
   "howto.safety.title": "Safety",
@@ -156,7 +156,7 @@ export const en: Record<MessageKey, string> = {
   "result.noPoints": "Already photographed – no new points",
   "result.missed": "The animal is not in the picture.",
   "result.continue": "Continue",
-  "result.stars": "{n} of 3 stars",
+  "result.caught": "Photographed ✓",
 
   "home.stats": "{points} points · {species} of {total} species · {ha} ha of reserves",
 
@@ -280,7 +280,7 @@ export const en: Record<MessageKey, string> = {
   "fieldbook.unknown": "Unknown species",
   "fieldbook.individuals": "{n} individuals",
   "fieldbook.photos": "{n} photos",
-  "fieldbook.best": "Best: {stars}",
+  "fieldbook.photosShort": "{n} photos",
   "fieldbook.variants": "Rare looks: {list}",
   "fieldbook.noPhotos": "No photos yet.",
   "fieldbook.empty": "Photograph your first animal on a walk and it will appear here.",
