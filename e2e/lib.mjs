@@ -36,6 +36,8 @@ export async function setup({ out, geolocation = START, init } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, permissions: ["geolocation", "camera", "accelerometer", "gyroscope", "magnetometer"], geolocation, locale: "sv-SE" });
   await mockOpenFreeMap(ctx);
   if (init) await ctx.addInitScript(init);
+  // E2E_IOS_PWA=1: kör samma flöden med iOS PWA-reglerna (html.ios-pwa, body bär scrollningen) påtvingade, för regressionstest av dem.
+  if (process.env.E2E_IOS_PWA) await ctx.addInitScript(() => { const add = () => document.documentElement?.classList.add("ios-pwa"); add(); document.addEventListener("readystatechange", add); new MutationObserver(add).observe(document, { childList: true, subtree: false }); });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

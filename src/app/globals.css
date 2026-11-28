@@ -18,6 +18,13 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior: none; }
+/*
+ * iOS PWA (WebKit bug 301994): i en installerad app ritar iOS en suddig, halvtransparent yta bakom statusfältet när dokumentet självt
+ * scrollar. Rapporterad lösning: dokumentet scrollar inte, body är fast och bär scrollningen. Bara för installerad app på iOS (klassen sätts
+ * av skriptet i layout.tsx); safe areas hanteras som förut med env(safe-area-inset-*) i --safe-top/--safe-bottom.
+ */
+html.ios-pwa { overflow: hidden; }
+html.ios-pwa body { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 a { color: inherit; }
 h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 
