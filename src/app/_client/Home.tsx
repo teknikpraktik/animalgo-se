@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ALL_SPECIES } from "@/engine/species";
+import { ALL_SPECIES, SPECIES } from "@/engine/species";
+import { MEDAL } from "@/config/medals";
 import { LEVELS } from "@/engine/levels";
 import { audio } from "./audio";
 import { mapCompass } from "./mapCompass";
@@ -156,7 +157,11 @@ export function Home() {
             <h3>{t("howto.progress.title")}</h3>
             <p>{t("howto.progress.collection", { total: ALL_SPECIES.length })}</p>
             <table><tbody>
-              {(["common", "uncommon", "rare", "very_rare"] as const).map((r) => <tr key={r}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`fieldbook.class.${r}`)}</td><td>{t(`medal.${r}`)}</td></tr>)}
+              {/* En rad per metall, med antalet arter (två klasser delar silver). */}
+              {(["common", "uncommon", "very_rare"] as const).map((r) => {
+                const medal = MEDAL[r], n = ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === medal).length;
+                return <tr key={medal}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`medal.help.${medal}`)}</td><td>{t("howto.progress.speciesN", { n })}</td></tr>;
+              })}
             </tbody></table>
             <p>{t("howto.progress.levels")}</p>
             <table><tbody>

@@ -100,13 +100,13 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 12, photoM: 8, skittish: 0.2, walkMps: 0.3, fleeMps: 0.8, heightM: 0.15, lifetimeS: L.common,
   },
   badger: {
-    id: "badger", rarity: "uncommon", escape: "run",
+    id: "badger", rarity: "common", escape: "run",
     habitat: { forest: 0.8, edge: 0.5, field: 0.2, grass: 0.1, park: 0.1, urban: 0.03, wetland: 0.1, open: 0.1 },
     active: { dusk: 1, night: 0.8, dawn: 0.3, day: 0.05 },
     detectionM: 35, photoM: 20, skittish: 0.5, walkMps: 0.5, fleeMps: 3, heightM: 0.35, lifetimeS: L.uncommon,
   },
   beaver: {
-    id: "beaver", rarity: "uncommon", escape: "dive",
+    id: "beaver", rarity: "common", escape: "dive",
     habitat: { forest: 1, wetland: 1, edge: 1, grass: 0.8, park: 0.5, field: 0.5, open: 0.8, urban: 0.1 },
     active: { dusk: 1, night: 0.7, dawn: 0.6, day: 0.1 },
     // Vid åar, bäckar och sjöar.
@@ -114,7 +114,7 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 40, photoM: 25, skittish: 0.6, walkMps: 0.5, fleeMps: 2.5, heightM: 0.4, lifetimeS: L.uncommon,
   },
   wild_boar: {
-    id: "wild_boar", rarity: "uncommon", escape: "run",
+    id: "wild_boar", rarity: "common", escape: "run",
     habitat: { forest: 1, edge: 0.8, field: 0.8, grass: 0.3, wetland: 0.3, park: 0.05, urban: 0, open: 0.2 },
     active: { dusk: 1, night: 0.8, dawn: 0.6, day: 0.1 },
     detectionM: 45, photoM: 30, skittish: 0.5, walkMps: 0.8, fleeMps: 7, heightM: 0.9, lifetimeS: L.uncommon,
@@ -141,9 +141,10 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 40, photoM: 25, skittish: 0.7, walkMps: 0.8, fleeMps: 4, heightM: 0.3, lifetimeS: L.rare,
   },
   lynx: {
-    id: "lynx", rarity: "rare", escape: "run",
+    id: "lynx", rarity: "very_rare", escape: "run",
     habitat: { forest: 1, edge: 0.4, wetland: 0.2 },
     active: { dusk: 1, night: 0.6, dawn: 0.6, day: 0.1 },
+    needs: { minLevel: 3 },
     detectionM: 60, photoM: 35, skittish: 0.8, walkMps: 0.8, fleeMps: 8, heightM: 0.65, lifetimeS: L.rare,
   },
   wolf: {
@@ -161,11 +162,11 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 60, photoM: 45, skittish: 0.4, walkMps: 0.8, fleeMps: 6, heightM: 1.1, lifetimeS: L.very_rare,
   },
   white_tailed_eagle: {
-    id: "white_tailed_eagle", rarity: "very_rare", escape: "fly",
+    id: "white_tailed_eagle", rarity: "rare", escape: "fly",
     habitat: { forest: 1, wetland: 1, edge: 1, grass: 1, field: 1, open: 1, park: 0.3, urban: 0 },
     active: { day: 1, dawn: 0.3, dusk: 0.3 },
-    // Sitter högt vid kusten eller stora sjöar (≥ 50 ha); kräver nivå 3 eller dyker upp som observation (fas 2.3).
-    needs: { waterZone: true, waterAreaM2: 500_000, minLevel: 3 },
+    // Sitter högt vid kusten eller stora sjöar (≥ 50 ha). Silver sedan 2026-11-28 (förut mycket sällsynt och bara på nivå 3).
+    needs: { waterZone: true, waterAreaM2: 500_000 },
     detectionM: 80, photoM: 50, skittish: 0.6, walkMps: 0, fleeMps: 0, heightM: 0.9, lifetimeS: L.very_rare,
   },
   // Tillägg utöver specens 15 arter (Pers önskemål 2026-11-21): bara i höglänt terräng, till exempel Sälen, Idre, Branäs och fjällen.
