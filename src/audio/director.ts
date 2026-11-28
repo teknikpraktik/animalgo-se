@@ -10,7 +10,7 @@ import { BACKGROUND, type SampleId } from "./samples";
  * - Närhetsljud när ett djur kommer inom hörhåll, med panorering efter ungefärlig riktning; en gång per individ, nedkylning och gruppering
  *   (som i Outbreak).
  * - Frys-momentets förvarning har ett eget, tydligt ljud.
- * - Ambient efter miljön runt spelaren, låg volym, och då och då ett inspelat bakgrundsläte (fågel, mus) efter miljö och dygn.
+ * - Då och då ett inspelat bakgrundsläte (fågel, mus) efter miljö och dygn. Inget ambientbrus (borttaget efter fälttest 2).
  * - Djurens läten är inspelade (samples.ts); det syntetiska ljudet (`kind`) är reserven.
  */
 export type SoundKind =
@@ -33,15 +33,15 @@ export type Ambience = "forest" | "water" | "urban" | "open" | "none";
 export const AUDIO = {
   /** Hörhåll (m): djur hörs så här långt bort (före synen, se BEHAVIOR.visibleM). */
   hearM: 200,
-  /** Minst så här lång tid (ms) mellan två närhetsljud; ljud inom grupperingsfönstret slås ihop till ett. */
-  cooldownMs: 6000,
+  /** Minst så här lång tid (ms) mellan två närhetsljud; ljud inom grupperingsfönstret slås ihop till ett. 10 × glesare efter fälttest 2. */
+  cooldownMs: 60_000,
   groupMs: 1500,
   /** Vattnet hörs inom så här många meter. */
   waterM: 60,
   /** Ett djur inom hörhåll låter igen efter så här lång tid (ms), så att man kan leta efter det på gehör. */
-  repeatMs: 45_000,
-  /** Bakgrundsläten (fåglar, möss): ett läte med så här långt mellanrum (ms), slumpat i intervallet. Svag volym. */
-  backgroundMs: [12_000, 35_000] as [number, number],
+  repeatMs: 450_000,
+  /** Bakgrundsläten (fåglar, möss): ett läte med så här långt mellanrum (ms), slumpat i intervallet. Svag volym. 10 × glesare efter fälttest 2. */
+  backgroundMs: [120_000, 350_000] as [number, number],
   backgroundGain: [0.18, 0.4] as [number, number],
 } as const;
 

@@ -94,13 +94,11 @@ export interface WalkView {
   storage: "ok" | "none";
 }
 
-export type NoticeKey = "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.lookUp" | "walk.trackGap";
+export type NoticeKey = "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.trackGap";
 
 /** Sammanfattning efter en avslutad promenad. */
 export interface WalkSummary { distanceM: number; durationS: number; photos: number; points: number; addedM2: number; newSpecies: number }
 
-/** Påminnelse att titta upp (spec: Säkerhet för barn): efter så här länge i rörelse, högst så här ofta. */
-export const LOOK_UP = { afterMs: 120_000, everyMs: 300_000 } as const;
 
 /** Väderstreck för en bäring (för observationer). */
 export const compassPoint = (deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW" => (["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const)[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
@@ -422,7 +420,6 @@ export class WalkSession {
     if (pos && (!this.envCenter || haversineM(pos, this.envCenter) > ENV_RELOAD_M)) void this.loadEnv(pos);
     let events: EngineEvent[] = [];
     if (this.env) events = this.engine.step({ tMs, pos, tempo: tempo.tempo, tempoFromMotion: tempo.source === "motion", posOk: pos !== null && this.view.quality !== "poor" && this.view.quality !== "unavailable" });
-    this.lookUpReminder(tempo.tempo, tMs);
     for (const ev of events) this.log(`animal_${ev.type}`, ev as unknown as Record<string, unknown>);
     if (pos && this.env) this.maybeObservation(pos, tMs);
     if (this.d.onSound || this.d.onAmbience) {
@@ -464,20 +461,6 @@ export class WalkSession {
       }
       else { this.envCenter = center; this.set({ env: "missing" }); this.log("env_missing"); }
     } finally { this.envLoading = false; }
-  }
-
-  private movingSince: number | null = null;
-  private lastLookUp = -Infinity;
-  /** Titta upp: efter 2 minuter i gång- eller springtempo (med appen öppen), högst var 5:e minut. */
-  private lookUpReminder(tempo: Tempo, t: number) {
-    if (tempo !== "walk" && tempo !== "run") { this.movingSince = null; return; }
-    this.movingSince ??= t;
-    if (t - this.movingSince >= LOOK_UP.afterMs && t - this.lastLookUp >= LOOK_UP.everyMs) {
-      this.lastLookUp = t;
-      this.movingSince = t;
-      this.notify("walk.lookUp", {});
-      this.log("look_up");
-    }
   }
 
   private obsKm = 0;

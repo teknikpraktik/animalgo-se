@@ -63,14 +63,14 @@ describe("ljudregi", () => {
   it("bakgrund: fåglar och möss då och då efter miljö och dygn, svagt; ingen bakgrund utan miljö", () => {
     const d = new SoundDirector();
     const day: string[] = [], night: string[] = [];
-    for (let t = 0; t <= 600_000; t += 1000) for (const c of d.update({ tMs: t, player: me, headingDeg: 0, animals: [], events: [], ambience: "forest" })) { day.push(c.sample!); expect(c.kind).toBe("ambient"); expect(c.gain).toBeLessThanOrEqual(AUDIO.backgroundGain[1]); }
-    // 10 minuter: ett läte var 12–35 s.
-    expect(day.length).toBeGreaterThanOrEqual(600 / 35 - 1);
-    expect(day.length).toBeLessThanOrEqual(600 / 12 + 1);
+    const T = 6_000_000; // 100 minuter: ett läte var 2–6 minuter (fälttest 2: 10 × glesare)
+    for (let t = 0; t <= T; t += 1000) for (const c of d.update({ tMs: t, player: me, headingDeg: 0, animals: [], events: [], ambience: "forest" })) { day.push(c.sample!); expect(c.kind).toBe("ambient"); expect(c.gain).toBeLessThanOrEqual(AUDIO.backgroundGain[1]); }
+    expect(day.length).toBeGreaterThanOrEqual(T / AUDIO.backgroundMs[1] - 1);
+    expect(day.length).toBeLessThanOrEqual(T / AUDIO.backgroundMs[0] + 1);
     for (const x of day) expect(BACKGROUND.forest.day).toContain(x);
     expect(new Set(day).size).toBeGreaterThan(3);
     const n = new SoundDirector();
-    for (let t = 0; t <= 600_000; t += 1000) for (const c of n.update({ tMs: t, player: me, headingDeg: 0, animals: [], events: [], ambience: "forest", night: true })) night.push(c.sample!);
+    for (let t = 0; t <= T; t += 1000) for (const c of n.update({ tMs: t, player: me, headingDeg: 0, animals: [], events: [], ambience: "forest", night: true })) night.push(c.sample!);
     for (const x of night) expect(BACKGROUND.forest.night).toContain(x);
     const none = new SoundDirector();
     let k = 0;

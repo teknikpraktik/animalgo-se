@@ -1,8 +1,8 @@
-import type { Ambience, SoundCue } from "./director";
+import type { SoundCue } from "./director";
 
 /**
  * Syntetiska ljud med WebAudio. Djurläten, fåglar och möss är inspelade (samples.ts, fälttest 2); de syntetiska ljuden är reserven när en
- * inspelning inte är inläst, och används för frys-varning, flykt, plask, vingslag, belöning och ambientbruset. Brus genom filter och enkla oscillatorer: prassel, knäckt kvist, varningsläten,
+ * inspelning inte är inläst, och används för frys-varning, flykt, plask, vingslag och belöning. Inget ambientbrus (vind, vatten, stad): borttaget efter fälttest 2. Brus genom filter och enkla oscillatorer: prassel, knäckt kvist, varningsläten,
  */
 type Ctx = AudioContext;
 
@@ -74,32 +74,4 @@ export function playCue(ctx: Ctx, master: AudioNode, c: SoundCue): void {
     case "chime": tone(ctx, d, t, 0.6, 880, 880, "sine", 0.25); tone(ctx, d, t + 0.12, 0.7, 1320, 1320, "sine", 0.2); break;
     case "shutter": burst(ctx, d, t, 0.03, 4000, 1, 0.8); burst(ctx, d, t + 0.06, 0.04, 3000, 1, 0.6); break;
   }
-}
-
-/** Ambient: ett brusskikt (vind, vatten, stadsbrus). Fåglar och möss är inspelade läten som regin spelar (samples.ts). Returnerar en funktion som stänger av. */
-export function startAmbience(ctx: Ctx, master: AudioNode, kind: Ambience): () => void {
-  if (kind === "none") return () => undefined;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(kind === "urban" ? 0.05 : 0.04, ctx.currentTime + 2);
-  g.connect(master);
-  const src = ctx.createBufferSource();
-  src.buffer = noise(ctx); src.loop = true;
-  const f = ctx.createBiquadFilter();
-  f.type = kind === "water" ? "bandpass" : "lowpass";
-  f.frequency.value = kind === "urban" ? 220 : kind === "water" ? 650 : 900;
-  f.Q.value = kind === "water" ? 0.5 : 0.7;
-  // Långsam variation (vindbyar, vågor).
-  const lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
-  lfo.frequency.value = kind === "water" ? 0.35 : 0.08; lfoGain.gain.value = kind === "water" ? 200 : 300;
-  lfo.connect(lfoGain).connect(f.frequency);
-  src.connect(f).connect(g);
-  src.start(); lfo.start();
-  return () => {
-    const t = ctx.currentTime;
-    g.gain.cancelScheduledValues(t);
-    g.gain.setValueAtTime(g.gain.value, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
-    setTimeout(() => { try { src.stop(); lfo.stop(); g.disconnect(); } catch { /* redan stoppat */ } }, 1700);
-  };
 }

@@ -45,7 +45,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         standalone: isStandalone(),
         persist: () => navigator.storage?.persist?.() ?? Promise.resolve(false),
         onSound: (c) => { audio.play(c); },
-        onAmbience: (a) => audio.setAmbience(a),
       });
       await session.init(lang);
       if (cancelled) return;
