@@ -76,6 +76,8 @@ export interface GameMapProps {
   needle?: { current: HTMLElement | null };
   scale?: boolean;
   onError?: (what: string) => void;
+  /** Zooma kartan till ett område ([väst, syd, öst, nord] i grader); byt `id` för att zooma igen (fältdagbokens reservatskarta). */
+  fitTo?: { id: number | string; bbox: [number, number, number, number] } | null;
 }
 
 /** Den ritade positionen når en ny fix med denna tidskonstant (s); längre hopp tas direkt. */
@@ -179,6 +181,12 @@ export default function GameMap(props: GameMapProps) {
   }, [loaded, track, player]);
   const polys = (rs: [number, number][][][], levels?: number[]): GeoJSON.Feature[] => rs.map((rings, i) => ({ type: "Feature", properties: { level: levels?.[i] ?? 0 }, geometry: { type: "Polygon", coordinates: rings.map((r) => [...r, r[0]]) } }));
   useEffect(() => { if (loaded) src("reserves", fc(polys(reserves ?? [], props.reserveLevels))); }, [loaded, reserves, props.reserveLevels]);
+  useEffect(() => {
+    const map = mapRef.current, f = props.fitTo;
+    if (!loaded || !map || !f) return;
+    const [w, so, e, n] = f.bbox;
+    map.fitBounds([[w, so], [e, n]], { padding: 40, maxZoom: 17, duration: 600 });
+  }, [loaded, props.fitTo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!loaded) return;
     // Tassarna tonar fram mot djuret (spåren blir färskare). Sista punkten ligger närmast djuret; riktningen är mot nästa punkt.

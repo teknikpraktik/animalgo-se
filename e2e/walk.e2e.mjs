@@ -189,6 +189,15 @@ try {
   await page.locator(".modal .photo").waitFor({ timeout: 5000 });
   check("fotot öppnas i stort format", true);
   await page.screenshot({ path: `${OUT}/06-fieldbook.png` });
+  // Reservaten i fältdagboken: en karta (zoomad till det största) och en lista.
+  await page.keyboard.press("Escape").catch(() => undefined);
+  await page.goto(base + "/fieldbook/");
+  await page.getByTestId("fb-tab-reserves").click();
+  await page.locator('[data-testid="fb-reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
+  const nRes = await page.getByTestId("fb-reserve").count();
+  check("fältdagboken visar reservaten på en karta och i en lista", nRes >= 1, `${nRes} reservat`);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/06b-fieldbook-reserves.png` });
   // Fälttestsidan: diagnostik och promenadens logg.
   await page.goto(base + "/field/");
   await page.getByTestId("log").first().waitFor({ timeout: 5000 });
