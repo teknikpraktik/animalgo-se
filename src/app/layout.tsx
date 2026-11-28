@@ -24,9 +24,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const IOS_PWA_SCRIPT = `try{var n=navigator,s=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||n.standalone===true,i=/iPad|iPhone|iPod/.test(n.userAgent)||(n.platform==="MacIntel"&&n.maxTouchPoints>1);if(s&&i)document.documentElement.classList.add("ios-pwa")}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="sv">
+    <html lang="sv" suppressHydrationWarning>
+      <head>
+        {/*
+          iOS PWA (WebKit bug 301994): en installerad app på iPhone/iPad får klassen ios-pwa före första ritningen, så att globals.css kan
+          låta body bära scrollningen (se html.ios-pwa där). Samma test som isIos() och isStandalone() i _client/install.ts. Android,
+          desktop och vanlig webbläsare påverkas inte. Tas bort genom att ta bort detta skript och reglerna för html.ios-pwa.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: IOS_PWA_SCRIPT }} />
+      </head>
       <body>
         <LangProvider>
           <SessionProvider>
