@@ -289,7 +289,7 @@ export class WalkSession {
     const repo = this.d.repo, profile = this.view.profile;
     let walk = this.view.walk;
     if (!walk) {
-      walk = { id: this.id(), profileId: profile?.id ?? "p1", startedAt: this.now(), endedAt: null, distanceM: 0, trackPoints: 0, photos: 0, addedM2: 0 };
+      walk = { id: this.id(), profileId: profile?.id ?? "p1", startedAt: this.now(), endedAt: null, distanceM: 0, trackPoints: 0, photos: 0, points: 0, addedM2: 0 }; // points: platshållare så att en äldre version som återupptar promenaden inte räknar fram NaN; läses aldrig
       this.track = []; this.savedChunks = 0; this.addedThisWalkM2 = 0;
       this.engine = new WorldEngine(newEngineState(this.now()), emptyEnv);
       this.fieldLog = new FieldLog(walk.id, this.now(), this.d.build ?? "dev", this.d.userAgent, this.d.standalone);
