@@ -27,6 +27,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="sv">
+      <head>
+        {/* Logotypens typsnitt (självhostat, 22 kB) laddas tidigt så att SPÅR inte byter form efter första ritningen. */}
+        <link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>
         <LangProvider>
           <SessionProvider>

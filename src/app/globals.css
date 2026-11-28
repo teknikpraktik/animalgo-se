@@ -1,5 +1,27 @@
 /* SPÅR (tidigare arbetsnamn Tiptoe) – en global stilmall (ingen CSS-ram). Filmisk, lätt mystisk, ljusare och varmare än Outbreak. */
+/*
+ * Typografi (2026-11-28): två familjer. Displaytypsnittet Barlow Condensed Bold (självhostat, OFL, public/fonts/) för logotypen och
+ * rubriker; enhetens systemtypsnitt (SF/Roboto) för allt funktionellt. Displaytypsnittet används aldrig i löptext, knappar eller siffror.
+ */
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Storlekar */
+  --fs-xs: 12px; --fs-sm: 14px; --fs-base: 16px; --fs-md: 18px; --fs-lg: 22px; --fs-h2: 26px; --fs-h1: 30px; --fs-logo: 88px;
+  /* Vikter */
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  /* Radavstånd */
+  --lh-tight: 1.1; --lh-snug: 1.25; --lh-base: 1.45;
+  /* Teckenavstånd */
+  --ls-logo: 0.07em; --ls-heading: 0.02em; --ls-tagline: 0.03em; --ls-ui: 0;
   --bg: #1f231c;
   --bg2: #2b2f27;
   --card: #343a2f;
@@ -16,10 +38,14 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font-ui); line-height: var(--lh-base); -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior: none; }
 a { color: inherit; }
-h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
+h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
+/* Rubriknivåer: sidrubriker och dialogrubriker i displaytypsnittet; h3 och mindre i gränssnittstypsnittet. */
+.topbar h1, .modal-head h2 { font-family: var(--font-display); font-weight: var(--fw-bold); letter-spacing: var(--ls-heading); }
+.topbar h1 { font-size: var(--fs-h1); }
+.modal-head h2 { font-size: var(--fs-h2); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1px solid #ffffff22; border-radius: 999px; background: var(--card); color: var(--ink); font: 600 16px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
@@ -41,7 +67,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .homebg::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: calc(200px + var(--safe-bottom)); background: #1f231c; }
 .fbhead { background-size: cover; background-position: center; }
 /* Logotypen SPÅR: ringen över Å får plats (radhöjd och luft ovanför), versaler med lite spärrning. */
-.title { margin: 0; padding-top: 0.12em; font-size: 60px; line-height: 1.15; font-weight: 800; letter-spacing: 0.12em; margin-right: -0.12em; }
+.title { margin: 0; font-family: var(--font-display); font-size: var(--fs-logo); line-height: 1.2; font-weight: var(--fw-bold); letter-spacing: var(--ls-logo); margin-right: calc(-1 * var(--ls-logo)); padding-top: 0.04em; }
 
 /* Karta */
 .mapshell { position: fixed; inset: 0; overflow: hidden; }
@@ -303,28 +329,29 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
  * knapparna längst ner; på låga skärmar får sidan rulla hellre än att något blir för litet.
  */
 .hometop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
-.homeprofile { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 62%; padding: 4px 12px 4px 4px; border: 1px solid #ffffff1f; border-radius: 22px; background: #141811a6; color: var(--ink); font: inherit; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.homeprofile .avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #f2b35b2e; color: var(--accent); box-shadow: inset 0 0 0 1px #f2b35b66; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
-.homeprofile .name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.homeprofile { display: inline-flex; align-items: center; gap: 7px; height: 44px; min-height: 44px; max-width: 62%; padding: 0 11px 0 7px; border: 1px solid #ffffff1f; border-radius: 22px; background: #141811a6; color: var(--ink); font: inherit; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.homeprofile .avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #f2b35b2e; color: var(--accent); box-shadow: inset 0 0 0 1px #f2b35b66; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+.homeprofile .name { font-weight: 600; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .homeprofile svg { flex: none; opacity: .8; }
 .hometop-icons { display: flex; gap: 8px; }
 .iconlink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ffffff1f; border-radius: 50%; background: #141811a6; color: var(--ink); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .homehead { text-align: center; margin-top: clamp(28px, 10dvh, 110px); }
 .homehead .title { text-shadow: 0 1px 3px #000b, 0 0 14px #0006; }
-.homehead .tagline { margin: 6px 0 0; font-size: 18px; font-weight: 500; font-style: italic; letter-spacing: .03em; color: #f4ecd8; text-shadow: 0 1px 3px #000d, 0 0 8px #0008; }
+.homehead .tagline { margin: 8px 0 0; font-family: var(--font-ui); font-size: var(--fs-md); font-weight: var(--fw-medium); font-style: normal; letter-spacing: var(--ls-tagline); line-height: var(--lh-snug); color: #f4ecd8; text-shadow: 0 1px 3px #000d, 0 0 8px #0008; }
 .homebottom { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; margin: auto auto 0; padding-top: 28px; }
 .homecards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
-.homecard { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 92px; padding: 12px 14px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.homecard-icon { color: var(--accent); display: flex; height: 22px; margin-bottom: auto; }
-.homecard b { font-size: 24px; font-weight: 700; line-height: 1.15; margin-top: 2px; }
-.homecard-label { font-size: 14px; color: #c9bfa6; }
-.homecard-bar { display: block; height: 4px; margin-top: 8px; border-radius: 2px; background: #ffffff3d; overflow: hidden; }
+.homecard { display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; min-height: 80px; padding: 10px 14px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.homecard-icon { color: var(--accent); display: flex; height: 20px; margin-bottom: auto; }
+.homecard b { font-size: 24px; font-weight: var(--fw-bold); line-height: var(--lh-tight); margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.homecard-label { font-size: var(--fs-sm); line-height: var(--lh-snug); color: #c9bfa6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.homecard-bar { display: block; height: 4px; margin-top: 7px; border-radius: 2px; background: #ffffff3d; overflow: hidden; }
 .homecard-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
-.btn.homego { min-height: 58px; border-radius: var(--radius); font-size: 18px; font-weight: 700; gap: 10px; }
-.btn.homebook { min-height: 50px; border-radius: var(--radius); background: #141811b3; border: 1px solid #ffffff26; gap: 10px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.btn.homego { min-height: 58px; border-radius: var(--radius); font-size: var(--fs-md); font-weight: var(--fw-bold); gap: 10px; }
+.btn.homego svg, .btn.homebook svg { width: 22px; height: 22px; flex: none; }
+.btn.homebook { min-height: 50px; border-radius: var(--radius); font-size: var(--fs-base); font-weight: var(--fw-semibold); background: #141811b3; border: 1px solid #ffffff26; gap: 10px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .btn.homebook svg { color: var(--accent); }
 .fbbar { margin: 6px 0 4px; }
-@media (max-height: 700px) { .title { font-size: 52px; } .homehead { margin-top: 20px; } .homecard { min-height: 84px; } }
+@media (max-height: 700px) { .title { font-size: 76px; } .homehead { margin-top: 20px; } .homecard { min-height: 76px; } }
 /* Tryck- och fokusåterkoppling (utomhus: ett tryck ska synas). */
 .home :is(.btn, .homecard, .iconlink, .homeprofile):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home :is(.homecard, .iconlink, .homeprofile, .btn.homebook):active { background: #232a1ecc; }

@@ -83,7 +83,9 @@ export function Home() {
 
   const found = v?.collection.species.length ?? 0;
   const total = ALL_SPECIES.length;
-  const ha = ((v?.totalAreaM2 ?? 0) / 10_000).toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 });
+  const haNum = (v?.totalAreaM2 ?? 0) / 10_000;
+  // Stora reservat i hela hektar, så att värdet ryms på en rad i kortet.
+  const ha = haNum.toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: haNum >= 100 ? 0 : 1 });
   return (
     <main className="home">
       {/* Bakgrundsbilden täcker hela skärmen (eget fast lager). Överst och i mitten är skogen orörd; nedåt mörknar den för läsbarheten. */}
