@@ -58,9 +58,10 @@ export const BEHAVIOR = {
   tempoAlarm: { still: 0.03, sneak: 0.2, walk: 0.7, run: 2 },
   /** Flykt: sträcka (m) som djuret springer (spec: flyende djur springer inte långt). */
   fleeDistM: [40, 80] as [number, number],
-  /** Tomgång: längd på ett moment (s) och hur långt en vandring går (m). */
-  idleLegS: [15, 60] as [number, number],
-  wanderM: [5, 25] as [number, number],
+  /** Korta stopp på tomgång (s): djuret står still och betar eller spanar en stund, sedan går det vidare (fälttest 2). */
+  idlePauseS: [3, 12] as [number, number],
+  /** Tomgång: hur långt en sträcka går (m); farten per art står i GAIT (species.ts). */
+  wanderM: [8, 35] as [number, number],
   /** Hur långt bort (m) ett djur syns på kartan, i realtid (fälttest 2: alla aktiva djur syns; de dyker upp högst 220 m bort). */
   visibleM: 400,
   /** Spåren syns inom detta avstånd till djuret, också när djuret syns (så att de inte försvinner när man går mot det). */

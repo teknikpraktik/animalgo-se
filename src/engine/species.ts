@@ -187,6 +187,30 @@ export const SPECIES: Record<SpeciesId, Species> = Object.fromEntries(Object.ent
   return [id, { ...s, photoM: Math.round(s.photoM * e.photo), detectionM: Math.round(s.detectionM * e.detection) }];
 })) as Record<SpeciesId, Species>;
 
+/**
+ * Gångart på tomgång (fälttest 2: "djuren ska röra sig kontinuerligt med en fart som är naturlig för djuret; snabba djur som haren kan
+ * stanna till ibland och gå sakta ibland"). `mps`: lägsta och högsta fart (m/s) för en sträcka; farten lottas per sträcka och är oftast
+ * lugn. `pause`: andel av momenten då djuret står still en kort stund (betar, vilar, spanar). Havsörnen sitter still.
+ */
+export const GAIT: Record<SpeciesId, { mps: [number, number]; pause: number }> = {
+  squirrel: { mps: [0.4, 2.5], pause: 0.45 },
+  hare: { mps: [0.3, 3.0], pause: 0.4 },
+  roe_deer: { mps: [0.3, 1.4], pause: 0.3 },
+  red_fox: { mps: [0.5, 1.8], pause: 0.2 },
+  hedgehog: { mps: [0.1, 0.4], pause: 0.25 },
+  badger: { mps: [0.2, 0.8], pause: 0.3 },
+  beaver: { mps: [0.2, 0.6], pause: 0.4 },
+  wild_boar: { mps: [0.3, 1.1], pause: 0.3 },
+  moose: { mps: [0.3, 1.2], pause: 0.35 },
+  capercaillie: { mps: [0.1, 0.5], pause: 0.45 },
+  otter: { mps: [0.3, 1.5], pause: 0.3 },
+  lynx: { mps: [0.3, 1.3], pause: 0.3 },
+  wolf: { mps: [0.6, 2.0], pause: 0.2 },
+  brown_bear: { mps: [0.3, 1.0], pause: 0.35 },
+  white_tailed_eagle: { mps: [0, 0], pause: 1 },
+  reindeer: { mps: [0.3, 1.3], pause: 0.3 },
+};
+
 export const ALL_SPECIES = Object.keys(SPECIES) as SpeciesId[];
 
 /** Var platsen ligger i förhållande till vatten, för vattenarterna. */
