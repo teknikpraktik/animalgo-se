@@ -156,7 +156,7 @@ export const sv = {
   "tempo.run": "Springer",
 
   "result.title": "Foto",
-  "result.newSpecies": "Ny art!",
+  "result.newSpecies": "Ny art i samlingen!",
   "result.missed": "Djuret kom inte med på bilden.",
   "result.continue": "Fortsätt",
   "result.caught": "Fotad ✓",

@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
-  openGraph: { type: "website", siteName: BRAND.name, title: BRAND.title, description: BRAND.description, locale: "sv_SE", alternateLocale: ["en_GB"], images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: BRAND.name }] },
-  twitter: { card: "summary", title: BRAND.title, description: BRAND.description, images: ["/icons/icon-512.png"] },
+  openGraph: { type: "website", siteName: BRAND.name, title: `${BRAND.name} – ${BRAND.slogan.sv}`, description: BRAND.description, locale: "sv_SE", alternateLocale: ["en_GB"], images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: BRAND.name }] },
+  twitter: { card: "summary", title: `${BRAND.name} – ${BRAND.slogan.sv}`, description: BRAND.description, images: ["/icons/icon-512.png"] },
   formatDetection: { telephone: false },
 };
 
