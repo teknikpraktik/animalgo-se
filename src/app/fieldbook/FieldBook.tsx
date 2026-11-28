@@ -73,7 +73,7 @@ function Thumb({ repo, id, onOpen }: { repo: Repo | null; id: string; onOpen: ()
   return <button className="thumb" onClick={onOpen}>{p && <img src={p.url} alt="" />}</button>;
 }
 
-/** Fältdagboken (spec: Fältdagbok): arter grupperade, silhuett för saknade, individer, bästa betyg, varianter, foton i stort format, dela. */
+/** Fältdagboken (spec: Fältdagbok): arter grupperade, silhuett för saknade, individer, foton, varianter, foton i stort format, dela. */
 export function FieldBookPage() {
   const t = useT();
   const ctx = useSession();
@@ -103,7 +103,7 @@ export function FieldBookPage() {
             : fb.speciesFound === fb.total - 1 && !fb.entries.find((e) => e.species === "reindeer")?.found ? <p className="muted">{t("fieldbook.bonusLeft")}</p> : null}
         </div>
         <div className="segmented" role="tablist" aria-label={t("fieldbook.title")}>
-          <button role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => setTab("animals")} data-testid="fb-tab-animals">{t("fieldbook.tabAnimals")}</button>
+          <button role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => { setTab("animals"); if (window.location.hash) history.replaceState(null, "", window.location.pathname); }} data-testid="fb-tab-animals">{t("fieldbook.tabAnimals")}</button>
           <button role="tab" aria-selected={tab === "reserves"} className={tab === "reserves" ? "on" : ""} onClick={() => setTab("reserves")} data-testid="fb-tab-reserves">{t("fieldbook.tabReserves")}</button>
         </div>
         {tab === "reserves" && <ReservesTab reserves={v?.reserves ?? []} totalM2={v?.totalAreaM2 ?? 0} />}

@@ -42,7 +42,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .fbhead { background-size: cover; background-position: center; }
 /* Logotypen SPÅR: ringen över Å får plats (radhöjd och luft ovanför), versaler med lite spärrning. */
 .title { margin: 0; padding-top: 0.12em; font-size: 60px; line-height: 1.15; font-weight: 800; letter-spacing: 0.12em; margin-right: -0.12em; }
-.tagline { margin: 24px 0 0; color: var(--muted); font-style: italic; }
 
 /* Karta */
 .mapshell { position: fixed; inset: 0; overflow: hidden; }
@@ -310,9 +309,9 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .homeprofile svg { flex: none; opacity: .8; }
 .hometop-icons { display: flex; gap: 8px; }
 .iconlink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ffffff1f; border-radius: 50%; background: #141811a6; color: var(--ink); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.homehead { text-align: center; margin-top: clamp(28px, 10dvh, 110px); padding: 8px 0 12px; background: radial-gradient(closest-side, #0000004d, #0000) center / 120% 140% no-repeat; }
+.homehead { text-align: center; margin-top: clamp(28px, 10dvh, 110px); }
 .homehead .title { text-shadow: 0 1px 3px #000b, 0 0 14px #0006; }
-.homehead .tagline { margin: 6px 0 0; font-size: 18px; font-weight: 500; letter-spacing: .03em; color: #f4ecd8; text-shadow: 0 1px 3px #000c; }
+.homehead .tagline { margin: 6px 0 0; font-size: 18px; font-weight: 500; font-style: italic; letter-spacing: .03em; color: #f4ecd8; text-shadow: 0 1px 3px #000d, 0 0 8px #0008; }
 .homebottom { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; margin: auto auto 0; padding-top: 28px; }
 .homecards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
 .homecard { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 92px; padding: 12px 14px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
@@ -336,3 +335,5 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .home .install { padding: 10px 14px; font-size: 14px; }
 .home .install h3 { margin: 0 0 4px; font-size: 16px; }
 .home .install p { margin: 4px 0; }
+.summary > div:last-child:nth-child(3n + 2) { grid-column: span 2; } /* fem rutor: den sista fyller raden */
+.homecard-bar.spacer { visibility: hidden; } /* samma höjd som artkortets mätare, så att korten linjerar */

@@ -320,7 +320,7 @@ export class WalkSession {
       const done = { ...w, endedAt: this.now(), trackPoints: this.track.length };
       await repo.saveWalk(done);
       await repo.deleteSnapshot(p.id, w.id);
-      this.log("walk_end", { walk: w.id, points: this.track.length, addedM2: Math.round(this.addedThisWalkM2) });
+      this.log("walk_end", { walk: w.id, trackPoints: this.track.length, addedM2: Math.round(this.addedThisWalkM2) });
       const mine = this.observations.filter((o) => o.walkId === w.id && o.stars > 0);
       summary = { distanceM: w.distanceM, durationS: Math.max(0, Math.round((done.endedAt - w.startedAt) / 1000)), photos: w.photos, addedM2: Math.max(this.addedThisWalkM2, w.addedM2 ?? 0), newSpecies: new Set(mine.map((o) => o.species).filter((x) => !speciesBefore.has(x))).size };
     }

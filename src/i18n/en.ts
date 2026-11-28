@@ -107,7 +107,7 @@ export const en: Record<MessageKey, string> = {
   "howto.safety.body": "Look up while you walk. Animals are never on roads or in water, so never follow one there.",
   "howto.progress.title": "Your collection and reserves",
   "howto.progress.levels": "The bigger a reserve is, the rarer the animals that can turn up in and around it:",
-  "howto.progress.level": "From {ha} ha",
+  "howto.progress.level": "Level {level} · from {ha} ha",
   "walk.trackGap": "Your track continues from here (the gap was {km} km)",
   "summary.title": "Walk finished",
   "summary.ok": "To the start screen",
@@ -162,7 +162,6 @@ export const en: Record<MessageKey, string> = {
 
 
   "install.title": `Install ${BRAND.prose.en} first`,
-  "install.why": "Install the app on your home screen before your first walk. The camera, GPS and your finds then get their own, safer place on the phone.",
   "install.ios": `iPhone: tap the Share button in Safari and choose Add to Home Screen. Then open ${BRAND.prose.en} from the home screen.`,
   "install.android": "Android: tap Install below, or choose Install app in Chrome's menu.",
   "install.button": "Install",

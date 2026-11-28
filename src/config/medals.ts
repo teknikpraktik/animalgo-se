@@ -1,8 +1,8 @@
 import type { Rarity } from "@/engine/species";
 
 /**
- * Djurens färger efter klass (fälttest 2: brons, silver och guld, så att man ser vilket djur som är värt mest). Klasserna och poängen är
- * oförändrade: vanlig = brons, ovanlig = silver, sällsynt = guld, mycket sällsynt = guld som glittrar (värt mest).
+ * Djurens färger efter klass (fälttest 2: brons, silver och guld, så att man ser hur sällsynt ett djur är; inga poäng):
+ * vanlig = brons, ovanlig = silver, sällsynt = guld, mycket sällsynt = guld som glittrar.
  */
 export type Medal = "bronze" | "silver" | "gold";
 export const MEDAL: Record<Rarity, Medal> = { common: "bronze", uncommon: "silver", rare: "gold", very_rare: "gold" };

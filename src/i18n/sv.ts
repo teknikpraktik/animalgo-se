@@ -108,7 +108,7 @@ export const sv = {
   "howto.safety.body": "Titta upp när du går. Djuren finns aldrig på vägar eller i vatten, så följ aldrig ett djur dit.",
   "howto.progress.title": "Samlingen och reservaten",
   "howto.progress.levels": "Ju större ett reservat är, desto ovanligare djur kan dyka upp i och runt det:",
-  "howto.progress.level": "Från {ha} ha",
+  "howto.progress.level": "Nivå {level} · från {ha} ha",
   "walk.trackGap": "Spåret fortsätter härifrån (glappet var {km} km)",
   "summary.title": "Promenaden är klar",
   "summary.ok": "Till startsidan",
@@ -163,7 +163,6 @@ export const sv = {
 
 
   "install.title": `Installera ${BRAND.prose.sv} först`,
-  "install.why": "Installera appen på hemskärmen innan första promenaden. Då får kameran, GPS:en och dina fynd en egen, säkrare plats i telefonen.",
   "install.ios": `iPhone: tryck på Dela-knappen i Safari och välj Lägg till på hemskärmen. Öppna sedan ${BRAND.prose.sv} från hemskärmen.`,
   "install.android": "Android: tryck på Installera nedan, eller välj Installera app i Chromes meny.",
   "install.button": "Installera",

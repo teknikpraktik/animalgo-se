@@ -124,6 +124,7 @@ export function Home() {
               <span className="homecard-icon" aria-hidden="true">{Icon.tree}</span>
               <b aria-hidden="true">{ha} ha</b>
               <span className="homecard-label" aria-hidden="true">{t("home.statReserve")}</span>
+              <span className="homecard-bar spacer" aria-hidden="true" />
             </Link>
           </div>
         )}
@@ -159,7 +160,7 @@ export function Home() {
             </tbody></table>
             <p>{t("howto.progress.levels")}</p>
             <table><tbody>
-              {([1, 2, 3] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
+              {([1, 2, 3] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
             </tbody></table>
           </div>
         </Modal>
