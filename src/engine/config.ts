@@ -7,8 +7,8 @@ export const WORLD = {
   key: "tiptoe-world-v1",
   cellM: 250,
   windowMs: 2 * 60 * 60 * 1000,
-  /** Möjliga individer per ruta och tidsfönster (taket per ruta och fönster). Höjt från 3 efter fälttest 1: områden tog slut på djur. */
-  candidatesPerCell: 6,
+  /** Möjliga individer per ruta och tidsfönster (taket per ruta och fönster). Höjt från 3 (fälttest 1) och 6 (fälttest 2): områden tog slut på djur. */
+  candidatesPerCell: 10,
   /** Extra möjliga individer per ruta och fönster inom profilens reservatszoner (reservatsdjur). */
   reserveCandidatesPerCell: 3,
   /** Försök per individ att hitta en säker plats i rutan. */
@@ -20,18 +20,20 @@ export const SPAWN = {
    * Meter gångna per möte. Budgeten växer med 1/meter. Fälttest 1 (barn): för få djur, så ungefär dubbelt så tätt som specens startvärden
    * (natur ~3 min, bebyggelse ~6 min vid ~1,3 m/s).
    */
-  metersPerEncounter: { nature: 230, mixed: 300, urban: 430 },
-  /** Budget vid promenadens start: första djuret kommer efter en kort bit. */
-  startBudget: 0.8,
+  metersPerEncounter: { nature: 130, mixed: 170, urban: 240 },
+  /** Budgeten växer också med tiden (1 per så här många sekunder) när positionen är bra, så att djur kommer även när man smyger eller står still. */
+  secondsPerEncounter: 150,
+  /** Budget vid promenadens start: de första djuren kommer direkt. */
+  startBudget: 2,
   /** Budgeten sparas inte obegränsat (inga skurar efter en lång sträcka utan djur). */
-  maxBudget: 2,
+  maxBudget: 3,
   /** Minsta avstånd från spelaren när ett djur dyker upp, och största (så att det går att hitta). */
   minDistM: 60,
   maxDistM: 220,
   /** Gallring av klumpar: inget nytt djur närmare ett annat aktivt än så här. */
-  minSpacingM: 50,
-  /** Högst så många aktiva djur samtidigt. */
-  maxActive: 4,
+  minSpacingM: 40,
+  /** Högst så många aktiva djur samtidigt (fälttest 2: flera djur på kartan samtidigt). */
+  maxActive: 6,
   /** Djur längre bort än så här från spelaren tas bort (de lever vidare i världen men följs inte). */
   dropDistM: 500,
   /** Djur hålls inom så här långt från en gångbar linje (spec: Nåbarhet). */

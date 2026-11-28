@@ -33,6 +33,8 @@ const ARROW_SVG = `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="
 const PAW_SVG = `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g class="paw" stroke="#fbf9f3" stroke-width="1.6"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8.5" cy="11.5" rx="2.8" ry="3.6"/><ellipse cx="13.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="18.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="23.5" cy="11.5" rx="2.8" ry="3.6"/></g></svg>`;
 /** Tassavtryck som ett djur lämnar efter sig tonar bort på så här många sekunder (3 min efter fälttest 1: lätt att följa, också för barn). */
 const PRINT_FADE_S = 180;
+/** Längre hopp än så här (m) mellan två uppdateringar visas direkt i stället för att djuret springer dit. */
+const ANIMAL_SNAP_M = 60;
 /** Ett nytt avtryck för varje så här många meter djuret flyttar sig. */
 const PRINT_STEP_M = 6;
 const DOT_SVG = `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="#f4e9cf" stroke="#2b2f27" stroke-width="3"/></svg>`;
@@ -219,7 +221,11 @@ export default function GameMap(props: GameMapProps) {
   }, [loaded, closure?.id]);
 
   // --- Djur: DOM-markörer; positionen glider mot motorns i bildrutesloopen nedan. ---
-  const animalMarkers = useRef(new Map<string, { m: Marker; el: HTMLDivElement; at: LatLon; target: LatLon; lastPrint: LatLon }>());
+  /**
+   * Djurens markörer. Positionen går i jämn fart från där markören är till motorns senaste position, över lika lång tid som det gick mellan
+   * de två senaste uppdateringarna (~1 s). Då rör sig djuret kontinuerligt i stället för att glida fram och stanna varje sekund.
+   */
+  const animalMarkers = useRef(new Map<string, { m: Marker; el: HTMLDivElement; at: LatLon; from: LatLon; target: LatLon; t0: number; dur: number; lastPrint: LatLon }>());
   /** Avtryck som djuren lämnat efter sig (tonar bort efter PRINT_FADE_S). */
   const prints = useRef<{ lat: number; lon: number; r: number; t: number; i: number }[]>([]);
   useEffect(() => {
@@ -237,10 +243,19 @@ export default function GameMap(props: GameMapProps) {
         el.dataset.id = a.id;
         el.innerHTML = `<span class="adot">${PAW_SVG}</span>${UNKNOWN_HTML}`;
         el.addEventListener("click", (e) => { e.stopPropagation(); propsRef.current.onAnimalTap?.(a.id); });
-        x = { m: new Marker({ element: el, rotationAlignment: "map" }).setLngLat([a.lon, a.lat]).addTo(map), el, at: { lat: a.lat, lon: a.lon }, target: { lat: a.lat, lon: a.lon }, lastPrint: { lat: a.lat, lon: a.lon } };
+        x = { m: new Marker({ element: el, rotationAlignment: "map" }).setLngLat([a.lon, a.lat]).addTo(map), el, at: { lat: a.lat, lon: a.lon }, from: { lat: a.lat, lon: a.lon }, target: { lat: a.lat, lon: a.lon }, t0: performance.now(), dur: 1000, lastPrint: { lat: a.lat, lon: a.lon } };
         animalMarkers.current.set(a.id, x);
       }
-      x.target = { lat: a.lat, lon: a.lon };
+      if (a.lat !== x.target.lat || a.lon !== x.target.lon) {
+        const now = performance.now();
+        const next = { lat: a.lat, lon: a.lon };
+        // Ett långt hopp (t.ex. efter att appen legat i bakgrunden) visas direkt; annars jämn fart fram till den nya positionen.
+        if (haversineM(x.at, next) > ANIMAL_SNAP_M) { x.at = { ...next }; x.m.setLngLat([next.lon, next.lat]); x.lastPrint = { ...next }; }
+        x.dur = Math.max(300, Math.min(2000, now - x.t0));
+        x.from = { ...x.at };
+        x.target = next;
+        x.t0 = now;
+      }
       // Okänt djur: ringen står rätt (frågetecknet ska gå att läsa), känt djur: tassen vrids åt färdriktningen.
       x.el.dataset.known = a.known ? "1" : "0";
       x.m.setRotationAlignment(a.known ? "map" : "viewport");
@@ -313,10 +328,9 @@ export default function GameMap(props: GameMapProps) {
         moved = true;
       }
       for (const x of animalMarkers.current.values()) {
-        if (Math.abs(x.target.lat - x.at.lat) < 2e-8 && Math.abs(x.target.lon - x.at.lon) < 4e-8) continue;
-        const k = 1 - Math.exp(-dt / 0.6);
-        x.at.lat += (x.target.lat - x.at.lat) * k;
-        x.at.lon += (x.target.lon - x.at.lon) * k;
+        if (x.at.lat === x.target.lat && x.at.lon === x.target.lon) continue;
+        const k = Math.min(1, (now - x.t0) / x.dur);
+        x.at = k >= 1 ? { ...x.target } : { lat: x.from.lat + (x.target.lat - x.from.lat) * k, lon: x.from.lon + (x.target.lon - x.from.lon) * k };
         x.m.setLngLat([x.at.lon, x.at.lat]);
         // Ett avtryck bakom djuret när det flyttat sig en bit: djuret syns som sitt eget spår, som tonar bort.
         if (haversineM(x.lastPrint, x.at) >= PRINT_STEP_M) {
