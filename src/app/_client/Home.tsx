@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ALL_SPECIES } from "@/engine/species";
-import { TITLES, titleFor } from "@/engine/progress";
 import { LEVELS } from "@/engine/levels";
-import { RARITY_POINTS } from "@/engine/species";
 import { audio } from "./audio";
 import { mapCompass } from "./mapCompass";
 import { useLang, useT } from "./i18n";
@@ -28,7 +26,21 @@ export const STALE_WALK_MS = 3 * 3_600_000;
 /** Bara första gången startsidan visas efter att appen öppnats: en pågående promenad öppnas då direkt (inte när man går hit från kartan). */
 let launchHandled = false;
 
-/** Startskärmen: namnet, Starta promenad, (senare) fältdagbok och inställningar, och uppmaningen att installera före första promenaden. */
+/** Små ikoner för startsidan (streck i textens färg). */
+const Icon = {
+  help: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="12" cy="16.9" r="1.1" fill="currentColor" /></svg>,
+  gear: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.6-1.6 1 .2 1.9-1.9 1.9-1.9-.2-1 1.6h-2.6l-1-1.6-1.9.2-1.9-1.9.2-1.9-1.6-1v-2.6l1.6-1-.2-1.9 1.9-1.9 1.9.2 1-1.6h2.6l1 1.6 1.9-.2 1.9 1.9-.2 1.9 1.6 1Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>,
+  chevron: <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  paw: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="15.6" rx="4.6" ry="3.9" /><ellipse cx="6.4" cy="9.4" rx="1.9" ry="2.4" /><ellipse cx="10" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="14" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="17.6" cy="9.4" rx="1.9" ry="2.4" /></g></svg>,
+  tree: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 6.5 10.5h3L5.5 16h5v4.5h3V16h5l-4-5.5h3Z" fill="currentColor" /></svg>,
+  compass: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.9" /><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1Z" fill="currentColor" /></svg>,
+  book: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.2c2.6-.9 5.1-.6 7.5 1v13c-2.4-1.6-4.9-1.9-7.5-1Zm15 0c-2.6-.9-5.1-.6-7.5 1v13c2.4-1.6 4.9-1.9 7.5-1Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>,
+};
+
+/**
+ * Startskärmen (fälttest 2, ny startsida): toppfält med spelare, hjälp och inställningar; logotypen och "Hur vild är du?"; två kort för
+ * artsamlingen och reservatsytan; Ge dig ut; Fältdagbok. Inga poäng: upptäckten är belöningen.
+ */
 export function Home() {
   const t = useT();
   const router = useRouter();
@@ -68,53 +80,64 @@ export function Home() {
   // I webbläsarläge varnas en gång per sidvisning innan en ny promenad (spec: varnar i Safari-läge).
   const start = () => (!standalone && !going ? setWarn(true) : void go());
 
+  const found = v?.collection.species.length ?? 0;
+  const total = ALL_SPECIES.length;
+  const ha = ((v?.totalAreaM2 ?? 0) / 10_000).toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 });
   return (
     <main className="home">
-      {/* Bakgrundsbilden täcker hela skärmen, även under statusfältet och hemindikatorn (eget fast lager). Ingen mörk toning upptill. */}
-      <div className="homebg" aria-hidden="true" style={bg ? { backgroundImage: `linear-gradient(rgba(20,24,18,.55), rgba(20,24,18,0) calc(var(--safe-top) + 28px)), linear-gradient(rgba(31,35,28,0) 45%, rgba(31,35,28,.85) 75%, #1f231c 96%), url(${bg})` } : undefined} />
+      {/* Bakgrundsbilden täcker hela skärmen (eget fast lager). Överst och i mitten är skogen orörd; nedåt mörknar den för läsbarheten. */}
+      <div className="homebg" aria-hidden="true" style={bg ? { backgroundImage: `linear-gradient(rgba(20,24,18,.5), rgba(20,24,18,0) calc(var(--safe-top) + 36px)), linear-gradient(rgba(31,35,28,0) 42%, rgba(31,35,28,.55) 60%, rgba(31,35,28,.9) 78%, #1f231c 94%), url(${bg})` } : undefined} />
+      <div className="hometop">
+        {v?.profile ? (
+          <button className="homeprofile" onClick={() => setPicker(true)} data-testid="profile-chip" aria-label={t("home.profile", { name: v.profile.name })} aria-haspopup="dialog">
+            <span className="avatar" aria-hidden="true">{v.profile.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span>
+            <span className="name">{v.profile.name}</span>
+            {Icon.chevron}
+          </button>
+        ) : <span />}
+        <div className="hometop-icons">
+          <button className="iconlink" onClick={() => setHowto(true)} data-testid="howto" aria-label={t("howto.link")}>{Icon.help}</button>
+          <Link className="iconlink" href="/settings" data-testid="home-settings" aria-label={t("home.settings")}>{Icon.gear}</Link>
+        </div>
+      </div>
       <header className="homehead">
         <h1 className="title">{t("app.name")}</h1>
-        <p className="sub">{t("app.subtitle")}</p>
-        {/* Diskret länk i stället för en knapp till: startsidan ska ha få knappar. */}
-        <button className="howlink" onClick={() => setHowto(true)} data-testid="howto"><span aria-hidden="true">?</span>{t("howto.link")}</button>
+        <p className="tagline">{t("app.tagline")}</p>
       </header>
-      <nav className="homenav">
+      <section className="homebottom">
         {!standalone && (
           <div className="card install" data-testid="install">
             <h3>{t("install.title")}</h3>
-            <p className="muted">{t("install.why")}</p>
             <p className="muted">{ios ? t("install.ios") : t("install.android")}</p>
             {canInstall && <button className="btn primary wide" onClick={() => void installPrompt.show()}>{t("install.button")}</button>}
           </div>
         )}
-        {v?.profile && (
-          <button className="profilechip" onClick={() => setPicker(true)} data-testid="profile-chip" aria-label={t("home.profile", { name: v.profile.name })}>
-            <span className="avatar" aria-hidden="true">{v.profile.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span>
-            <span className="who"><small>{t("home.playing")}</small><b>{v.profile.name}</b></span>
-            <span className="swap" aria-hidden="true">{t("home.switch")}</span>
-          </button>
-        )}
         {v && v.storage === "ok" && (
-          <div className="homestats" data-testid="stats">
-            <div className="homestats-title">{t(`title.${titleFor(v.score.species.length)}`)}</div>
-            <div className="homestats-row">
-              <span><b>{v.score.total}</b>{t("home.statPoints")}</span>
-              <span><b>{v.score.species.length}/{ALL_SPECIES.length}</b>{t("home.statSpecies")}</span>
-              <span><b>{(v.totalAreaM2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1 })} ha</b>{t("home.statReserve")}</span>
-            </div>
+          <div className="homecards" data-testid="stats">
+            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total })}>
+              <span className="homecard-icon" aria-hidden="true">{Icon.paw}</span>
+              <b aria-hidden="true">{found}/{total}</b>
+              <span className="homecard-label" aria-hidden="true">{t("home.statSpecies")}</span>
+              <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
+            </Link>
+            <Link className="homecard" href="/fieldbook#reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha })}>
+              <span className="homecard-icon" aria-hidden="true">{Icon.tree}</span>
+              <b aria-hidden="true">{ha} ha</b>
+              <span className="homecard-label" aria-hidden="true">{t("home.statReserve")}</span>
+              <span className="homecard-bar spacer" aria-hidden="true" />
+            </Link>
           </div>
         )}
         {going && v?.walk ? (
           <div className="card walkcard" data-testid="walk-active">
-            <p>{t("home.walkActive", { km: (v.walk.distanceM / 1000).toLocaleString("sv-SE", { maximumFractionDigits: 1 }), min: Math.max(0, Math.round((Date.now() - v.walk.startedAt) / 60_000)) })}</p>
-            <button className="btn primary wide" onClick={() => { audio.unlock(); router.push("/walk"); }} data-testid="home-start">{t("home.toWalk")}</button>
+            <p>{t("home.walkActive", { km: (v.walk.distanceM / 1000).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 }), min: Math.max(0, Math.round((Date.now() - v.walk.startedAt) / 60_000)) })}</p>
+            <button className="btn primary wide homego" onClick={() => { audio.unlock(); router.push("/walk"); }} data-testid="home-start">{Icon.compass}{t("home.toWalk")}</button>
           </div>
         ) : (
-          <button className="btn primary" onClick={start} disabled={!ctx} data-testid="home-start">{t("home.startWalk")}</button>
+          <button className="btn primary homego" onClick={start} disabled={!ctx} data-testid="home-start">{Icon.compass}{t("home.startWalk")}</button>
         )}
-        <Link className="btn ghost" href="/fieldbook" data-testid="home-fieldbook">{t("home.fieldbook")}</Link>
-        <Link className="btn ghost" href="/settings" data-testid="home-settings">{t("home.settings")}</Link>
-      </nav>
+        <Link className="btn homebook" href="/fieldbook" data-testid="home-fieldbook">{Icon.book}{t("home.fieldbook")}</Link>
+      </section>
       {stale && v?.walk && (
         <Modal title={t("home.staleTitle", { when: new Date(v.lastActiveAtMs ?? v.walk.startedAt).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) })} actions={<>
           <button className="btn primary" onClick={() => { setStale(false); audio.unlock(); router.push("/walk"); }} data-testid="stale-continue">{t("home.staleContinue")}</button>
@@ -128,16 +151,12 @@ export function Home() {
               <li key={k}><span className="num" aria-hidden="true">{k === "safety" ? "!" : i + 1}</span><div><b>{t(`howto.${k}.title`)}</b><p>{t(`howto.${k}.body`)}</p></div></li>
             ))}
           </ol>
-          {/* Progressionen (fälttest 2): poäng per klass, titlar efter antal arter och reservatsnivåer. Talen kommer ur spelets konfiguration. */}
+          {/* Samlingen och reservaten (inga poäng eller titlar). Talen kommer ur spelets konfiguration. */}
           <div className="progress-help" data-testid="howto-progress">
             <h3>{t("howto.progress.title")}</h3>
-            <p>{t("howto.progress.points")}</p>
+            <p>{t("howto.progress.collection", { total: ALL_SPECIES.length })}</p>
             <table><tbody>
-              {(["common", "uncommon", "rare", "very_rare"] as const).map((r) => <tr key={r}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`fieldbook.class.${r}`)} · {t(`medal.${r}`)}</td><td>{t("howto.progress.pointsN", { n: RARITY_POINTS[r] })}</td></tr>)}
-            </tbody></table>
-            <p>{t("howto.progress.titles")}</p>
-            <table><tbody>
-              {TITLES.map((x) => <tr key={x.id}><td>{t(`title.${x.id}`)}</td><td>{x.species === 0 ? t("howto.progress.start") : t("howto.progress.species", { n: x.species })}</td></tr>)}
+              {(["common", "uncommon", "rare", "very_rare"] as const).map((r) => <tr key={r}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`fieldbook.class.${r}`)}</td><td>{t(`medal.${r}`)}</td></tr>)}
             </tbody></table>
             <p>{t("howto.progress.levels")}</p>
             <table><tbody>
@@ -147,7 +166,7 @@ export function Home() {
         </Modal>
       )}
       {picker && v && (
-        <Modal title={t("home.switchProfile")} onClose={() => setPicker(false)} actions={<Link className="btn" href="/settings">{t("home.settings")}</Link>}>
+        <Modal title={t("home.switchProfile")} onClose={() => setPicker(false)} actions={<Link className="btn" href="/settings">{t("home.manageProfiles")}</Link>}>
           {v.profiles.map((x) => (
             <button key={x.id} className={`btn wide ${x.id === v.profile?.id ? "on" : ""}`} style={{ marginBottom: 8 }}
               onClick={async () => {

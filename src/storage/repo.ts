@@ -36,7 +36,8 @@ export interface WalkMeta {
   distanceM: number;
   trackPoints: number;
   photos: number;
-  points: number;
+  /** Avvecklat (poängsystemet togs bort 2026-11-28): finns kvar i gamla promenader och exporter, skrivs och läses inte. */
+  points?: number;
   addedM2: number;
 }
 
@@ -50,8 +51,8 @@ export interface Observation {
   variant?: string;
   photoId: string;
   stars: 1 | 2 | 3;
-  /** Poäng som fotot gav (0 om individen redan var fotograferad). Totalen räknas alltid om, se `scoring.ts`. */
-  points: number;
+  /** Avvecklat (poängsystemet togs bort 2026-11-28): finns kvar i gamla observationer och exporter, skrivs och läses inte. */
+  points?: number;
   distM: number;
   tMs: number;
   lat: number;

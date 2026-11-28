@@ -73,7 +73,7 @@ function Thumb({ repo, id, onOpen }: { repo: Repo | null; id: string; onOpen: ()
   return <button className="thumb" onClick={onOpen}>{p && <img src={p.url} alt="" />}</button>;
 }
 
-/** Fältdagboken (spec: Fältdagbok): arter grupperade, silhuett för saknade, individer, bästa betyg, varianter, foton i stort format, dela. */
+/** Fältdagboken (spec: Fältdagbok): arter grupperade, silhuett för saknade, individer, foton, varianter, foton i stort format, dela. */
 export function FieldBookPage() {
   const t = useT();
   const ctx = useSession();
@@ -83,11 +83,13 @@ export function FieldBookPage() {
   const [manifest, setManifest] = useState<AnimalManifest | null>(null);
   const [open, setOpen] = useState<SpeciesEntry | null>(null);
   const [tab, setTab] = useState<"animals" | "reserves">("animals");
+  // Startsidans reservatskort länkar hit med #reserves.
+  useEffect(() => { if (window.location.hash === "#reserves") setTab("reserves"); }, []);
   const [photo, setPhoto] = useState<string | null>(null);
   const big = usePhotoUrl(repo, photo);
   const profileId = v?.profile?.id;
   useEffect(() => { void animalManifest().then(setManifest); }, []);
-  useEffect(() => { if (repo && profileId) void repo.observations(profileId).then(setObs); }, [repo, profileId, v?.score.total]);
+  useEffect(() => { if (repo && profileId) void repo.observations(profileId).then(setObs); }, [repo, profileId, v?.collection.individuals]);
   const fb = useMemo(() => fieldBook(obs), [obs]);
 
   return (
@@ -95,12 +97,13 @@ export function FieldBookPage() {
       <PageHeader title={t("fieldbook.title")} />
       <div className="pagebody">
         <div className="card fbhead" data-testid="fieldbook-head" style={{ backgroundImage: "linear-gradient(rgba(20,24,18,.55), rgba(20,24,18,.85)), url(/backgrounds/lake.webp)" }}>
-          <h3>{t(`title.${fb.title}`)}</h3>
-          <p>{t("fieldbook.count", { found: fb.speciesFound, total: fb.total })} · {t("fieldbook.points", { n: v?.score.total ?? 0 })}</p>
-          <p className="muted">{fb.nextTitle ? t("fieldbook.next", { n: fb.nextTitle.species - fb.speciesFound, title: t(`title.${fb.nextTitle.id}`) }) : fb.speciesFound >= fb.total ? t("fieldbook.allFound") : t("fieldbook.bonusLeft")}</p>
+          <h3>{t("fieldbook.found", { found: fb.speciesFound, total: fb.total })}</h3>
+          <span className="homecard-bar fbbar" aria-hidden="true"><i style={{ width: `${Math.round((fb.speciesFound / fb.total) * 100)}%` }} /></span>
+          {fb.speciesFound >= fb.total ? <p className="muted">{t("fieldbook.allFound")}</p>
+            : fb.speciesFound === fb.total - 1 && !fb.entries.find((e) => e.species === "reindeer")?.found ? <p className="muted">{t("fieldbook.bonusLeft")}</p> : null}
         </div>
         <div className="segmented" role="tablist" aria-label={t("fieldbook.title")}>
-          <button role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => setTab("animals")} data-testid="fb-tab-animals">{t("fieldbook.tabAnimals")}</button>
+          <button role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => { setTab("animals"); if (window.location.hash) history.replaceState(null, "", window.location.pathname); }} data-testid="fb-tab-animals">{t("fieldbook.tabAnimals")}</button>
           <button role="tab" aria-selected={tab === "reserves"} className={tab === "reserves" ? "on" : ""} onClick={() => setTab("reserves")} data-testid="fb-tab-reserves">{t("fieldbook.tabReserves")}</button>
         </div>
         {tab === "reserves" && <ReservesTab reserves={v?.reserves ?? []} totalM2={v?.totalAreaM2 ?? 0} />}
@@ -120,7 +123,7 @@ export function FieldBookPage() {
       </div>
       {open && !photo && (
         <Modal title={t(`species.${open.species}`)} onClose={() => setOpen(null)} actions={<button className="btn" onClick={() => setOpen(null)}>{t("common.close")}</button>}>
-          <p className="muted">{t(`fieldbook.class.${SPECIES[open.species].rarity}`)} · {t("fieldbook.points", { n: SPECIES[open.species].points })}</p>
+          <p className="muted"><span className={`medal m-${SPECIES[open.species].rarity}`} aria-hidden="true" />{t(`fieldbook.class.${SPECIES[open.species].rarity}`)}</p>
           <p>{t("fieldbook.individuals", { n: open.individuals })} · {t("fieldbook.photos", { n: open.photos })}</p>
           {open.variants.length > 0 && <p className="rare-text">{t("fieldbook.variants", { list: open.variants.map((x) => t(`variant.${x}` as "variant.dark")).join(", ") })}</p>}
           {open.photoIds.length ? <div className="thumbs">{open.photoIds.map((id) => <Thumb key={id} repo={repo} id={id} onOpen={() => setPhoto(id)} />)}</div> : <p className="muted">{t("fieldbook.noPhotos")}</p>}

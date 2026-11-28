@@ -7,7 +7,8 @@ try {
   await page.goto(base + "/");
   await page.getByTestId("home-start").waitFor({ timeout: 10000 });
   await page.waitForFunction(() => !document.querySelector('[data-testid="home-start"]')?.hasAttribute("disabled"), null, { timeout: 10000 });
-  check("startsidan visar Starta promenad", (await page.getByTestId("home-start").innerText()).includes("Starta promenad"));
+  check("startsidan visar Ge dig ut", (await page.getByTestId("home-start").innerText()).includes("Ge dig ut"));
+  check("startsidan visar taglinen Hur vild är du?", (await page.locator(".homehead .tagline").innerText()) === "Hur vild är du?");
   check("uppmaning att installera före första promenaden", await page.getByTestId("install").isVisible());
   // Varumärket SPÅR: logotyp, webbläsartitel, iOS-titel, manifest; ringen över Å klipps inte.
   check("logotypen heter SPÅR", (await page.locator("h1.title").innerText()).trim() === "SPÅR");
@@ -18,18 +19,18 @@ try {
   check("manifestet: name och short_name SPÅR", man.name === "SPÅR" && man.short_name === "SPÅR", `${man.name}/${man.short_name}`);
   const clip = await page.evaluate(() => { const h = document.querySelector("h1.title"); const r = document.createRange(); r.selectNodeContents(h); const t = r.getBoundingClientRect(), b = h.getBoundingClientRect(); return { textTop: t.top, boxTop: b.top, overflow: h.scrollHeight - h.clientHeight }; });
   check("logotypen klipps inte (Å får plats)", clip.textTop >= clip.boxTop - 0.5 && clip.overflow <= 1, JSON.stringify(clip));
-  check("svensk slogan", (await page.locator(".homehead .sub").innerText()).includes("Upptäck djuren"));
   await page.screenshot({ path: `${OUT}/01-start.png` });
-  // "Hur funkar det?": en länk, inte en knapp till bland de stora; sex steg i ett ark.
+  // Hjälp: en diskret ikon uppe till höger; sex steg i ett ark.
   await page.getByTestId("howto").click();
   check("Hur funkar det? visar stegen", (await page.locator('[data-testid="howto-steps"] li').count()) === 6);
   await page.screenshot({ path: `${OUT}/01-howto.png` });
   const prog = await page.getByTestId("howto-progress").innerText().catch(() => "");
-  check("Hur funkar det? förklarar poäng, titlar och reservatsnivåer", /Mästerranger/.test(prog) && /1000 poäng/.test(prog) && /Nivå 3/.test(prog), prog.split("\n").slice(0, 3).join(" · "));
+  check("Hjälpen förklarar samlingen och reservaten, utan poäng och titlar", /16 arter/.test(prog) && /20 ha/.test(prog) && !/poäng|Mästerranger|Nykomling/i.test(prog), prog.split("\n").slice(0, 3).join(" · "));
   await page.getByTestId("howto-progress").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${OUT}/01b-howto-progress.png` });
   await page.getByText("Nu kör vi", { exact: true }).click();
-  check("startsidan har tre stora knappar (ingen fälttestknapp)", (await page.locator(".homenav > .btn").count()) === 3 && (await page.getByText("Fälttest").count()) === 0);
+  check("startsidan har två knappar (Ge dig ut, Fältdagbok), hjälp och inställningar uppe till höger, ingen fälttestknapp", (await page.locator(".homebottom > .btn").count()) === 2 && (await page.locator(".hometop-icons .iconlink").count()) === 2 && (await page.getByText("Fälttest").count()) === 0);
+  check("startsidan visar inga poäng eller titlar", !/poäng|Nykomling|Spårare/i.test(await page.locator("main").innerText()));
   await page.waitForFunction(() => !document.querySelector('[data-testid="home-start"]')?.hasAttribute("disabled"), null, { timeout: 10000 });
   await page.getByTestId("home-start").click();
   // Webbläsarläge (inte installerad): varningen visas, spela ändå.

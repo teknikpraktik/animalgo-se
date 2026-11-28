@@ -1,11 +1,12 @@
 import "fake-indexeddb/auto";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { scoreFrom } from "@/engine/scoring";
+import { collectionFrom } from "@/engine/collection";
 import { openDb, type Db } from "@/storage/idb";
 import { Repo } from "@/storage/repo";
 import { EXPORT_FORMAT, ImportError, applyImport, exportProfile, parseImport } from "@/storage/transfer";
 
+/** En profil sparad före 2026-11-28: promenaden och observationerna har kvar fältet `points` (poängsystemet är avvecklat). */
 async function seed(repo: Repo) {
   const p = await repo.ensureProfile("sv", 1);
   await repo.saveProfile({ ...p, name: "Alva", kind: "child", homeRadiusM: 1000, home: { lat: 59.4, lon: 13.5 } });
@@ -30,7 +31,7 @@ async function dump(repo: Repo, pid: string) {
   for (const o of obs) { const ph = (await repo.photo(o.photoId))!; photos.push({ ...ph, blob: Array.from(new Uint8Array(await ph.blob.arrayBuffer())) }); }
   return {
     profile: await repo.profile(pid), walks: await repo.walks(pid), track: await repo.track(pid, "w1"), reserves: await repo.reserves(pid),
-    observations: obs, residents: await repo.residents(pid), photos, log: await repo.db.store("meta").get("log:w1"), score: scoreFrom(obs).total,
+    observations: obs, residents: await repo.residents(pid), photos, log: await repo.db.store("meta").get("log:w1"), collection: collectionFrom(obs),
   };
 }
 
@@ -51,7 +52,9 @@ describe("export och import av profil (spec: Export och import)", () => {
     const parsed = parseImport(bytes);
     await applyImport(repo, parsed, { mode: "replace", profileId: parsed.data.profile.id });
     expect(await dump(repo, pid)).toEqual(before);
-    expect(before.score).toBe(150);
+    // Gammal data (med poäng) överlever export och import oförändrad; samlingen räknas utan poäng.
+    expect(before.collection).toEqual({ species: ["moose", "hare"], individuals: 2 });
+    expect(before.observations.map((o) => o.points)).toEqual([100, 50]);
     db.close();
   });
 
