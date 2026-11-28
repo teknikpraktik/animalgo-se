@@ -31,15 +31,14 @@ export interface SoundCue {
 export type Ambience = "forest" | "water" | "urban" | "open" | "none";
 
 export const AUDIO = {
-  /** Hörhåll (m): djur hörs så här långt bort (före synen, se BEHAVIOR.visibleM). */
-  hearM: 200,
-  /** Minst så här lång tid (ms) mellan två närhetsljud; ljud inom grupperingsfönstret slås ihop till ett. 10 × glesare efter fälttest 2. */
-  cooldownMs: 60_000,
-  groupMs: 1500,
+  /** Djuret låter när man närmar sig det inom så här många meter (fälttest 2: "när man är 50–100 m därifrån låter djuret"). */
+  hearM: 100,
+  /** ... en gång per närmande: går man längre bort än hearM × detta och kommer tillbaka låter det igen. */
+  rearmFactor: 1.5,
+  /** Minst så här lång tid (ms) mellan två djurläten, så att de inte låter i mun på varandra; det som väntar spelas efteråt. */
+  cooldownMs: 8000,
   /** Vattnet hörs inom så här många meter. */
   waterM: 60,
-  /** Ett djur inom hörhåll låter igen efter så här lång tid (ms), så att man kan leta efter det på gehör. */
-  repeatMs: 450_000,
   /** Bakgrundsläten (fåglar, möss): ett läte med så här långt mellanrum (ms), slumpat i intervallet. Svag volym. 10 × glesare efter fälttest 2. */
   backgroundMs: [120_000, 350_000] as [number, number],
   backgroundGain: [0.18, 0.4] as [number, number],
@@ -68,7 +67,7 @@ export class SoundDirector {
   private rng = 0x2f6b1d;
   private rand(): number { this.rng = (Math.imul(this.rng, 1664525) + 1013904223) >>> 0; return this.rng / 2 ** 32; }
   private lastProximityMs = -Infinity;
-  private queued: { cue: SoundCue; atMs: number } | null = null;
+  private waiting: { id: string; cue: SoundCue }[] = [];
 
   /** Ett steg: djuren som finns (även de som inte syns än) och motorns händelser. Returnerar ljud att spela nu. */
   update(o: { tMs: number; player: LatLon | null; headingDeg: number | null; animals: HeardAnimal[]; events: EngineEvent[]; ambience?: Ambience; night?: boolean }): SoundCue[] {
@@ -91,23 +90,22 @@ export class SoundDirector {
       // Ett djur som stannar efter en flykt låter: man hör var det tog vägen.
       if (e.type === "halt") { const sp = pos.get(e.id)?.species; if (sp) out.push({ kind: PROXIMITY[sp] ?? "rustle", pan, gain: g, species: sp, sample: sp }); }
     }
-    // Närhet: varje individ en gång, när den kommer inom hörhåll. Nedkylning och gruppering så att det inte blir ett ljudmatta.
+    // Närhet: ett djur låter när man närmar sig det (inom hearM), en gång per närmande.
     if (player) {
       for (const a of o.animals) {
-        const last = this.heard.get(a.id);
-        if (a.gone || (last !== undefined && o.tMs - last < AUDIO.repeatMs)) continue;
+        if (a.gone) continue;
         const d = haversineM(player, a.pos);
-        if (d > AUDIO.hearM) continue;
+        if (d > AUDIO.hearM * AUDIO.rearmFactor) { this.heard.delete(a.id); continue; }
+        if (d > AUDIO.hearM || this.heard.has(a.id)) continue;
         this.heard.set(a.id, o.tMs);
         const cue: SoundCue = { kind: PROXIMITY[a.species] ?? (a.id.charCodeAt(a.id.length - 1) % 2 ? "rustle" : "twig"), pan: panFor(player, a.pos, o.headingDeg), gain: gainFor(d), species: a.species, sample: a.species };
-        if (this.queued && o.tMs - this.queued.atMs <= AUDIO.groupMs) continue; // grupperas med det som redan väntar
-        this.queued = { cue, atMs: o.tMs };
+        this.waiting.push({ id: a.id, cue });
       }
     }
-    if (this.queued && o.tMs - this.lastProximityMs >= AUDIO.cooldownMs) {
-      out.push(this.queued.cue);
+    // Ett djurläte i taget; de som väntar spelas efter nedkylningen (inget djur som man närmar sig blir tyst).
+    if (this.waiting.length && o.tMs - this.lastProximityMs >= AUDIO.cooldownMs) {
+      out.push(this.waiting.shift()!.cue);
       this.lastProximityMs = o.tMs;
-      this.queued = null;
     }
     // Bakgrund: en fågel eller en mus då och då, efter miljö och dygn. Inte samtidigt som ett djurläte.
     if (o.ambience && o.ambience !== "none") {
@@ -125,7 +123,7 @@ export class SoundDirector {
     return out;
   }
 
-  reset(): void { this.heard.clear(); this.queued = null; this.lastProximityMs = -Infinity; this.nextBackgroundMs = null; }
+  reset(): void { this.heard.clear(); this.waiting = []; this.lastProximityMs = -Infinity; this.nextBackgroundMs = null; }
 }
 
 /** Ambient efter miljön: vatten nära går före, sedan skog/park, bebyggelse, öppet. */

@@ -17,19 +17,26 @@ describe("ljudregi", () => {
     expect(panFor(me, simPoint(100, 0), 90)).toBeCloseTo(0, 3); // man tittar österut
     expect(panFor(me, simPoint(100, 0), null)).toBe(0);
   });
-  it("ett djur hörs en gång när det kommer inom hörhåll, inte igen", () => {
+  it("ett djur låter när man närmar sig det (inom 100 m), en gång per närmande", () => {
     const d = new SoundDirector();
-    expect(d.update({ tMs: 0, player: me, headingDeg: 0, animals: [at(0, 300, "a")], events: [] })).toEqual([]);
-    const c = d.update({ tMs: 1000, player: me, headingDeg: 0, animals: [at(0, 150, "a")], events: [] });
+    const u = (t: number, y: number) => d.update({ tMs: t, player: me, headingDeg: 0, animals: [at(0, y, "a", "roe_deer")], events: [] });
+    expect(u(0, 300)).toEqual([]);
+    expect(u(1000, 150)).toEqual([]);
+    const c = u(2000, 90);
     expect(c).toHaveLength(1);
-    expect(d.update({ tMs: 20_000, player: me, headingDeg: 0, animals: [at(0, 120, "a")], events: [] })).toEqual([]);
+    expect(c[0].sample).toBe("roe_deer");
+    expect(u(30_000, 60)).toEqual([]);
+    expect(u(600_000, 50)).toEqual([]); // står man kvar låter det inte igen
+    expect(u(601_000, 200)).toEqual([]); // går därifrån ...
+    expect(u(620_000, 80)).toHaveLength(1); // ... och närmar sig igen
   });
-  it("nedkylning och gruppering: tre djur på en gång ger ett ljud nu och högst ett till efter nedkylningen", () => {
+  it("flera djur på en gång: alla låter, ett i taget med minst nedkylningen emellan", () => {
     const d = new SoundDirector();
-    const animals = [at(0, 100, "a"), at(50, 100, "b"), at(-50, 100, "c")];
-    let n = 0;
-    for (let t = 0; t <= AUDIO.cooldownMs + 1000; t += 500) n += d.update({ tMs: t, player: me, headingDeg: 0, animals, events: [] }).length;
-    expect(n).toBe(1);
+    const animals = [at(0, 90, "a"), at(50, 70, "b"), at(-50, 70, "c")];
+    const times: number[] = [];
+    for (let t = 0; t <= 3 * AUDIO.cooldownMs + 1000; t += 500) if (d.update({ tMs: t, player: me, headingDeg: 0, animals, events: [] }).length) times.push(t);
+    expect(times).toHaveLength(3);
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(AUDIO.cooldownMs);
   });
   it("frys-förvarning, flykt, dykning och inflyttning har egna ljud och spelas direkt", () => {
     const d = new SoundDirector();
@@ -47,13 +54,6 @@ describe("ljudregi", () => {
     expect(ambienceFor("urban", 500)).toBe("urban");
     expect(ambienceFor("urban", 30)).toBe("water");
     expect(ambienceFor("field", 500)).toBe("open");
-  });
-  it("ett djur inom hörhåll låter igen efter en stund (så att man kan leta på gehör), och lätet är artens inspelning", () => {
-    const d = new SoundDirector();
-    const c = d.update({ tMs: 0, player: me, headingDeg: 0, animals: [at(0, 100, "a", "roe_deer")], events: [] });
-    expect(c[0].sample).toBe("roe_deer");
-    expect(d.update({ tMs: AUDIO.repeatMs - 1000, player: me, headingDeg: 0, animals: [at(0, 100, "a", "roe_deer")], events: [] })).toEqual([]);
-    expect(d.update({ tMs: AUDIO.repeatMs + 1000, player: me, headingDeg: 0, animals: [at(0, 100, "a", "roe_deer")], events: [] })).toHaveLength(1);
   });
   it("ett djur som stannar efter en flykt låter", () => {
     const d = new SoundDirector();

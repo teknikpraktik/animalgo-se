@@ -136,6 +136,11 @@ try {
     check("fotot får betyg och poäng", /★/.test(res) && /poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });
     await page.getByTestId("result-ok").click();
+    // Fångad: djuret visas med en bild i en grön ring och går inte att fotografera igen.
+    await fix(p, 100);
+    const caught = await page.locator('[data-testid="animal"][data-caught="1"] .caught img').first().getAttribute("src", { timeout: 5000 }).catch(() => null);
+    check("ett fotograferat djur visas som fångat (bild i grön ring)", !!caught && caught.startsWith("/animals/"), caught ?? "");
+    await page.screenshot({ path: `${OUT}/04b-caught.png` });
   }
   const sounds = await page.evaluate(() => (window.__tiptoe.currentLog()?.data.entries ?? []).filter((e) => e.k === "sound").map((e) => e.d.kind));
   check("ljudregin ger ljud (närhet, belöning)", sounds.length > 0 && sounds.includes("chime"), sounds.slice(0, 8).join(","));
