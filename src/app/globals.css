@@ -254,3 +254,37 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; }
 .amark[data-known="0"][data-state=alert] .qring { border-color: #d9822b; animation: apulse 1s infinite; }
 .amark[data-known="0"][data-state=flee] .qring { opacity: .45; transform: scale(.7); }
 .amark[data-known="0"][data-state=gone] .qring { opacity: 0; }
+
+/* Fångat djur (fotograferat): en liten bild av djuret i en grön ring med en bock. Går inte att fotografera igen. */
+.amark .caught { display: none; }
+.amark[data-caught="1"] { width: 44px; height: 44px; }
+.amark[data-caught="1"] .adot, .amark[data-caught="1"] .qring { display: none; }
+.amark[data-caught="1"] .caught { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 3px solid #3c9a2a; background: #f3ffe6; filter: drop-shadow(0 1px 2px #0006); transition: opacity .6s; }
+.amark[data-caught="1"] .caught img { width: 34px; height: 34px; object-fit: contain; }
+.amark[data-caught="1"] .caught i { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: #3c9a2a; color: #fff; font: 800 12px/18px system-ui, sans-serif; font-style: normal; text-align: center; border: 2px solid #f3ffe6; }
+.amark[data-caught="1"][data-state=flee] .caught { opacity: .45; }
+.amark[data-caught="1"][data-state=gone] .caught { opacity: 0; }
+
+/* Mätare (fälttest 2): på kameraknappen fylls den medan man står still; i frys-rutan töms den tills djuret tittar bort. */
+.btn.camera { position: relative; overflow: hidden; }
+.btn.camera > span:not(.meter) { position: relative; }
+.btn.camera .meter { position: absolute; inset: 0; border-radius: inherit; background: transparent; }
+.btn.camera .meter i { display: block; height: 100%; width: 0; background: #ffffff38; }
+.meter i.run { animation-name: meterfill; animation-timing-function: linear; animation-fill-mode: forwards; }
+.meter i.full { width: 100%; }
+.meter.drain i.run { animation-name: meterdrain; }
+@keyframes meterfill { from { width: 0; } to { width: 100%; } }
+@keyframes meterdrain { from { width: 100%; } to { width: 0; } }
+.freeze .meter { display: block; margin-top: 8px; height: 6px; border-radius: 3px; background: #ffffff30; overflow: hidden; }
+.freeze .meter i { display: block; height: 100%; width: 100%; background: #fff; border-radius: 3px; }
+.btn.camera.ready { animation: camready .6s ease-out 1; }
+@keyframes camready { 0% { transform: scale(1); } 40% { transform: scale(1.06); box-shadow: 0 0 0 6px #ffffff40; } 100% { transform: scale(1); } }
+.btn.camera[data-why=settle]:disabled { opacity: 1; background: #3f5a2b; color: #fff; }
+.btn.camera[data-why=settle] .meter i { background: #5b8f3a; }
+
+/* Fältdagboken: reservatskartan och listan (fälttest 2). */
+.fbmap { --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); position: relative; height: 52vh; min-height: 280px; border-radius: var(--radius); overflow: hidden; margin: 8px 0 12px; }
+.fbmap .map-canvas { position: absolute !important; inset: 0 0 var(--attrib-total) 0; } /* över maplibregl-map (position: relative) */
+.fbreserves { display: flex; flex-direction: column; gap: 8px; }
+.fbreserve { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 2px solid transparent; border-radius: 12px; background: #00000030; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.fbreserve.on { border-color: #8fe85a; }

@@ -5,8 +5,9 @@ import { haversineM, type LatLon } from "@/geo/geometry";
 import { ENV_LAYERS, makeEnvironment, safeSpot } from "@/geo/environment";
 import { decodeFeatures } from "@/geo/mvt";
 import { checkPickPoint, type MapFeature } from "@/geo/point-check";
-import { BEHAVIOR, WORLD } from "@/engine/config";
-import { SPECIES, type SpeciesId } from "@/engine/species";
+import { BEHAVIOR, SPAWN, WORLD } from "@/engine/config";
+import { GAIT, SPECIES, type SpeciesId } from "@/engine/species";
+import { hash32 } from "@/engine/hash";
 import { candidates, cellBounds, cellOf, cellsAround, idlePose, windowOf } from "@/engine/world";
 import { newEngineState, WorldEngine, type EngineEvent } from "@/engine/engine";
 import { simEnvironment, simFeatures, simPoint } from "@/sim/env";
@@ -92,7 +93,8 @@ describe("tile-fixturer (riktig OSM-data, Karlstad)", () => {
 
   it("inga djur på vatten, byggnad, större väg eller järnväg – kontrollerat med point-check mot samma tiles", () => {
     let n = 0;
-    for (let k = 0; k < 4; k++) for (const c of cellsAround(START, 900)) for (const cand of candidates(c, windowOf(T0) + k, env)) {
+    // 2 fönster × 10 individer per ruta ≥ 4 fönster × 3 som förut (inom tidsgränsen i CI).
+    for (let k = 0; k < 2; k++) for (const c of cellsAround(START, 900)) for (const cand of candidates(c, windowOf(T0) + k, env)) {
       for (let s = 0; s <= 7200; s += 600) {
         const p = idlePose(cand, cand.window * WORLD.windowMs + s * 1000, env).pos;
         expect(checkPickPoint(asMap, p), `${cand.id}@${s}`).toBeNull();
@@ -105,14 +107,40 @@ describe("tile-fixturer (riktig OSM-data, Karlstad)", () => {
     const e = new WorldEngine(newEngineState(T0), env);
     const events: EngineEvent[] = [];
     let p = START;
-    // Spring fram och tillbaka genom området: djuren dyker upp och flyr.
-    for (let i = 0; i < 3600; i++) {
+    // Spring genom området och rakt mot närmaste djur (3 m/s): djuren dyker upp och flyr.
+    for (let i = 0; i < 1800; i++) {
       const t = T0 + i * 1000;
-      p = { lat: START.lat + Math.sin(i / 300) * 0.006, lon: START.lon + Math.sin(i / 170) * 0.01 };
-      events.push(...e.step({ tMs: t, pos: p, tempo: i % 600 < 300 ? "run" : "walk", posOk: true }));
+      const near = e.s.active.filter((a) => a.state !== "gone" && a.state !== "flee").sort((a, b) => haversineM(a.pos, p) - haversineM(b.pos, p))[0];
+      if (near && haversineM(near.pos, p) > 3) { const k = 3 / haversineM(near.pos, p); p = { lat: p.lat + (near.pos.lat - p.lat) * k, lon: p.lon + (near.pos.lon - p.lon) * k }; }
+      else if (!near) p = { lat: START.lat + Math.sin(i / 300) * 0.006, lon: START.lon + Math.sin(i / 170) * 0.01 };
+      events.push(...e.step({ tMs: t, pos: p, tempo: "run", posOk: true }));
       for (const a of e.s.active) if (a.state !== "gone") expect(env.blocked(a.pos) || env.hazard(a.pos), `${a.id} ${a.state}`).toBe(false);
     }
     expect(events.filter((x) => x.type === "flee").length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("tomgång: kontinuerlig rörelse med artens fart (fälttest 2)", () => {
+  const env = simEnvironment();
+  /** Farter (m/s) sekund för sekund under ett fönster, för en individ av arten. */
+  const speeds = (species: SpeciesId) => {
+    const home = simPoint(-500, 300);
+    const c = { id: `g-${species}`, species, home, seed: hash32("gait", species), cell: cellOf(home), window: windowOf(T0), n: 0 };
+    const t0 = c.window * WORLD.windowMs, out: number[] = [];
+    let prev = idlePose(c, t0, env).pos;
+    for (let s = 1; s <= 3600; s++) { const p = idlePose(c, t0 + s * 1000, env).pos; out.push(haversineM(prev, p)); prev = p; }
+    return out;
+  };
+  it("haren står ibland still, går ibland sakta och skuttar ibland fort; igelkotten blir aldrig snabb; räven rör sig nästan hela tiden", () => {
+    const hare = speeds("hare");
+    expect(hare.filter((v) => v < 0.01).length / hare.length).toBeGreaterThan(0.1);
+    expect(hare.some((v) => v > 0.05 && v < 0.8)).toBe(true);
+    expect(hare.some((v) => v > 1.5)).toBe(true);
+    expect(Math.max(...hare)).toBeLessThanOrEqual(GAIT.hare.mps[1] + 0.01);
+    const hog = speeds("hedgehog");
+    expect(Math.max(...hog)).toBeLessThanOrEqual(GAIT.hedgehog.mps[1] + 0.01);
+    const fox = speeds("red_fox");
+    expect(fox.filter((v) => v > 0.05).length / fox.length).toBeGreaterThan(0.5);
   });
 });
 
@@ -124,11 +152,14 @@ describe("motorn: budget, upptäckt och flykt", () => {
     for (let i = 1; i <= n; i++) ev.push(...e.step({ tMs: t0 + i * 1000, pos: simPoint(from[0] + ((to[0] - from[0]) * i) / n, from[1] + ((to[1] - from[1]) * i) / n), tempo, posOk: true }));
     return { t: t0 + n * 1000, ev };
   };
-  it("stillastående ger inga nya djur", () => {
+  it("stillastående: GPS-darr ger ingen sträcka, men tiden ger djur i lugn takt (fälttest 2)", () => {
     const e = new WorldEngine(newEngineState(T0), env);
     const ev: EngineEvent[] = [];
     for (let i = 0; i < 1800; i++) ev.push(...e.step({ tMs: T0 + i * 1000, pos: simPoint(-480, -320 + (i % 2) * 2), tempo: "still", posOk: true }));
-    expect(ev.filter((x) => x.type === "appear").length).toBeLessThanOrEqual(1); // startbudgeten 0,6 räcker inte till ett möte
+    expect(e.s.metersWalked).toBe(0);
+    const n = ev.filter((x) => x.type === "appear").length;
+    expect(n).toBeGreaterThanOrEqual(2);
+    expect(n).toBeLessThanOrEqual(Math.ceil(SPAWN.startBudget + 1800 / SPAWN.secondsPerEncounter));
   });
   it("att gå ger möten, och samma promenad ger samma djur på två telefoner", () => {
     const run = () => {

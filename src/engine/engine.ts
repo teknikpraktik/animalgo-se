@@ -147,6 +147,11 @@ export class WorldEngine {
         this.s.lastPosMs = input.tMs;
       }
     }
+    // Tiden ger också budget (fälttest 2: djur ska komma även när man smyger eller står still). Långa avbrott räknas inte.
+    if (input.pos && input.posOk) {
+      const dtS = Math.min(5, Math.max(0, (input.tMs - this.s.tMs) / 1000));
+      this.s.budget = Math.min(SPAWN.maxBudget, this.s.budget + dtS / SPAWN.secondsPerEncounter);
+    }
     // Fast tidssteg för beteendet; långa avbrott (appen i bakgrunden) räknas inte steg för steg.
     const stepMs = BEHAVIOR.stepS * 1000;
     let t = this.s.tMs;

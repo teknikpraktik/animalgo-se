@@ -31,6 +31,16 @@ const sizeOf = (sp: SpeciesId): "small" | "medium" | "large" => (SPECIES[sp].hei
 /** Vad djuret gör, för kortet. */
 const stateOf = (a: { state: string; look?: string }): "calm" | "alert" | "look" | "flee" => (a.state === "flee" ? "flee" : a.look === "look" || a.state === "look" ? "look" : a.state === "alert" || a.look === "warn" ? "alert" : "calm");
 
+/**
+ * En mätare som fylls (eller töms, `drain`) från `fromMs` till `untilMs` (samma klocka som sessionen, Date.now()). Animeras med CSS, så den
+ * rör sig jämnt mellan sessionens uppdateringar.
+ */
+function Meter({ fromMs, untilMs, full, drain }: { fromMs?: number | null; untilMs?: number; full?: boolean; drain?: boolean }) {
+  const running = fromMs != null && untilMs != null && untilMs > fromMs;
+  const style = running ? { animationDuration: `${untilMs - fromMs}ms`, animationDelay: `${-(Date.now() - fromMs)}ms` } : undefined;
+  return <span className={`meter ${drain ? "drain" : ""}`} aria-hidden="true"><i className={running ? "run" : full ? "full" : ""} style={style} /></span>;
+}
+
 /** Promenaden: kartan är spelet, allt annat ett tryck bort (spec: UX). */
 export function Walk() {
   const t = useT();
@@ -96,7 +106,7 @@ export function Walk() {
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   const known = useMemo(() => new Set(v?.score.species ?? []), [v?.score.species]);
   const nameOf = useCallback((sp: SpeciesId) => (known.has(sp) ? t(`species.${sp}`) : t("animal.unknown")), [known, t]);
-  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, look: a.look, headingDeg: a.headingDeg, known: known.has(a.species), label: t("walk.animalNear", { species: nameOf(a.species), m: Math.round(a.distM) }) })), [v?.animals, t, nameOf, known]);
+  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, look: a.look, headingDeg: a.headingDeg, known: known.has(a.species), ...(a.caught ? { caught: true, img: manifest?.species[a.species]?.views.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: nameOf(a.species), m: Math.round(a.distM) }) })), [v?.animals, t, nameOf, known, manifest]);
   // Tryck på ett djur: ett kort med vad det är, hur långt bort och vad det gör. Stängs efter 6 s, vid tryck eller när djuret är borta.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedAnimal = picked ? v?.animals.find((a) => a.id === picked && a.state !== "gone") ?? null : null;
@@ -167,12 +177,18 @@ export function Walk() {
       {hint && !toast && !pickedAnimal && <button className="toast hint" onClick={() => setHint(null)} data-testid="hint">{hint}</button>}
       {pickedAnimal && (
         <button className="animalcard" onClick={() => setPicked(null)} data-testid="animal-card">
-          <b>{known.has(pickedAnimal.species) ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}</b>
+          <b>{known.has(pickedAnimal.species) ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
-          <span className="muted">{t(`animal.tip.${stateOf(pickedAnimal)}`)}</span>
+          <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : t(`animal.tip.${stateOf(pickedAnimal)}`)}</span>
         </button>
       )}
-      {v.stage === "walking" && v.freeze && <div className={`freeze ${v.freeze}`} role="alert" data-testid="freeze">{v.freeze === "look" ? t("walk.freeze") : t("walk.freezeWarn")}</div>}
+      {v.stage === "walking" && v.freeze && (
+        <div className={`freeze ${v.freeze}`} role="alert" data-testid="freeze">
+          {v.freeze === "look" ? t("walk.freeze") : t("walk.freezeWarn")}
+          {/* Hur länge till: mätaren töms tills djuret tittar bort (eller tills det lyfter huvudet). */}
+          {v.freezeSpan && <Meter key={`f${v.freeze}${v.freezeSpan.fromMs}`} fromMs={v.freezeSpan.fromMs} untilMs={v.freezeSpan.untilMs} drain />}
+        </div>
+      )}
       {v.stage === "walking" && v.levelInfo && (
         <div className="levelbar" data-testid="level">
           <b>{t("walk.level", { level: v.levelInfo.level, ha: fmtHa(v.levelInfo.areaM2) })}</b>
@@ -191,8 +207,10 @@ export function Walk() {
         {v.stage === "walking" && (
           <>
             {v.photoTarget && (
-              <button className="btn primary camera" onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn">
-                {v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : v.photoTarget.why === "move" ? t("walk.standStill") : t("walk.gpsTooWeak")}
+              <button className={`btn primary camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"}>
+                {/* Mätaren: tom när man rör sig, fylls medan man står still, full när kameran är aktiv (fälttest 2). */}
+                {v.photoTarget.why !== "gps" && <Meter key={`p${v.photoTarget.fromMs ?? v.photoTarget.why}`} fromMs={v.photoTarget.ready ? null : v.photoTarget.fromMs} untilMs={v.photoTarget.readyAtMs} full={v.photoTarget.ready} />}
+                <span>{v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : v.photoTarget.why === "move" ? t("walk.standStill") : v.photoTarget.why === "settle" ? t("walk.holdStill") : t("walk.gpsTooWeak")}</span>
               </button>
             )}
           </>

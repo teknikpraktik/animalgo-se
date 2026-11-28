@@ -89,7 +89,7 @@ try {
   await page.screenshot({ path: `${OUT}/02-animal.png` });
 
   // Smyg fram (0,4 m/s) tills kameran blir aktiv; om djuret flyr, prova nästa.
-  let target = null;
+  let target = null, sawSettle = false;
   for (let tries = 0; tries < 6 && !target; tries++) {
     v = await view();
     const a = v.animals.find((x) => x.state !== "flee" && x.state !== "gone");
@@ -98,14 +98,16 @@ try {
       v = await view();
       const cur = v.animals.find((x) => x.id === a.id);
       if (!cur || cur.state === "flee" || cur.state === "gone") break;
+      if (v.photoTarget?.why === "settle" && !sawSettle) { sawSettle = true; await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/02b-hold-still.png` }); }
       if (v.photoTarget?.ready) { target = cur; break; }
       const dLat = cur.lat - p.latitude, dLon = cur.lon - p.longitude;
       const dist = Math.hypot(dLat * 111320, dLon * 111320 * Math.cos((p.latitude * Math.PI) / 180));
-      if (dist > 6) { const k = 0.4 / dist; p = { latitude: p.latitude + dLat * k, longitude: p.longitude + dLon * k }; }
+      if (dist > 6) { const k = 0.6 / dist; /* smyg (GPS-fart 0,6 m/s), sedan stanna */ p = { latitude: p.latitude + dLat * k, longitude: p.longitude + dLon * k }; }
       await fix(p);
     }
   }
   check("smyga fram ger aktiv kameraknapp", !!target);
+  check("stå still: knappen visar en mätare som fylls innan kameran blir aktiv", sawSettle);
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
     check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("tiptoe.hint.animal"))) === "1");
@@ -136,6 +138,11 @@ try {
     check("fotot får betyg och poäng", /★/.test(res) && /poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });
     await page.getByTestId("result-ok").click();
+    // Fångad: djuret visas med en bild i en grön ring och går inte att fotografera igen.
+    await fix(p, 100);
+    const caught = await page.locator('[data-testid="animal"][data-caught="1"] .caught img').first().getAttribute("src", { timeout: 5000 }).catch(() => null);
+    check("ett fotograferat djur visas som fångat (bild i grön ring)", !!caught && caught.startsWith("/animals/"), caught ?? "");
+    await page.screenshot({ path: `${OUT}/04b-caught.png` });
   }
   const sounds = await page.evaluate(() => (window.__tiptoe.currentLog()?.data.entries ?? []).filter((e) => e.k === "sound").map((e) => e.d.kind));
   check("ljudregin ger ljud (närhet, belöning)", sounds.length > 0 && sounds.includes("chime"), sounds.slice(0, 8).join(","));
@@ -182,6 +189,15 @@ try {
   await page.locator(".modal .photo").waitFor({ timeout: 5000 });
   check("fotot öppnas i stort format", true);
   await page.screenshot({ path: `${OUT}/06-fieldbook.png` });
+  // Reservaten i fältdagboken: en karta (zoomad till det största) och en lista.
+  await page.keyboard.press("Escape").catch(() => undefined);
+  await page.goto(base + "/fieldbook/");
+  await page.getByTestId("fb-tab-reserves").click();
+  await page.locator('[data-testid="fb-reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
+  const nRes = await page.getByTestId("fb-reserve").count();
+  check("fältdagboken visar reservaten på en karta och i en lista", nRes >= 1, `${nRes} reservat`);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/06b-fieldbook-reserves.png` });
   // Fälttestsidan: diagnostik och promenadens logg.
   await page.goto(base + "/field/");
   await page.getByTestId("log").first().waitFor({ timeout: 5000 });

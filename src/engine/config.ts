@@ -7,8 +7,8 @@ export const WORLD = {
   key: "tiptoe-world-v1",
   cellM: 250,
   windowMs: 2 * 60 * 60 * 1000,
-  /** Möjliga individer per ruta och tidsfönster (taket per ruta och fönster). Höjt från 3 efter fälttest 1: områden tog slut på djur. */
-  candidatesPerCell: 6,
+  /** Möjliga individer per ruta och tidsfönster (taket per ruta och fönster). Höjt från 3 (fälttest 1) och 6 (fälttest 2): områden tog slut på djur. */
+  candidatesPerCell: 10,
   /** Extra möjliga individer per ruta och fönster inom profilens reservatszoner (reservatsdjur). */
   reserveCandidatesPerCell: 3,
   /** Försök per individ att hitta en säker plats i rutan. */
@@ -20,18 +20,20 @@ export const SPAWN = {
    * Meter gångna per möte. Budgeten växer med 1/meter. Fälttest 1 (barn): för få djur, så ungefär dubbelt så tätt som specens startvärden
    * (natur ~3 min, bebyggelse ~6 min vid ~1,3 m/s).
    */
-  metersPerEncounter: { nature: 230, mixed: 300, urban: 430 },
-  /** Budget vid promenadens start: första djuret kommer efter en kort bit. */
-  startBudget: 0.8,
+  metersPerEncounter: { nature: 130, mixed: 170, urban: 240 },
+  /** Budgeten växer också med tiden (1 per så här många sekunder) när positionen är bra, så att djur kommer även när man smyger eller står still. */
+  secondsPerEncounter: 150,
+  /** Budget vid promenadens start: de första djuren kommer direkt. */
+  startBudget: 2,
   /** Budgeten sparas inte obegränsat (inga skurar efter en lång sträcka utan djur). */
-  maxBudget: 2,
+  maxBudget: 3,
   /** Minsta avstånd från spelaren när ett djur dyker upp, och största (så att det går att hitta). */
   minDistM: 60,
   maxDistM: 220,
   /** Gallring av klumpar: inget nytt djur närmare ett annat aktivt än så här. */
-  minSpacingM: 50,
-  /** Högst så många aktiva djur samtidigt. */
-  maxActive: 4,
+  minSpacingM: 40,
+  /** Högst så många aktiva djur samtidigt (fälttest 2: flera djur på kartan samtidigt). */
+  maxActive: 6,
   /** Djur längre bort än så här från spelaren tas bort (de lever vidare i världen men följs inte). */
   dropDistM: 500,
   /** Djur hålls inom så här långt från en gångbar linje (spec: Nåbarhet). */
@@ -56,9 +58,10 @@ export const BEHAVIOR = {
   tempoAlarm: { still: 0.03, sneak: 0.2, walk: 0.7, run: 2 },
   /** Flykt: sträcka (m) som djuret springer (spec: flyende djur springer inte långt). */
   fleeDistM: [40, 80] as [number, number],
-  /** Tomgång: längd på ett moment (s) och hur långt en vandring går (m). */
-  idleLegS: [15, 60] as [number, number],
-  wanderM: [5, 25] as [number, number],
+  /** Korta stopp på tomgång (s): djuret står still och betar eller spanar en stund, sedan går det vidare (fälttest 2). */
+  idlePauseS: [3, 12] as [number, number],
+  /** Tomgång: hur långt en sträcka går (m); farten per art står i GAIT (species.ts). */
+  wanderM: [8, 35] as [number, number],
   /** Hur långt bort (m) ett djur syns på kartan, i realtid (fälttest 2: alla aktiva djur syns; de dyker upp högst 220 m bort). */
   visibleM: 400,
   /** Spåren syns inom detta avstånd till djuret, också när djuret syns (så att de inte försvinner när man går mot det). */

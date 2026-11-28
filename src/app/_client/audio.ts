@@ -2,8 +2,8 @@
 // hela appen, väckning efter iOS-avbrott, upplåsning i en användargest, ljud av/på sparat lokalt. Ljuden är nya (syntetiska).
 "use client";
 
-import type { Ambience, SoundCue } from "@/audio/director";
-import { playCue, startAmbience } from "@/audio/synth";
+import type { SoundCue } from "@/audio/director";
+import { playCue } from "@/audio/synth";
 import { BACKGROUND_SAMPLES, sampleUrl, type SampleId } from "@/audio/samples";
 import { ALL_SPECIES } from "@/engine/species";
 
@@ -15,8 +15,6 @@ export function soundEnabled(): boolean { try { return localStorage.getItem(KEY)
 class AudioPlayer {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private stopAmbience: (() => void) | null = null;
-  private ambience: Ambience = "none";
   private listeners = new Set<() => void>();
   /** Inspelade läten: avkodade buffertar, och de som håller på att laddas. */
   private samples = new Map<SampleId, AudioBuffer>();
@@ -25,7 +23,7 @@ class AudioPlayer {
   get enabled(): boolean { return soundEnabled(); }
   setEnabled(on: boolean): void {
     try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* privat läge */ }
-    if (!on) this.setAmbience("none", true); else this.unlock();
+    if (on) this.unlock();
     this.listeners.forEach((f) => f());
   }
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
@@ -88,14 +86,6 @@ class AudioPlayer {
     if (buf) this.playSample(buf, c.pan, c.gain);
     else { if (c.sample) void this.load(c.sample); playCue(this.ctx, this.master, c); }
     return "played";
-  }
-
-  setAmbience(kind: Ambience, force = false): void {
-    if (!force && kind === this.ambience) return;
-    this.ambience = kind;
-    this.stopAmbience?.();
-    this.stopAmbience = null;
-    if (kind !== "none" && this.enabled && this.ctx && this.master) this.stopAmbience = startAmbience(this.ctx, this.master, kind);
   }
 }
 

@@ -3,7 +3,7 @@ import { safeSegment, safeSpot, type Environment } from "@/geo/environment";
 import { rand, type RngHolder } from "./core/rng";
 import { BEHAVIOR, SPAWN, WORLD } from "./config";
 import { hash32, idOf } from "./hash";
-import { ALL_SPECIES, SPECIES, WATER_ZONE, inWaterZone, speciesWeight, type DayPhase, type Rarity, type SpeciesId, type WaterContext } from "./species";
+import { ALL_SPECIES, GAIT, SPECIES, WATER_ZONE, inWaterZone, speciesWeight, type DayPhase, type Rarity, type SpeciesId, type WaterContext } from "./species";
 import { LEVELS, inside, type Level, type LevelIndex } from "./levels";
 import { dayPhase } from "./sun";
 import { isUpland } from "@/geo/regions";
@@ -224,39 +224,75 @@ export interface IdlePose { pos: LatLon; state: IdleState; headingDeg: number }
  * Var en ostörd individ är vid tiden `tMs`. Räknas fram från fönstrets början med individens egen seed: en följd av moment (vila, beta,
  * vandra) där vandringar bara går till säkra platser nära hemmet. Samma tid ger samma plats på alla telefoner; inget räknas i bakgrunden.
  */
+/** Ett moment på tomgång: från `t0` till `t1` (ms) går djuret från `from` till `to` (står still om de är samma). */
+interface Leg { t0: number; t1: number; from: LatLon; to: LatLon; state: IdleState; heading: number }
+/** Tomgångsbanor per miljö och individ, byggda stegvis och sparade (en bana är samma varje gång den räknas fram). */
+const legCache = new WeakMap<Environment, Map<string, { r: RngHolder; legs: Leg[]; pos: LatLon; heading: number; t: number }>>();
+const LEG_CACHE_MAX = 600;
+
+/**
+ * Var en ostörd individ är vid tiden `tMs` (deterministiskt ur individens seed: samma på alla telefoner). Djuret rör sig nästan hela tiden
+ * med en fart som passar arten (`GAIT`), lottad per sträcka och oftast lugn, och står still korta stunder. Håller sig inom 80 m från hemmet,
+ * på säker mark och (vattenarter) i vattenzonen.
+ */
 export function idlePose(c: Candidate, tMs: number, env: Environment): IdlePose {
-  const r = rng(hash32(c.seed, "idle"));
-  const t0 = c.window * WORLD.windowMs;
   const sp = SPECIES[c.species];
-  let pos = c.home, heading = rand(r) * 360, t = t0;
+  const t0 = c.window * WORLD.windowMs;
   // Havsörnen sitter still (högt, på en trädtopp eller ett stenblock).
-  if (sp.walkMps <= 0) return { pos, state: "rest", headingDeg: heading };
-  const zoneOk = (p: LatLon) => !sp.needs?.waterZone || inWaterZone(sp, waterAt(env, p));
-  const [l0, l1] = BEHAVIOR.idleLegS, [w0, w1] = BEHAVIOR.wanderM;
-  for (let guard = 0; guard < 2000; guard++) {
-    const kind = rand(r);
-    const legS = l0 + (l1 - l0) * rand(r);
-    if (kind < 0.45) {
-      // Vandra till en ny plats (om den är säker och inom 80 m från hemmet).
-      const dist = w0 + (w1 - w0) * rand(r);
-      const dir = rand(r) * 360;
-      const off = toLocal(c.home, pos);
-      const a = (dir * Math.PI) / 180;
-      const tgt = fromLocal(c.home, { x: off.x + Math.sin(a) * dist, y: off.y + Math.cos(a) * dist });
-      const okTgt = Math.hypot(off.x + Math.sin(a) * dist, off.y + Math.cos(a) * dist) <= 80 && safeSegment(env, pos, tgt, SPAWN.maxFromWalkM) && zoneOk(tgt);
-      const dur = okTgt ? dist / sp.walkMps : legS;
-      if (tMs < t + dur * 1000) {
-        if (!okTgt) return { pos, state: "rest", headingDeg: heading };
-        const k = (tMs - t) / (dur * 1000);
-        return { pos: { lat: pos.lat + (tgt.lat - pos.lat) * k, lon: pos.lon + (tgt.lon - pos.lon) * k }, state: "wander", headingDeg: dir };
-      }
-      t += dur * 1000;
-      if (okTgt) { pos = tgt; heading = dir; }
-    } else {
-      const state: IdleState = kind < 0.75 ? "graze" : "rest";
-      if (tMs < t + legS * 1000) return { pos, state, headingDeg: heading };
-      t += legS * 1000;
-    }
+  if (sp.walkMps <= 0) return { pos: c.home, state: "rest", headingDeg: rand(rng(hash32(c.seed, "idle"))) * 360 };
+  let byEnv = legCache.get(env);
+  if (!byEnv) { byEnv = new Map(); legCache.set(env, byEnv); }
+  const key = `${c.id}:${c.window}`;
+  let tr = byEnv.get(key);
+  if (!tr) {
+    const r = rng(hash32(c.seed, "idle"));
+    tr = { r, legs: [], pos: c.home, heading: rand(r) * 360, t: t0 };
+    byEnv.set(key, tr);
+    if (byEnv.size > LEG_CACHE_MAX) byEnv.delete(byEnv.keys().next().value!);
   }
-  return { pos, state: "rest", headingDeg: heading };
+  const g = GAIT[c.species];
+  const zoneOk = (p: LatLon) => !sp.needs?.waterZone || inWaterZone(sp, waterAt(env, p));
+  const [p0, p1] = BEHAVIOR.idlePauseS, [w0, w1] = BEHAVIOR.wanderM;
+  // Bygg ut banan tills den når tMs (högst ett fönster).
+  for (let guard = 0; tr.t <= tMs && guard < 4000; guard++) {
+    const r = tr.r;
+    if (rand(r) < g.pause) {
+      const dur = (p0 + (p1 - p0) * rand(r)) * 1000;
+      tr.legs.push({ t0: tr.t, t1: tr.t + dur, from: tr.pos, to: tr.pos, state: rand(r) < 0.7 ? "graze" : "rest", heading: tr.heading });
+      tr.t += dur;
+      continue;
+    }
+    // Fart: oftast lugn (fördelningen lutar mot den lägre farten), ibland snabb.
+    const v = g.mps[0] + (g.mps[1] - g.mps[0]) * rand(r) ** 2;
+    const dist = w0 + (w1 - w0) * rand(r);
+    // Riktningen ändras mjukt (±60° från förra), och vänder hemåt när djuret är långt från hemmet.
+    const off = toLocal(c.home, tr.pos);
+    const homeward = (Math.atan2(-off.x, -off.y) * 180) / Math.PI;
+    const dir = Math.hypot(off.x, off.y) > 50 ? homeward + (rand(r) - 0.5) * 60 : tr.heading + (rand(r) - 0.5) * 120;
+    const a = (dir * Math.PI) / 180;
+    const nx = off.x + Math.sin(a) * dist, ny = off.y + Math.cos(a) * dist;
+    const tgt = fromLocal(c.home, { x: nx, y: ny });
+    const ok = Math.hypot(nx, ny) <= 80 && safeSegment(env, tr.pos, tgt, SPAWN.maxFromWalkM) && zoneOk(tgt);
+    if (!ok) {
+      // Vägen är spärrad: stå kvar en kort stund och vänd.
+      const dur = p0 * 1000;
+      tr.heading = (tr.heading + 120 + rand(r) * 120) % 360;
+      tr.legs.push({ t0: tr.t, t1: tr.t + dur, from: tr.pos, to: tr.pos, state: "graze", heading: tr.heading });
+      tr.t += dur;
+      continue;
+    }
+    const dur = (dist / v) * 1000;
+    const heading = ((dir % 360) + 360) % 360;
+    tr.legs.push({ t0: tr.t, t1: tr.t + dur, from: tr.pos, to: tgt, state: "wander", heading });
+    tr.pos = tgt; tr.heading = heading; tr.t += dur;
+  }
+  // Sök momentet som innehåller tMs (binärsökning).
+  const legs = tr.legs;
+  let lo = 0, hi = legs.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (legs[m].t1 <= tMs) lo = m + 1; else hi = m; }
+  const L = legs[lo];
+  if (!L) return { pos: c.home, state: "rest", headingDeg: tr.heading };
+  if (L.from === L.to || tMs <= L.t0) return { pos: L.from, state: L.state, headingDeg: L.heading };
+  const k = Math.min(1, (tMs - L.t0) / (L.t1 - L.t0));
+  return { pos: { lat: L.from.lat + (L.to.lat - L.from.lat) * k, lon: L.from.lon + (L.to.lon - L.from.lon) * k }, state: L.state, headingDeg: L.heading };
 }

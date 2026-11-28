@@ -52,7 +52,8 @@ export interface SessionDeps {
   persist?: () => Promise<boolean>;
 }
 
-export interface AnimalView { id: string; species: SpeciesId; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; look?: "warn" | "look" }
+/** `caught`: individen är fotograferad (fångad) av profilen; den går inte att fotografera igen. */
+export interface AnimalView { id: string; species: SpeciesId; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; look?: "warn" | "look"; caught?: boolean }
 
 export interface ClosureView { id: number; ha: number; kind: "new" | "grew"; pieces: [number, number][][][]; atMs: number }
 
@@ -86,21 +87,25 @@ export interface WalkView {
   trails: { id: string; points: LatLon[] }[];
   /** Ett djur i närheten förvarnar eller tittar: spelaren ska frysa. */
   freeze: "warn" | "look" | null;
+  /** Frys-momentet: när förvarningen eller blicken slutar (ms), och när den började, för mätaren i rutan. */
+  freezeSpan: { fromMs: number; untilMs: number } | null;
   animals: AnimalView[];
   /** Närmaste djur inom fotoavstånd (inte på flykt), och om kameran får användas just nu. */
-  photoTarget: { id: string; ready: boolean; why: null | "move" | "gps" } | null;
+  /**
+   * Fotomålet. why: "move" = spelaren rör sig, "settle" = står still men inte länge nog än (mätaren fylls `fromMs`–`readyAtMs`), "gps" = för
+   * svag GPS.
+   */
+  photoTarget: { id: string; ready: boolean; why: null | "move" | "settle" | "gps"; fromMs?: number; readyAtMs?: number } | null;
   score: ScoreSummary;
   env: "none" | "loading" | "ok" | "missing";
   storage: "ok" | "none";
 }
 
-export type NoticeKey = "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.lookUp" | "walk.trackGap";
+export type NoticeKey = "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.trackGap";
 
 /** Sammanfattning efter en avslutad promenad. */
 export interface WalkSummary { distanceM: number; durationS: number; photos: number; points: number; addedM2: number; newSpecies: number }
 
-/** Påminnelse att titta upp (spec: Säkerhet för barn): efter så här länge i rörelse, högst så här ofta. */
-export const LOOK_UP = { afterMs: 120_000, everyMs: 300_000 } as const;
 
 /** Väderstreck för en bäring (för observationer). */
 export const compassPoint = (deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW" => (["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const)[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
@@ -113,6 +118,8 @@ const TRACK_MIN_STEP_M = 5;
 const RESERVE_EVERY_MS = 10_000;
 const SNAPSHOT_EVERY_MS = 15_000;
 const TICK_MS = 1000;
+/** Så länge (ms) man ska stå still innan kameran blir aktiv, efter att stegräknaren sett att man stannat (fälttest 2: mätare på knappen). */
+export const PHOTO_STILL_MS = 1500;
 
 export class WalkSession {
   private listeners = new Set<() => void>();
@@ -145,6 +152,8 @@ export class WalkSession {
   private setAmbience(a: Ambience) { if (a !== this.ambience) { this.ambience = a; this.d.onAmbience?.(a); } }
   private playSound(c: SoundCue) { this.d.onSound?.(c); this.log("sound", { kind: c.kind, ...(c.sample ? { sample: c.sample } : {}), pan: Math.round(c.pan * 100) / 100, gain: Math.round(c.gain * 100) / 100 }); }
   private residents: Resident[] = [];
+  private stillSince: number | null = null;
+  private settleTimer: ReturnType<typeof setTimeout> | null = null;
   /** Spårets delar för vyn (lista, karta och senaste aktivitet). */
   private trackView(): Pick<WalkView, "track" | "trackMap" | "lastActiveAtMs"> {
     const last = this.track[this.track.length - 1];
@@ -161,7 +170,7 @@ export class WalkSession {
     this.provider = new GpsProvider(d.geo, () => this.now());
     this.view = {
       stage: "loading", profile: null, profiles: [], walk: null, pos: null, accuracyM: null, quality: "unavailable", headingDeg: null, tempo: "still", tempoSource: "gps", gpsError: null,
-      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], freeze: null, animals: [], photoTarget: null, score: scoreFrom([]), env: "none", storage: d.repo ? "ok" : "none",
+      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], freeze: null, freezeSpan: null, animals: [], photoTarget: null, score: scoreFrom([]), env: "none", storage: d.repo ? "ok" : "none",
     };
   }
 
@@ -227,7 +236,7 @@ export class WalkSession {
     if (w && repo) await repo.saveWalk({ ...w, trackPoints: this.track.length });
     if (this.fieldLog && repo) await this.fieldLog.save(repo.db).catch(() => undefined);
     this.log("walk_pause", { walk: w?.id });
-    this.set({ stage: "paused", animals: [], photoTarget: null, freeze: null });
+    this.set({ stage: "paused", animals: [], photoTarget: null, freeze: null, freezeSpan: null });
   }
   private canChangeProfile() { return !!this.d.repo; }
   /** Byt profil. En pågående promenad pausas och sparas först; den fortsätter när man byter tillbaka. */
@@ -422,7 +431,6 @@ export class WalkSession {
     if (pos && (!this.envCenter || haversineM(pos, this.envCenter) > ENV_RELOAD_M)) void this.loadEnv(pos);
     let events: EngineEvent[] = [];
     if (this.env) events = this.engine.step({ tMs, pos, tempo: tempo.tempo, tempoFromMotion: tempo.source === "motion", posOk: pos !== null && this.view.quality !== "poor" && this.view.quality !== "unavailable" });
-    this.lookUpReminder(tempo.tempo, tMs);
     for (const ev of events) this.log(`animal_${ev.type}`, ev as unknown as Record<string, unknown>);
     if (pos && this.env) this.maybeObservation(pos, tMs);
     if (this.d.onSound || this.d.onAmbience) {
@@ -435,17 +443,32 @@ export class WalkSession {
     const levelInfo = inRes ? { level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
-    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(a.look ? { look: a.look.phase } : {}) }));
+    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(a.look ? { look: a.look.phase } : {}), ...(this.isCaught(a.id) ? { caught: true } : {}) }));
     const freeze = animals.some((a) => a.look === "look") ? "look" : animals.some((a) => a.look === "warn") ? "warn" : null;
+    // Mätaren i frys-rutan: från när fasen började till när den slutar (förvarningen och blicken har var sin längd).
+    let freezeSpan: WalkView["freezeSpan"] = null;
+    if (freeze) {
+      const lk = this.engine.s.active.map((a) => a.look).find((l) => l?.phase === freeze);
+      if (lk) freezeSpan = { fromMs: this.view.freezeSpan && this.view.freeze === freeze ? this.view.freezeSpan.fromMs : tMs, untilMs: lk.untilMs };
+    }
+    // Stå still: kameran blir aktiv när man stått still i PHOTO_STILL_MS (mätaren på knappen visar hur länge det är kvar).
+    if (tempo.tempo === "still") this.stillSince ??= tMs; else this.stillSince = null;
     let photoTarget: WalkView["photoTarget"] = null;
     for (const a of animals) {
-      if (a.state === "flee" || a.state === "gone" || a.distM > SPECIES[a.species].photoM) continue;
+      if (a.caught || a.state === "flee" || a.state === "gone" || a.distM > SPECIES[a.species].photoM) continue;
       if (!photoTarget || a.distM < (animals.find((x) => x.id === photoTarget!.id)?.distM ?? Infinity)) {
-        const ready = tempo.tempo === "still" && gpsPhotoOk(this.view.quality);
-        photoTarget = { id: a.id, ready, why: ready ? null : tempo.tempo !== "still" ? "move" : "gps" };
+        const readyAtMs = this.stillSince === null ? undefined : this.stillSince + PHOTO_STILL_MS;
+        const settled = readyAtMs !== undefined && tMs >= readyAtMs;
+        const ready = settled && gpsPhotoOk(this.view.quality);
+        const why = ready ? null : this.stillSince === null ? "move" : !settled ? "settle" : "gps";
+        photoTarget = { id: a.id, ready, why, ...(why === "settle" ? { fromMs: this.stillSince!, readyAtMs } : {}) };
       }
     }
-    this.set({ tempo: tempo.tempo, tempoSource: tempo.source, animals, photoTarget, freeze, trails: this.engine.trails(pos) });
+    // Knappen tänds så snart mätaren är full, inte vid nästa sekundtick.
+    if (photoTarget?.why === "settle" && photoTarget.readyAtMs && !this.settleTimer) {
+      this.settleTimer = setTimeout(() => { this.settleTimer = null; this.tick(); }, Math.max(20, photoTarget.readyAtMs - tMs + 20));
+    }
+    this.set({ tempo: tempo.tempo, tempoSource: tempo.source, animals, photoTarget, freeze, freezeSpan, trails: this.engine.trails(pos) });
     if (this.trackDirtySince && tMs - this.lastReserveMs >= RESERVE_EVERY_MS) void this.recomputeReserves();
     if (tMs - this.lastSnapMs >= SNAPSHOT_EVERY_MS) void this.saveSnapshot();
   }
@@ -464,20 +487,6 @@ export class WalkSession {
       }
       else { this.envCenter = center; this.set({ env: "missing" }); this.log("env_missing"); }
     } finally { this.envLoading = false; }
-  }
-
-  private movingSince: number | null = null;
-  private lastLookUp = -Infinity;
-  /** Titta upp: efter 2 minuter i gång- eller springtempo (med appen öppen), högst var 5:e minut. */
-  private lookUpReminder(tempo: Tempo, t: number) {
-    if (tempo !== "walk" && tempo !== "run") { this.movingSince = null; return; }
-    this.movingSince ??= t;
-    if (t - this.movingSince >= LOOK_UP.afterMs && t - this.lastLookUp >= LOOK_UP.everyMs) {
-      this.lastLookUp = t;
-      this.movingSince = t;
-      this.notify("walk.lookUp", {});
-      this.log("look_up");
-    }
   }
 
   private obsKm = 0;
@@ -595,10 +604,13 @@ export class WalkSession {
     return { bearingDeg: bearingDeg(pos, a.pos), distM: haversineM(pos, a.pos), headingDeg: a.headingDeg, species: a.species, state: a.state };
   }
 
+  /** Individen är fångad: profilen har ett godkänt foto av den (fälttest 2: en fångad individ går inte att fotografera igen). */
+  private isCaught(animalId: string): boolean { return this.observations.some((o) => o.animalId === animalId && o.stars > 0); }
+
   /** Ett taget foto: betyg, sparat foto, observation och poäng (första fotot av en individ). */
   async photo(animalId: string, shot: { blob: Blob; width: number; height: number; placement: Placement }): Promise<PhotoResult | null> {
     const a = this.engine?.s.active.find((x) => x.id === animalId), pos = this.view.pos, w = this.view.walk, p = this.view.profile;
-    if (!a || !pos || !w || !p) return null;
+    if (!a || !pos || !w || !p || this.isCaught(a.id)) return null;
     const sp = SPECIES[a.species];
     const distM = haversineM(pos, a.pos);
     const rating = ratePhoto({ distM, photoM: sp.photoM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });

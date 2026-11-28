@@ -15,10 +15,10 @@ describe("världens fingeravtryck", () => {
 });
 
 describe("balans", () => {
-  it("blandad miljö: ett möte per 2,5–6 minuter (tätare efter fälttest 1)", () => {
-    const r = simulateWalk("mixed", { minutes: 45 });
-    expect(r.minPerEncounter).toBeGreaterThanOrEqual(2.5);
-    expect(r.minPerEncounter).toBeLessThanOrEqual(6);
+  it("blandad miljö: ett möte per 0,7–2,5 minuter (tätare efter fälttest 1 och 2)", () => {
+    const r = simulateWalk("mixed", { minutes: 30 });
+    expect(r.minPerEncounter).toBeGreaterThanOrEqual(0.7);
+    expect(r.minPerEncounter).toBeLessThanOrEqual(2.5);
   });
   it("natur oftare än bebyggelse", () => {
     expect(simulateWalk("nature", { minutes: 40 }).minPerEncounter).toBeLessThan(simulateWalk("urban", { minutes: 40 }).minPerEncounter);

@@ -94,11 +94,15 @@ describe("promenadsessionen", () => {
     expect(res?.stars).toBeGreaterThanOrEqual(2);
     expect(res?.points).toBeGreaterThan(0);
     expect(res?.newSpecies).toBe(true);
-    // Andra fotot av samma individ: inga nya poäng.
+    // Fångad (fälttest 2): individen visas som fångad, är inget fotomål längre och går inte att fotografera igen.
+    a.advance(1000); a.fix(me);
+    const after = a.s.getView();
+    expect(after.animals.find((x) => x.id === animal.id)?.caught).toBe(true);
+    expect(after.photoTarget?.id).not.toBe(animal.id);
     const again = await a.s.photo(animal.id, { blob: new Blob(["y"]), width: 10, height: 10, placement: { x: 0.5, y: 0.6, heightFrac: 0.2, offAxisDeg: 0, inFrame: true } });
-    expect(again?.points).toBe(0);
+    expect(again).toBeNull();
     expect(a.s.getView().score.total).toBe(res!.points);
-    expect((await a.repo.observations(v.profile!.id)).length).toBe(2);
+    expect((await a.repo.observations(v.profile!.id)).length).toBe(1);
     void target;
     a.db.close();
   });
