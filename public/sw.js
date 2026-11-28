@@ -11,8 +11,10 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const STATIC = "tiptoe-static-v2";
 const PAGES = "tiptoe-pages-" + VERSION;
 
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
   // Ingen skipWaiting här: den nya versionen aktiveras först när appen ber om det.
+  // Logotypens typsnitt förcachas, så att det finns offline redan efter första besöket.
+  event.waitUntil(caches.open(STATIC).then((c) => c.add("/fonts/barlow-condensed-latin-700-normal.woff2")).catch(() => undefined));
 });
 
 self.addEventListener("activate", (event) => {
