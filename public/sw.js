@@ -11,8 +11,10 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const STATIC = "tiptoe-static-v2";
 const PAGES = "tiptoe-pages-" + VERSION;
 
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
   // Ingen skipWaiting här: den nya versionen aktiveras först när appen ber om det.
+  // Logotypens typsnitt förcachas, så att det finns offline redan efter första besöket.
+  event.waitUntil(caches.open(STATIC).then((c) => c.add("/fonts/barlow-condensed-latin-700-normal.woff2")).catch(() => undefined));
 });
 
 self.addEventListener("activate", (event) => {
@@ -31,7 +33,7 @@ self.addEventListener("message", (event) => {
 });
 
 const isStatic = (url) =>
-  url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/maplibre/") || url.pathname.startsWith("/animals/") || url.pathname.startsWith("/sounds/") || url.pathname.startsWith("/backgrounds/") || url.pathname === "/manifest.webmanifest";
+  url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/maplibre/") || url.pathname.startsWith("/animals/") || url.pathname.startsWith("/sounds/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/backgrounds/") || url.pathname === "/manifest.webmanifest";
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
