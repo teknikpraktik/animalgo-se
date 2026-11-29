@@ -7,7 +7,7 @@ import { newEngineState, WorldEngine, type Animal, type EngineEvent } from "@/en
 import { hash32 } from "@/engine/hash";
 import { LevelIndex, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
 import { OBSERVATION, chooseResident, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
-import { collectionFrom, type Collection } from "@/engine/collection";
+import { collectionFrom, discoveryFor, individualKey, individualsOf, type Collection, type Discovery } from "@/engine/collection";
 import { SPECIES, type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
 import { bearingDeg, haversineM, type LatLon } from "@/geo/geometry";
@@ -51,7 +51,7 @@ export interface SessionDeps {
   persist?: () => Promise<boolean>;
 }
 
-/** `caught`: individen är fotograferad (fångad) av profilen; den går inte att fotografera igen. */
+/** `caught`: individen är redan fotograferad av profilen. Den kan fotograferas igen men räknas bara en gång i samlingen. */
 export interface AnimalView { id: string; species: SpeciesId; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; look?: "warn" | "look"; caught?: boolean }
 
 export interface ClosureView { id: number; ha: number; kind: "new" | "grew"; pieces: [number, number][][][]; atMs: number }
@@ -110,8 +110,12 @@ export interface WalkSummary { distanceM: number; durationS: number; photos: num
 /** Väderstreck för en bäring (för observationer). */
 export const compassPoint = (deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW" => (["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const)[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
-/** Ett taget foto: kom djuret med i bild (då är det fotograferat), är det en ny art i samlingen. `rating` räknas internt men visas inte. */
-export interface PhotoResult { inFrame: boolean; rating: Rating; newSpecies: boolean; species: SpeciesId; variant?: string; photoId: string; observation: Observation | null }
+/**
+ * Ett taget foto: kom djuret med i bild, och vad det betyder för samlingen. `discovery`: "species" = ny art (och första individen),
+ * "individual" = ny individ av en art man redan fotograferat, "known" = en individ man fotograferat förut (räknas inte igen).
+ * `speciesIndividuals` = antal unika individer av arten efter fotot. `rating` räknas internt men visas inte.
+ */
+export interface PhotoResult { inFrame: boolean; rating: Rating; newSpecies: boolean; discovery: Discovery | null; speciesIndividuals: number; species: SpeciesId; variant?: string; photoId: string; observation: Observation | null }
 
 const ENV_RADIUS_M = 900;
 const ENV_RELOAD_M = 500;
@@ -444,7 +448,7 @@ export class WalkSession {
     const levelInfo = inRes ? { level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
-    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(a.look ? { look: a.look.phase } : {}), ...(this.isCaught(a.id) ? { caught: true } : {}) }));
+    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(a.look ? { look: a.look.phase } : {}), ...(this.isCaught(a) ? { caught: true } : {}) }));
     const freeze = animals.some((a) => a.look === "look") ? "look" : animals.some((a) => a.look === "warn") ? "warn" : null;
     // Mätaren i frys-rutan: från när fasen började till när den slutar (förvarningen och blicken har var sin längd).
     let freezeSpan: WalkView["freezeSpan"] = null;
@@ -456,7 +460,7 @@ export class WalkSession {
     if (tempo.tempo === "still") this.stillSince ??= tMs; else this.stillSince = null;
     let photoTarget: WalkView["photoTarget"] = null;
     for (const a of animals) {
-      if (a.caught || a.state === "flee" || a.state === "gone" || a.distM > SPECIES[a.species].photoM) continue;
+      if (a.state === "flee" || a.state === "gone" || a.distM > SPECIES[a.species].photoM) continue;
       if (!photoTarget || a.distM < (animals.find((x) => x.id === photoTarget!.id)?.distM ?? Infinity)) {
         const readyAtMs = this.stillSince === null ? undefined : this.stillSince + PHOTO_STILL_MS;
         const settled = readyAtMs !== undefined && tMs >= readyAtMs;
@@ -605,13 +609,13 @@ export class WalkSession {
     return { bearingDeg: bearingDeg(pos, a.pos), distM: haversineM(pos, a.pos), headingDeg: a.headingDeg, species: a.species, state: a.state };
   }
 
-  /** Individen är fångad: profilen har ett godkänt foto av den (fälttest 2: en fångad individ går inte att fotografera igen). */
-  private isCaught(animalId: string): boolean { return this.observations.some((o) => o.animalId === animalId && o.stars > 0); }
+  /** Individen är redan fotograferad av profilen (ett foto där den kom med i bild). */
+  private isCaught(a: { id: string; species: SpeciesId }): boolean { const k = individualKey({ species: a.species, animalId: a.id }); return this.observations.some((o) => o.stars > 0 && individualKey(o) === k); }
 
   /** Ett taget foto: sparat foto och, om djuret kom med i bild, en observation (individen är fotograferad, kanske en ny art). */
   async photo(animalId: string, shot: { blob: Blob; width: number; height: number; placement: Placement }): Promise<PhotoResult | null> {
     const a = this.engine?.s.active.find((x) => x.id === animalId), pos = this.view.pos, w = this.view.walk, p = this.view.profile;
-    if (!a || !pos || !w || !p || this.isCaught(a.id)) return null;
+    if (!a || !pos || !w || !p) return null;
     const sp = SPECIES[a.species];
     const distM = haversineM(pos, a.pos);
     const rating = ratePhoto({ distM, photoM: sp.photoM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });
@@ -619,7 +623,7 @@ export class WalkSession {
     await this.d.repo?.savePhoto({ id: photoId, profileId: p.id, createdAt: this.now(), blob: shot.blob, width: shot.width, height: shot.height, meta: { animalId, species: a.species, stars: rating.stars } });
     w.photos++;
     let observation: Observation | null = null;
-    const before = collectionFrom(this.observations);
+    const prior = discoveryFor(this.observations, a.species, a.id);
     const inFrame = rating.stars > 0;
     if (inFrame) {
       observation = { id: `o${this.id()}`, profileId: p.id, walkId: w.id, animalId: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, stars: rating.stars as 1 | 2 | 3, distM: Math.round(distM), tMs: this.now(), lat: a.pos.lat, lon: a.pos.lon };
@@ -629,10 +633,12 @@ export class WalkSession {
     await this.d.repo?.saveWalk(w);
     const collection = collectionFrom(this.observations);
     this.set({ collection, walk: { ...w } });
-    const newSpecies = !before.species.includes(a.species) && collection.species.includes(a.species);
-    this.log("photo_rated", { animalId, species: a.species, inFrame, distM: Math.round(distM), newSpecies });
+    const discovery: Discovery | null = inFrame ? prior : null;
+    const newSpecies = discovery === "species";
+    const speciesIndividuals = individualsOf(this.observations, a.species);
+    this.log("photo_rated", { animalId, species: a.species, inFrame, distM: Math.round(distM), newSpecies, discovery, speciesIndividuals });
     this.saveLog();
-    return { inFrame, rating, newSpecies, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, observation };
+    return { inFrame, rating, newSpecies, discovery, speciesIndividuals, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, observation };
   }
 
   /** För fältdiagnostik och e2e. */

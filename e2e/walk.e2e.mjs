@@ -134,15 +134,28 @@ try {
     await page.screenshot({ path: `${OUT}/03-camera.png` });
     await page.getByTestId("shutter").click();
     await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
-    const res = await page.getByTestId("result").innerText().catch(() => "");
-    check("fotot räknas som fotad, ny art, utan betyg och poäng", /Fotad/.test(res) && /Ny art/.test(res) && !/★|poäng/.test(res), res.replace(/\n/g, " "));
+    const res = await page.locator(".modal").innerText().catch(() => "");
+    check("första fotot: Ny art! och \"Din/Ditt första fotograferade …\", utan betyg och poäng", /Ny art!/.test(res) && /(Din|Ditt) första fotograferade \S+\./.test(res) && !/★|poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });
     await page.getByTestId("result-ok").click();
-    // Fångad: djuret visas med en bild i en grön ring och går inte att fotografera igen.
+    // Tidigare fotograferad: djuret visas med en bild i en grön ring och går att fotografera igen, utan att räknas igen.
     await fix(p, 100);
     const caught = await page.locator('[data-testid="animal"][data-caught="1"] .caught img').first().getAttribute("src", { timeout: 5000 }).catch(() => null);
     check("ett fotograferat djur visas som fångat (bild i grön ring)", !!caught && caught.startsWith("/animals/"), caught ?? "");
     await page.screenshot({ path: `${OUT}/04b-caught.png` });
+    await page.getByTestId("camera-btn").click({ timeout: 10000 }).catch(() => undefined);
+    await page.getByTestId("camera").waitFor({ timeout: 5000 }).catch(() => undefined);
+    await page.waitForFunction(() => document.querySelector("video")?.videoWidth > 0, null, { timeout: 10000 }).catch(() => undefined);
+    for (let i = 0; i < 30; i++) { await aim(); await fix(p, 100); await page.waitForTimeout(50); }
+    await page.getByTestId("shutter").click().catch(() => undefined);
+    await page.getByTestId("result-ok").waitFor({ timeout: 10000 }).catch(() => undefined);
+    const res2 = await page.locator(".modal").innerText().catch(() => "");
+    const disc2 = await page.getByTestId("result").getAttribute("data-discovery").catch(() => null);
+    check("samma individ igen: \"… fotograferad\" och \"tidigare\", räknas inte igen", disc2 === "known" && /fotograferad/.test(res2) && /den här individen tidigare/.test(res2), res2.replace(/\n/g, " "));
+    await page.screenshot({ path: `${OUT}/04c-again.png` });
+    await page.getByTestId("result-ok").click().catch(() => undefined);
+    const col = await page.evaluate(() => window.__tiptoe.getView().collection);
+    check("samlingen: 1 art, 1 individ, 2 foton", col.species.length === 1 && col.individuals === 1 && col.photos === 2, JSON.stringify(col));
   }
   const sounds = await page.evaluate(() => (window.__tiptoe.currentLog()?.data.entries ?? []).filter((e) => e.k === "sound").map((e) => e.d.kind));
   check("ljudregin ger ljud (närhet, belöning)", sounds.length > 0 && sounds.includes("chime"), sounds.slice(0, 8).join(","));
@@ -174,7 +187,7 @@ try {
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
-  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/16\s+Fotograferade arter/.test(stats) && /ha\s+Dina reservat/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
+  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/16\s+Fotograferade arter\s+1 individ\b/.test(stats) && /ha\s+Dina reservat/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
@@ -183,7 +196,13 @@ try {
   check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 16 arter fotograferade/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
   const found = page.locator(".fbcell.found");
   check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing").count()) === 15);
+  const cellTxt = await found.first().innerText();
+  const missTxt = await page.locator(".fbcell.missing").first().innerText();
+  check("fältdagbokens rutor: \"1 individ\" för funnen art, \"Ej upptäckt\" för saknad", /1 individ\b/.test(cellTxt) && /Ej upptäckt/.test(missTxt), `${cellTxt.replace(/\n/g, " ")} | ${missTxt.replace(/\n/g, " ")}`);
   await found.first().click();
+  const det = await page.getByTestId("fb-detail").innerText({ timeout: 5000 }).catch(() => "");
+  check("artens detaljvy: individer, foton, första och senaste fyndet", /Fotograferade individer\s+1 individ/.test(det) && /Foton\s+\d+ foto/.test(det) && /Första fyndet/.test(det) && /Senaste fyndet/.test(det), det.replace(/\n/g, " "));
+  await page.screenshot({ path: `${OUT}/06a-fieldbook-detail.png` });
   await page.locator(".thumb img").first().waitFor({ timeout: 5000 });
   await page.locator(".thumb").first().click();
   await page.locator(".modal .photo").waitFor({ timeout: 5000 });
@@ -235,11 +254,11 @@ try {
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("tiptoe"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor({ timeout: 10000 });
-  check("efter rensning är allt borta", /0\/16\s+Fotograferade arter\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
+  check("efter rensning är allt borta", /0\/16\s+Fotograferade arter\s+0 individer\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
   await page.getByTestId("import-summary").waitFor({ timeout: 10000 });
-  check("importen visar innehållet först", /1 foton|1 photos/.test(await page.getByTestId("import-summary").innerText()), await page.getByTestId("import-summary").innerText());
+  check("importen visar innehållet först", /2 foton, 2 observationer/.test(await page.getByTestId("import-summary").innerText()), await page.getByTestId("import-summary").innerText());
   await page.getByTestId("import-replace").click();
   await page.getByTestId("backup-msg").waitFor({ timeout: 10000 });
   const afterImport = await snapshot();
@@ -247,7 +266,7 @@ try {
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor();
   const statsAfter = await page.getByTestId("stats").innerText();
-  check("startsidan visar samma arter och areal igen", statsAfter === stats, `${statsAfter} (före: ${stats})`);
+  check("startsidan visar samma arter, individer och areal igen", statsAfter === stats, `${statsAfter} (före: ${stats})`);
   void ctx;
 } catch (e) {
   check("oväntat fel", false, String(e));

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ALL_SPECIES, SPECIES } from "@/engine/species";
+import { plural } from "@/i18n";
 import { MEDAL } from "@/config/medals";
 import { LEVELS } from "@/engine/levels";
 import { audio } from "./audio";
@@ -82,6 +83,8 @@ export function Home() {
   const start = () => (!standalone && !going ? setWarn(true) : void go());
 
   const found = v?.collection.species.length ?? 0;
+  const individuals = v?.collection.individuals ?? 0;
+  const individualsText = t(`home.individuals.${plural(individuals)}`, { n: individuals });
   const total = ALL_SPECIES.length;
   const haNum = (v?.totalAreaM2 ?? 0) / 10_000;
   // Stora reservat i hela hektar, så att värdet ryms på en rad i kortet.
@@ -117,10 +120,11 @@ export function Home() {
         )}
         {v && v.storage === "ok" && (
           <div className="homecards" data-testid="stats">
-            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total })}>
+            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total, individuals: individualsText })}>
               <span className="homecard-icon" aria-hidden="true">{Icon.paw}</span>
               <b aria-hidden="true">{found}/{total}</b>
               <span className="homecard-label" aria-hidden="true">{t("home.statSpecies")}</span>
+              <span className="homecard-sub" aria-hidden="true" data-testid="stat-individuals">{individualsText}</span>
               <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
             </Link>
             <Link className="homecard" href="/fieldbook#reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha })}>

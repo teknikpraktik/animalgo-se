@@ -53,7 +53,7 @@ describe("export och import av profil (spec: Export och import)", () => {
     await applyImport(repo, parsed, { mode: "replace", profileId: parsed.data.profile.id });
     expect(await dump(repo, pid)).toEqual(before);
     // Gammal data (med poäng) överlever export och import oförändrad; samlingen räknas utan poäng.
-    expect(before.collection).toEqual({ species: ["moose", "hare"], individuals: 2 });
+    expect(before.collection).toEqual({ species: ["moose", "hare"], individuals: 2, photos: 2 });
     expect(before.observations.map((o) => o.points)).toEqual([100, 50]);
     db.close();
   });

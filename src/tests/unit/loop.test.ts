@@ -29,7 +29,7 @@ describe("artsamlingen (inga poäng)", () => {
       { animalId: "c", species: "badger" as const, stars: 0, tMs: 4 },
     ];
     const c = collectionFrom(obs);
-    expect(c).toEqual({ species: ["roe_deer", "moose"], individuals: 2 });
+    expect(c).toEqual({ species: ["roe_deer", "moose"], individuals: 2, photos: 3 });
     expect(collectionFrom([...obs].reverse())).toEqual(c);
     expect(Object.keys(c)).not.toContain("total");
   });
