@@ -127,14 +127,14 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     variants: [{ id: "big_bull", chance: 0.05 }],
   },
   capercaillie: {
-    id: "capercaillie", rarity: "rare", escape: "fly",
+    id: "capercaillie", rarity: "common", escape: "fly",
     // Specen: barrskog. OpenMapTiles skiljer inte barr- från lövskog i landcover, så all skog räknas.
     habitat: { forest: 1, wetland: 0.2, edge: 0.2 },
     active: { dawn: 1, day: 0.8, dusk: 0.3 },
     detectionM: 50, photoM: 30, skittish: 0.8, walkMps: 0.5, fleeMps: 0, heightM: 0.8, lifetimeS: L.rare,
   },
   otter: {
-    id: "otter", rarity: "rare", escape: "dive",
+    id: "otter", rarity: "common", escape: "dive",
     habitat: { forest: 1, wetland: 1, edge: 1, grass: 0.7, park: 0.3, field: 0.5, open: 0.7, urban: 0.05 },
     active: { dusk: 1, night: 0.6, dawn: 0.7, day: 0.2 },
     needs: { waterZone: true, streams: true },

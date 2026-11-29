@@ -187,10 +187,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .sighting .slabel { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: #f2d36b; background: #1f231ccc; padding: 1px 6px; border-radius: 6px; }
 @keyframes spulse { 50% { transform: scale(1.25); opacity: .55; } }
 /* Frys-momentet: förvarning och blick. */
-.amark[data-look=warn] .adot { animation: apulse .5s infinite; }
-.amark[data-look=look] .adot { background: #ffffffcc; transform: scale(1.25); }
-.freeze { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); padding: 10px 22px; border-radius: 14px; background: #1f231ce6; font-size: 20px; font-weight: 700; letter-spacing: .04em; z-index: 6; pointer-events: none; }
-.freeze.look { font-size: 34px; color: #fff; background: #8a3b2ae6; }
 .chip.sound { border: 0; color: var(--ink); cursor: pointer; font: inherit; font-size: 12px; }
 
 /* Fältdagbok */
@@ -302,18 +298,14 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .amark[data-caught="1"][data-state=flee] .caught { opacity: .45; }
 .amark[data-caught="1"][data-state=gone] .caught { opacity: 0; }
 
-/* Mätare (fälttest 2): på kameraknappen fylls den medan man står still; i frys-rutan töms den tills djuret tittar bort. */
+/* Mätare (fälttest 2): på kameraknappen fylls den medan man står still. */
 .btn.camera { position: relative; overflow: hidden; }
 .btn.camera > span:not(.meter) { position: relative; }
 .btn.camera .meter { position: absolute; inset: 0; border-radius: inherit; background: transparent; }
 .btn.camera .meter i { display: block; height: 100%; width: 0; background: #ffffff38; }
 .meter i.run { animation-name: meterfill; animation-timing-function: linear; animation-fill-mode: forwards; }
 .meter i.full { width: 100%; }
-.meter.drain i.run { animation-name: meterdrain; }
 @keyframes meterfill { from { width: 0; } to { width: 100%; } }
-@keyframes meterdrain { from { width: 100%; } to { width: 0; } }
-.freeze .meter { display: block; margin-top: 8px; height: 6px; border-radius: 3px; background: #ffffff30; overflow: hidden; }
-.freeze .meter i { display: block; height: 100%; width: 100%; background: #fff; border-radius: 3px; }
 .btn.camera.ready { animation: camready .6s ease-out 1; }
 @keyframes camready { 0% { transform: scale(1); } 40% { transform: scale(1.06); box-shadow: 0 0 0 6px #ffffff40; } 100% { transform: scale(1); } }
 .btn.camera[data-why=settle]:disabled { opacity: 1; background: #3f5a2b; color: #fff; }

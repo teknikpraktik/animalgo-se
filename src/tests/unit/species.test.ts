@@ -47,10 +47,10 @@ describe("specens 15 arter och renen", () => {
 });
 
 describe("brons, silver och guld (2026-11-28)", () => {
-  it("de flesta är brons, guld är exklusivt: 8 brons, 5 silver, 3 guld (varg, brunbjörn, lodjur)", () => {
+  it("de flesta är brons, guld är exklusivt: 10 brons, 3 silver, 3 guld (varg, brunbjörn, lodjur)", () => {
     const by = (m: string) => ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === m);
-    expect(by("bronze")).toEqual(["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar"]);
-    expect(by("silver").sort()).toEqual(["capercaillie", "moose", "otter", "reindeer", "white_tailed_eagle"]);
+    expect(by("bronze")).toEqual(["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "capercaillie", "otter"]);
+    expect(by("silver").sort()).toEqual(["moose", "reindeer", "white_tailed_eagle"]);
     expect(by("gold").sort()).toEqual(["brown_bear", "lynx", "wolf"]);
   });
 });

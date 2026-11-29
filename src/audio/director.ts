@@ -15,7 +15,6 @@ import { BACKGROUND, type SampleId } from "./samples";
  */
 export type SoundKind =
   | "rustle" | "twig" | "call" | "chatter" | "grunt" | "hoot" // närhet
-  | "warn" // frys-förvarning
   | "flee" | "splash" | "wings" // flykt
   | "chime" | "shutter" // belöning, kamera
   | "ambient"; // bakgrundsläte (fåglar, möss): bara inspelat
@@ -75,10 +74,9 @@ export class SoundDirector {
     const { player } = o;
     const pos = new Map(o.animals.map((a) => [a.id, a]));
     const at = (id: string) => pos.get(id)?.pos ?? null;
-    // Händelser: förvarning, flykt, inflyttning. De är viktiga och hörs alltid (ingen nedkylning).
+    // Händelser: flykt, dykning, inflyttning. De är viktiga och hörs alltid (ingen nedkylning).
     for (const e of o.events) {
       const p = at(e.id), pan = player && p ? panFor(player, p, o.headingDeg) : 0, g = player && p ? gainFor(haversineM(player, p)) : 0.6;
-      if (e.type === "look_warn") out.push({ kind: "warn", pan, gain: Math.max(0.5, g) });
       if (e.type === "flee") {
         const sp = pos.get(e.id)?.species;
         const esc = sp ? SPECIES[sp].escape : "run";
