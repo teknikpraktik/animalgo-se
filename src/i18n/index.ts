@@ -27,4 +27,7 @@ export function detectLang(preferred: readonly string[] | undefined): Lang {
   return preferred && preferred.length ? "en" : DEFAULT_LANG;
 }
 
+/** Pluralform för svenska och engelska: "one" för exakt 1, annars "other" ("1 individ", "0 individer", "7 individer"). */
+export const plural = (n: number): "one" | "other" => (n === 1 ? "one" : "other");
+
 export const dict = (lang: Lang) => DICTS[lang];

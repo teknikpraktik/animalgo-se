@@ -97,17 +97,39 @@ describe("promenadsessionen", () => {
     expect(a.s.getView().collection.species).toContain(animal.species);
     // Inga poäng sparas längre.
     expect((await a.repo.observations(v.profile!.id))[0].points).toBeUndefined();
-    // Fångad (fälttest 2): individen visas som fångad, är inget fotomål längre och går inte att fotografera igen.
+    expect(res?.discovery).toBe("species");
+    expect(res?.speciesIndividuals).toBe(1);
+    // Individsamling: individen visas som tidigare fotograferad men går att fotografera igen; fotot sparas, individen räknas inte igen.
     a.advance(1000); a.fix(me);
     const after = a.s.getView();
     expect(after.animals.find((x) => x.id === animal.id)?.caught).toBe(true);
-    expect(after.photoTarget?.id).not.toBe(animal.id);
-    const again = await a.s.photo(animal.id, { blob: new Blob(["y"]), width: 10, height: 10, placement: { x: 0.5, y: 0.6, heightFrac: 0.2, offAxisDeg: 0, inFrame: true } });
-    expect(again).toBeNull();
-    expect(a.s.getView().collection.individuals).toBe(1);
-    expect((await a.repo.observations(v.profile!.id)).length).toBe(1);
-    void target;
+    const shot2 = { blob: new Blob(["y"]), width: 10, height: 10, placement: { x: 0.5, y: 0.6, heightFrac: 0.2, offAxisDeg: 0, inFrame: true } };
+    const again = await a.s.photo(animal.id, shot2);
+    expect(again?.inFrame).toBe(true);
+    expect(again?.discovery).toBe("known");
+    expect(again?.newSpecies).toBe(false);
+    expect(again?.speciesIndividuals).toBe(1);
+    expect(a.s.getView().collection).toMatchObject({ individuals: 1, photos: 2, species: [animal.species] });
+    expect((await a.repo.observations(v.profile!.id)).length).toBe(2);
+    a.s.onPageHide();
+    await new Promise((r) => setTimeout(r, 20));
     a.db.close();
+
+    // Omstart: samma individ är fortfarande känd (identiteten ligger i de sparade observationerna), räkningen är oförändrad.
+    const b = await setup("tiptoe-test-photo", a.now());
+    await b.s.init("sv");
+    expect(b.s.getView().collection).toMatchObject({ individuals: 1, photos: 2 });
+    await b.s.start();
+    b.fix(me);
+    const still = b.s.getView().animals.find((x) => x.id === animal.id);
+    // Snapshoten bär motorns tillstånd, så samma individ finns kvar på kartan, fortfarande markerad som fotograferad.
+    expect(still?.caught).toBe(true);
+    const third = await b.s.photo(animal.id, shot2);
+    expect(third?.inFrame).toBe(true);
+    expect(third?.discovery).toBe("known");
+    expect(b.s.getView().collection).toMatchObject({ individuals: 1, photos: 3 });
+    b.db.close();
+    void target;
   });
 
   it("profilbyte under en promenad pausar och sparar den; tillbaka på profilen fortsätter den", async () => {

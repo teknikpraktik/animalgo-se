@@ -352,6 +352,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .homecard-icon svg { width: 18px; height: 18px; }
 .homecard b { font-size: var(--fs-stat); font-weight: var(--fw-bold); line-height: var(--lh-tight); margin-top: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .homecard-label { font-size: var(--fs-sm); line-height: var(--lh-snug); color: #c9bfa6; text-wrap: balance; margin-bottom: 6px; }
+.homecard-sub { font-size: var(--fs-sm); line-height: var(--lh-snug); color: #a99f88; margin: -4px 0 6px; font-variant-numeric: tabular-nums; }
 .homecard-bar { display: block; height: 4px; margin-top: auto; border-radius: 2px; background: #ffffff3d; overflow: hidden; }
 .homecard-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 .btn.homego { min-height: 58px; border-radius: var(--radius); font-size: var(--fs-md); font-weight: var(--fw-bold); gap: 10px; }
@@ -374,3 +375,13 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .homecard-bar.spacer { visibility: hidden; } /* samma höjd som artkortets mätare, så att korten linjerar */
 .page, .modal-body { line-height: var(--lh-base); }
 .modal-head h2 { text-wrap: balance; }
+/* Återkoppling efter foto: art och en mening om samlingen (individsamling). */
+.result-discovery { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.result-discovery .result-species { font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--fw-bold); letter-spacing: var(--ls-heading); }
+.result-discovery p { margin: 0; color: var(--muted); }
+/* Fältdagbok: antal individer under artnamnet och fakta i detaljvyn. */
+.fbcell .fbcount { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.fbdetail-img { display: block; width: 100%; max-height: 160px; object-fit: contain; margin: 0 auto 6px; }
+.fbfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0 12px; }
+.fbfacts dt { font-size: var(--fs-sm); color: var(--muted); }
+.fbfacts dd { margin: 0; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }

@@ -1,0 +1,47 @@
+import type { SpeciesId } from "@/engine/species";
+import type { Lang } from "./index";
+
+/**
+ * Artnamn som substantiv i löpande text: singular, plural och (svenska) neutrum för "ditt" i stället för "din". Används i återkopplingen
+ * efter ett foto ("Din första fotograferade rödräv.", "Du har nu fotograferat 7 olika rödrävar.").
+ */
+export interface Noun { one: string; many: string; neuter?: boolean }
+
+export const NOUNS: Record<Lang, Record<SpeciesId, Noun>> = {
+  sv: {
+    squirrel: { one: "ekorre", many: "ekorrar" },
+    hare: { one: "skogshare", many: "skogsharar" },
+    roe_deer: { one: "rådjur", many: "rådjur", neuter: true },
+    red_fox: { one: "rödräv", many: "rödrävar" },
+    hedgehog: { one: "igelkott", many: "igelkottar" },
+    badger: { one: "grävling", many: "grävlingar" },
+    beaver: { one: "bäver", many: "bävrar" },
+    wild_boar: { one: "vildsvin", many: "vildsvin", neuter: true },
+    moose: { one: "älg", many: "älgar" },
+    capercaillie: { one: "tjäder", many: "tjädrar" },
+    otter: { one: "utter", many: "uttrar" },
+    lynx: { one: "lodjur", many: "lodjur", neuter: true },
+    wolf: { one: "varg", many: "vargar" },
+    brown_bear: { one: "brunbjörn", many: "brunbjörnar" },
+    white_tailed_eagle: { one: "havsörn", many: "havsörnar" },
+    reindeer: { one: "ren", many: "renar" },
+  },
+  en: {
+    squirrel: { one: "red squirrel", many: "red squirrels" },
+    hare: { one: "mountain hare", many: "mountain hares" },
+    roe_deer: { one: "roe deer", many: "roe deer" },
+    red_fox: { one: "red fox", many: "red foxes" },
+    hedgehog: { one: "hedgehog", many: "hedgehogs" },
+    badger: { one: "badger", many: "badgers" },
+    beaver: { one: "beaver", many: "beavers" },
+    wild_boar: { one: "wild boar", many: "wild boar" },
+    moose: { one: "moose", many: "moose" },
+    capercaillie: { one: "capercaillie", many: "capercaillies" },
+    otter: { one: "otter", many: "otters" },
+    lynx: { one: "lynx", many: "lynxes" },
+    wolf: { one: "wolf", many: "wolves" },
+    brown_bear: { one: "brown bear", many: "brown bears" },
+    white_tailed_eagle: { one: "white-tailed eagle", many: "white-tailed eagles" },
+    reindeer: { one: "reindeer", many: "reindeer" },
+  },
+};

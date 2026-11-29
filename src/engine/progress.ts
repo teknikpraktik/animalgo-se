@@ -1,10 +1,10 @@
 import { ALL_SPECIES, SPECIES, type SpeciesId } from "./species";
 
 /**
- * Fältdagboken: artsamlingen per art (individer, foton, varianter). Inga poäng, titlar eller nivåer (fälttest 2: upptäckten är belöningen).
+ * Fältdagboken: samlingen per art (unika individer, foton, varianter, första och senaste fynd). Inga poäng, titlar eller nivåer.
  * Allt räknas ur sparade observationer.
  */
-export interface ObservationLike { animalId: string; species: SpeciesId; stars: number; tMs: number; photoId: string; variant?: string }
+export interface ObservationLike { id?: string; animalId: string; species: SpeciesId; stars: number; tMs: number; photoId: string; variant?: string }
 
 export interface SpeciesEntry {
   species: SpeciesId;
@@ -15,6 +15,8 @@ export interface SpeciesEntry {
   /** Foton, nyast först. */
   photoIds: string[];
   firstMs: number | null;
+  /** Senaste fyndet (senaste foto där djuret kom med). */
+  lastMs: number | null;
 }
 
 export interface FieldBook {
@@ -25,7 +27,13 @@ export interface FieldBook {
 
 export function fieldBook(obs: ObservationLike[]): FieldBook {
   const by = new Map<SpeciesId, ObservationLike[]>();
-  for (const o of obs) if (o.stars > 0) { const l = by.get(o.species) ?? []; l.push(o); by.set(o.species, l); }
+  const ids = new Set<string>();
+  for (const o of obs) {
+    if (o.stars < 1) continue;
+    // Samma som samlingen (collection.ts): en dubblett av samma observation är ett foto.
+    if (o.id !== undefined) { if (ids.has(o.id)) continue; ids.add(o.id); }
+    const l = by.get(o.species) ?? []; l.push(o); by.set(o.species, l);
+  }
   // Ordning: klass (vanliga först), sedan specens ordning.
   const order: Record<string, number> = { common: 0, uncommon: 1, rare: 2, very_rare: 3 };
   const entries = [...ALL_SPECIES].sort((a, b) => order[SPECIES[a].rarity] - order[SPECIES[b].rarity]).map((species): SpeciesEntry => {
@@ -38,6 +46,7 @@ export function fieldBook(obs: ObservationLike[]): FieldBook {
       variants: [...new Set(l.map((o) => o.variant).filter((v): v is string => !!v))],
       photoIds: l.map((o) => o.photoId),
       firstMs: l.length ? Math.min(...l.map((o) => o.tMs)) : null,
+      lastMs: l.length ? Math.max(...l.map((o) => o.tMs)) : null,
     };
   });
   const speciesFound = entries.filter((e) => e.found).length;

@@ -9,7 +9,8 @@ import { SPECIES } from "@/engine/species";
 import { Repo, type Observation } from "@/storage/repo";
 import { animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal, PageHeader } from "../_client/Modal";
-import { useT } from "../_client/i18n";
+import { useLang, useT } from "../_client/i18n";
+import { plural } from "@/i18n";
 import { useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { asciiFileName } from "@/config/brand";
@@ -76,6 +77,8 @@ function Thumb({ repo, id, onOpen }: { repo: Repo | null; id: string; onOpen: ()
 /** Fältdagboken (spec: Fältdagbok): arter grupperade, silhuett för saknade, individer, foton, varianter, foton i stort format, dela. */
 export function FieldBookPage() {
   const t = useT();
+  const { lang } = useLang();
+  const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(lang === "sv" ? "sv-SE" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
   const ctx = useSession();
   const v = useWalkView();
   const repo = useMemo(() => (ctx?.db ? new Repo(ctx.db) : null), [ctx?.db]);
@@ -115,7 +118,8 @@ export function FieldBookPage() {
               <button key={e.species} className={`fbcell ${e.found ? "found" : "missing"} r-${SPECIES[e.species].rarity}`} onClick={() => e.found && setOpen(e)} disabled={!e.found} data-testid={`fb-${e.species}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt="" />}
-                <span className="fbname">{e.found ? t(`species.${e.species}`) : "?"}</span>
+                {e.found && <span className="fbname">{t(`species.${e.species}`)}</span>}
+                <span className="fbcount" data-testid={`fb-count-${e.species}`}>{e.found ? t(`fieldbook.individuals.${plural(e.individuals)}`, { n: e.individuals }) : t("fieldbook.notFound")}</span>
               </button>
             );
           })}
@@ -123,8 +127,18 @@ export function FieldBookPage() {
       </div>
       {open && !photo && (
         <Modal title={t(`species.${open.species}`)} onClose={() => setOpen(null)} actions={<button className="btn" onClick={() => setOpen(null)}>{t("common.close")}</button>}>
+          {manifest?.species[open.species] && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="fbdetail-img" src={manifest.species[open.species]!.views.side.calm.src} alt="" />
+          )}
           <p className="muted"><span className={`medal m-${SPECIES[open.species].rarity}`} aria-hidden="true" />{t(`fieldbook.class.${SPECIES[open.species].rarity}`)}</p>
-          <p>{t("fieldbook.individuals", { n: open.individuals })} · {t("fieldbook.photos", { n: open.photos })}</p>
+          <dl className="fbfacts" data-testid="fb-detail">
+            <div><dt>{t("fieldbook.individualsLabel")}</dt><dd data-testid="fb-detail-individuals">{open.individuals}</dd></div>
+            <div><dt>{t("fieldbook.photosLabel")}</dt><dd>{open.photos}</dd></div>
+            {open.firstMs != null && <div><dt>{t("fieldbook.firstSighting")}</dt><dd>{fmtDate(open.firstMs)}</dd></div>}
+            {/* Senaste fyndet visas bara när det är en annan dag än det första. */}
+            {open.lastMs != null && open.firstMs != null && fmtDate(open.lastMs) !== fmtDate(open.firstMs) && <div><dt>{t("fieldbook.latestSighting")}</dt><dd>{fmtDate(open.lastMs)}</dd></div>}
+          </dl>
           {open.variants.length > 0 && <p className="rare-text">{t("fieldbook.variants", { list: open.variants.map((x) => t(`variant.${x}` as "variant.dark")).join(", ") })}</p>}
           {open.photoIds.length ? <div className="thumbs">{open.photoIds.map((id) => <Thumb key={id} repo={repo} id={id} onOpen={() => setPhoto(id)} />)}</div> : <p className="muted">{t("fieldbook.noPhotos")}</p>}
         </Modal>

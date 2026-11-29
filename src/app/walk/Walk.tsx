@@ -16,6 +16,7 @@ import { mapCompass } from "../_client/mapCompass";
 import { useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { audio } from "../_client/audio";
+import { NOUNS } from "@/i18n/nouns";
 
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
@@ -270,18 +271,23 @@ export function Walk() {
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)} />
       )}
       {result && (
-        <Modal title={result.r && !result.missed ? t(`species.${result.r.species}`) : t("result.title")} onClose={() => { URL.revokeObjectURL(result.url); setResult(null); }} actions={<>
+        <Modal title={result.r && !result.missed && result.r.discovery ? (result.r.discovery === "known" ? t(NOUNS[lang][result.r.species].neuter ? "result.discovery.knownNeuter" : "result.discovery.known", { species: t(`species.${result.r.species}`) }) : t(`result.discovery.${result.r.discovery}`)) : t("result.title")} onClose={() => { URL.revokeObjectURL(result.url); setResult(null); }} actions={<>
           <button className="btn primary" onClick={() => { URL.revokeObjectURL(result.url); setResult(null); }} data-testid="result-ok">{t("result.continue")}</button>
           <button className="btn" onClick={() => void shareOrDownload(result.blob, `djurfoto-${Date.now()}.jpg`, t("camera.photoTitle"))}>{t("camera.share")}</button>
         </>}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={result.url} alt="" className="photo" />
           {result.missed || !result.r ? <p>{t("result.missed")}</p> : (
-            <div className="result-line" data-testid="result">
-              <span className="chip good" data-testid="result-caught">{t("result.caught")}</span>
-              {result.r.newSpecies && <span className="chip good">{t("result.newSpecies")}</span>}
+            <div className="result-discovery" data-testid="result" data-discovery={result.r.discovery ?? ""}>
+              {/* Ny art och ny individ: artens namn och en mening om samlingen. Tidigare fotograferad individ: bara meningen. */}
+              {result.r.discovery !== "known" && <b className="result-species">{t(`species.${result.r.species}`)}</b>}
+              <p>{(() => {
+                const noun = NOUNS[lang][result.r.species];
+                if (result.r.discovery === "species") return t(noun.neuter ? "result.firstNeuter" : "result.first", { noun: noun.one });
+                if (result.r.discovery === "individual") return t("result.count", { n: result.r.speciesIndividuals, nouns: noun.many });
+                return t("result.again");
+              })()}</p>
               {result.r.variant && <span className="chip rare">{t("result.variant", { variant: t(`variant.${result.r.variant}` as "variant.dark") })}</span>}
-              {!result.r.newSpecies && <span className="muted">{t("result.knownSpecies")}</span>}
             </div>
           )}
         </Modal>
