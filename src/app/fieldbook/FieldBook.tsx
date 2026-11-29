@@ -133,10 +133,11 @@ export function FieldBookPage() {
           )}
           <p className="muted"><span className={`medal m-${SPECIES[open.species].rarity}`} aria-hidden="true" />{t(`fieldbook.class.${SPECIES[open.species].rarity}`)}</p>
           <dl className="fbfacts" data-testid="fb-detail">
-            <div><dt>{t("fieldbook.individualsLabel")}</dt><dd data-testid="fb-detail-individuals">{t(`fieldbook.individuals.${plural(open.individuals)}`, { n: open.individuals })}</dd></div>
-            <div><dt>{t("fieldbook.photosLabel")}</dt><dd>{t(`fieldbook.photos.${plural(open.photos)}`, { n: open.photos })}</dd></div>
+            <div><dt>{t("fieldbook.individualsLabel")}</dt><dd data-testid="fb-detail-individuals">{open.individuals}</dd></div>
+            <div><dt>{t("fieldbook.photosLabel")}</dt><dd>{open.photos}</dd></div>
             {open.firstMs != null && <div><dt>{t("fieldbook.firstSighting")}</dt><dd>{fmtDate(open.firstMs)}</dd></div>}
-            {open.lastMs != null && <div><dt>{t("fieldbook.latestSighting")}</dt><dd>{fmtDate(open.lastMs)}</dd></div>}
+            {/* Senaste fyndet visas bara när det är en annan dag än det första. */}
+            {open.lastMs != null && open.firstMs != null && fmtDate(open.lastMs) !== fmtDate(open.firstMs) && <div><dt>{t("fieldbook.latestSighting")}</dt><dd>{fmtDate(open.lastMs)}</dd></div>}
           </dl>
           {open.variants.length > 0 && <p className="rare-text">{t("fieldbook.variants", { list: open.variants.map((x) => t(`variant.${x}` as "variant.dark")).join(", ") })}</p>}
           {open.photoIds.length ? <div className="thumbs">{open.photoIds.map((id) => <Thumb key={id} repo={repo} id={id} onOpen={() => setPhoto(id)} />)}</div> : <p className="muted">{t("fieldbook.noPhotos")}</p>}

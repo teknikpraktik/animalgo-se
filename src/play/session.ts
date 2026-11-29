@@ -461,7 +461,8 @@ export class WalkSession {
     let photoTarget: WalkView["photoTarget"] = null;
     for (const a of animals) {
       if (a.state === "flee" || a.state === "gone" || a.distM > SPECIES[a.species].photoM) continue;
-      if (!photoTarget || a.distM < (animals.find((x) => x.id === photoTarget!.id)?.distM ?? Infinity)) {
+      const cur = photoTarget && animals.find((x) => x.id === photoTarget!.id);
+      if (!cur || betterPhotoTarget(a, cur)) {
         const readyAtMs = this.stillSince === null ? undefined : this.stillSince + PHOTO_STILL_MS;
         const settled = readyAtMs !== undefined && tMs >= readyAtMs;
         const ready = settled && gpsPhotoOk(this.view.quality);
@@ -643,6 +644,12 @@ export class WalkSession {
 
   /** För fältdiagnostik och e2e. */
   debug() { return { engine: this.engine?.s ?? null, track: this.track.length, env: !!this.env, addedThisWalkM2: this.addedThisWalkM2 }; }
+}
+
+/** Fotomålet: en individ som inte är fotograferad går före en tidigare fotograferad (individsamlingen), annars den närmaste. */
+export function betterPhotoTarget(a: { caught?: boolean; distM: number }, cur: { caught?: boolean; distM: number }): boolean {
+  if (!!a.caught !== !!cur.caught) return !a.caught;
+  return a.distM < cur.distM;
 }
 
 const ll = (p: TrackPoint): LatLon => ({ lat: p.lat, lon: p.lon });

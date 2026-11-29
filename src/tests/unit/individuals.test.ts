@@ -111,6 +111,17 @@ describe("individsamling: texter på svenska och engelska", () => {
     expect(t("sv", `home.individuals.${plural(1)}`, { n: 1 })).toBe("1 individ");
     expect(t("sv", `home.individuals.${plural(37)}`, { n: 37 })).toBe("37 individer");
     expect(t("en", `fieldbook.individuals.${plural(1)}`, { n: 1 })).toBe("1 individual");
-    expect(t("en", `fieldbook.photos.${plural(2)}`, { n: 2 })).toBe("2 photos");
+    expect(t("sv", "result.discovery.knownNeuter", { species: t("sv", "species.roe_deer") })).toBe("Rådjur fotograferat");
+    expect(t("en", "result.first", { noun: NOUNS.en.red_fox.one })).toBe("Your first photographed red fox.");
+  });
+});
+
+describe("individsamling: fotomålet", () => {
+  it("en ny individ går före en tidigare fotograferad, även om den står längre bort", async () => {
+    const { betterPhotoTarget } = await import("@/play/session");
+    expect(betterPhotoTarget({ distM: 15 }, { caught: true, distM: 8 })).toBe(true);
+    expect(betterPhotoTarget({ caught: true, distM: 3 }, { distM: 15 })).toBe(false);
+    expect(betterPhotoTarget({ distM: 5 }, { distM: 9 })).toBe(true);
+    expect(betterPhotoTarget({ caught: true, distM: 5 }, { caught: true, distM: 9 })).toBe(true);
   });
 });

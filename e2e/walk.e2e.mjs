@@ -201,7 +201,7 @@ try {
   check("fältdagbokens rutor: \"1 individ\" för funnen art, \"Ej upptäckt\" för saknad", /1 individ\b/.test(cellTxt) && /Ej upptäckt/.test(missTxt), `${cellTxt.replace(/\n/g, " ")} | ${missTxt.replace(/\n/g, " ")}`);
   await found.first().click();
   const det = await page.getByTestId("fb-detail").innerText({ timeout: 5000 }).catch(() => "");
-  check("artens detaljvy: individer, foton, första och senaste fyndet", /Fotograferade individer\s+1 individ/.test(det) && /Foton\s+\d+ foto/.test(det) && /Första fyndet/.test(det) && /Senaste fyndet/.test(det), det.replace(/\n/g, " "));
+  check("artens detaljvy: individer, foton och första fyndet (senaste bara en annan dag)", /Fotograferade individer\s+1\b/.test(det) && /Foton\s+2\b/.test(det) && /Första fyndet/.test(det), det.replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/06a-fieldbook-detail.png` });
   await page.locator(".thumb img").first().waitFor({ timeout: 5000 });
   await page.locator(".thumb").first().click();

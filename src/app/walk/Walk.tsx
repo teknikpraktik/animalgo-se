@@ -271,7 +271,7 @@ export function Walk() {
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)} />
       )}
       {result && (
-        <Modal title={result.r && !result.missed && result.r.discovery ? (result.r.discovery === "known" ? t("result.discovery.known", { species: t(`species.${result.r.species}`) }) : t(`result.discovery.${result.r.discovery}`)) : t("result.title")} onClose={() => { URL.revokeObjectURL(result.url); setResult(null); }} actions={<>
+        <Modal title={result.r && !result.missed && result.r.discovery ? (result.r.discovery === "known" ? t(NOUNS[lang][result.r.species].neuter ? "result.discovery.knownNeuter" : "result.discovery.known", { species: t(`species.${result.r.species}`) }) : t(`result.discovery.${result.r.discovery}`)) : t("result.title")} onClose={() => { URL.revokeObjectURL(result.url); setResult(null); }} actions={<>
           <button className="btn primary" onClick={() => { URL.revokeObjectURL(result.url); setResult(null); }} data-testid="result-ok">{t("result.continue")}</button>
           <button className="btn" onClick={() => void shareOrDownload(result.blob, `djurfoto-${Date.now()}.jpg`, t("camera.photoTitle"))}>{t("camera.share")}</button>
         </>}>
