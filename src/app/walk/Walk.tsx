@@ -30,16 +30,16 @@ const fmtHa = (m2: number) => (m2 / 10_000).toLocaleString("sv-SE", { maximumFra
 /** Storleksklass för ett okänt djur (en ledtråd utan att avslöja arten). */
 const sizeOf = (sp: SpeciesId): "small" | "medium" | "large" => (SPECIES[sp].heightM < 0.45 ? "small" : SPECIES[sp].heightM < 1 ? "medium" : "large");
 /** Vad djuret gör, för kortet. */
-const stateOf = (a: { state: string; look?: string }): "calm" | "alert" | "look" | "flee" => (a.state === "flee" ? "flee" : a.look === "look" || a.state === "look" ? "look" : a.state === "alert" || a.look === "warn" ? "alert" : "calm");
+const stateOf = (a: { state: string }): "calm" | "alert" | "flee" => (a.state === "flee" ? "flee" : a.state === "alert" ? "alert" : "calm");
 
 /**
- * En mätare som fylls (eller töms, `drain`) från `fromMs` till `untilMs` (samma klocka som sessionen, Date.now()). Animeras med CSS, så den
+ * En mätare som fylls från `fromMs` till `untilMs` (samma klocka som sessionen, Date.now()). Animeras med CSS, så den
  * rör sig jämnt mellan sessionens uppdateringar.
  */
-function Meter({ fromMs, untilMs, full, drain }: { fromMs?: number | null; untilMs?: number; full?: boolean; drain?: boolean }) {
+function Meter({ fromMs, untilMs, full }: { fromMs?: number | null; untilMs?: number; full?: boolean }) {
   const running = fromMs != null && untilMs != null && untilMs > fromMs;
   const style = running ? { animationDuration: `${untilMs - fromMs}ms`, animationDelay: `${-(Date.now() - fromMs)}ms` } : undefined;
-  return <span className={`meter ${drain ? "drain" : ""}`} aria-hidden="true"><i className={running ? "run" : full ? "full" : ""} style={style} /></span>;
+  return <span className="meter" aria-hidden="true"><i className={running ? "run" : full ? "full" : ""} style={style} /></span>;
 }
 
 /** Promenaden: kartan är spelet, allt annat ett tryck bort (spec: UX). */
@@ -96,7 +96,7 @@ export function Walk() {
       const sp = SPECIES[c.species];
       const images = manifest?.species[c.species]?.views;
       if (!images) return;
-      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: c.headingDeg, heightM: sp.heightM, photoDistM: sp.photoM, pose: c.state === "alert" || c.state === "look" ? "alert" : c.state === "rest" ? "rest" : "calm", images });
+      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: c.headingDeg, heightM: sp.heightM, photoDistM: sp.photoM, pose: c.state === "alert" ? "alert" : c.state === "rest" ? "rest" : "calm", images });
     };
     upd();
     const h = setInterval(upd, 250);
@@ -107,7 +107,7 @@ export function Walk() {
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   const known = useMemo(() => new Set(v?.collection.species ?? []), [v?.collection.species]);
   const nameOf = useCallback((sp: SpeciesId) => (known.has(sp) ? t(`species.${sp}`) : t("animal.unknown")), [known, t]);
-  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, look: a.look, headingDeg: a.headingDeg, known: known.has(a.species), ...(a.caught ? { caught: true, img: manifest?.species[a.species]?.views.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: nameOf(a.species), m: Math.round(a.distM) }) })), [v?.animals, t, nameOf, known, manifest]);
+  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: known.has(a.species), ...(a.caught ? { caught: true, img: manifest?.species[a.species]?.views.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: nameOf(a.species), m: Math.round(a.distM) }) })), [v?.animals, t, nameOf, known, manifest]);
   // Tryck på ett djur: ett kort med vad det är, hur långt bort och vad det gör. Stängs efter 6 s, vid tryck eller när djuret är borta.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedAnimal = picked ? v?.animals.find((a) => a.id === picked && a.state !== "gone") ?? null : null;
@@ -183,13 +183,6 @@ export function Walk() {
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
           <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : t(`animal.tip.${stateOf(pickedAnimal)}`)}</span>
         </button>
-      )}
-      {v.stage === "walking" && v.freeze && (
-        <div className={`freeze ${v.freeze}`} role="alert" data-testid="freeze">
-          {v.freeze === "look" ? t("walk.freeze") : t("walk.freezeWarn")}
-          {/* Hur länge till: mätaren töms tills djuret tittar bort (eller tills det lyfter huvudet). */}
-          {v.freezeSpan && <Meter key={`f${v.freeze}${v.freezeSpan.fromMs}`} fromMs={v.freezeSpan.fromMs} untilMs={v.freezeSpan.untilMs} drain />}
-        </div>
       )}
       {v.stage === "walking" && v.levelInfo && (
         <div className="levelbar" data-testid="level">

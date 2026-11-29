@@ -41,7 +41,7 @@ const ANIMAL_SNAP_M = 60;
 const PRINT_STEP_M = 6;
 const DOT_SVG = `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="#f4e9cf" stroke="#2b2f27" stroke-width="3"/></svg>`;
 
-export interface MapAnimal { id: string; lat: number; lon: number; state: string; label: string; rarity: string; escape?: string; look?: string; headingDeg?: number; known?: boolean; caught?: boolean; img?: string }
+export interface MapAnimal { id: string; lat: number; lon: number; state: string; label: string; rarity: string; escape?: string; headingDeg?: number; known?: boolean; caught?: boolean; img?: string }
 /** Ett djur man inte vet vad det är än (arten inte fotograferad): en rund ring med ett frågetecken (fälttest 2). Vrids inte med djuret. */
 const UNKNOWN_HTML = `<span class="qring" aria-hidden="true">?</span>`;
 /** En fångad individ (fotograferad): en liten bild av djuret i naturliga färger i en grön ring med en bock (fälttest 2). */
@@ -281,7 +281,6 @@ export default function GameMap(props: GameMapProps) {
       x.el.dataset.state = a.state;
       x.el.dataset.rarity = a.rarity;
       x.el.dataset.escape = a.escape ?? "run";
-      if (a.look) x.el.dataset.look = a.look; else delete x.el.dataset.look;
       x.el.setAttribute("aria-label", a.label);
     }
     for (const [id, x] of animalMarkers.current) if (!live.has(id)) { x.m.remove(); animalMarkers.current.delete(id); }

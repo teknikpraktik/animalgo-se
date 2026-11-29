@@ -16,8 +16,7 @@ export type AppearVia = "base" | "reserve" | "resident" | "observation" | "moved
 /** Hur länge (ms) en fågel syns lyfta innan den är borta. */
 const FLY_MS = 1500;
 
-/** look = frys-momentet: djuret har lyft huvudet och tittar (spec: Frys!). */
-export type AnimalState = "rest" | "graze" | "wander" | "alert" | "look" | "flee" | "gone";
+export type AnimalState = "rest" | "graze" | "wander" | "alert" | "flee" | "gone";
 /** fled = sprang iväg, dove = dök undan i vattnet, flew = lyfte, left = gick sin väg, far = för långt bort. */
 export type GoneReason = "fled" | "dove" | "flew" | "left" | "far";
 
@@ -41,10 +40,6 @@ export interface Animal {
   flee?: { target: LatLon; leftM: number; kind: "run" | "dive" | "fly"; untilMs?: number; from?: LatLon };
   goneAtMs?: number;
   goneReason?: GoneReason;
-  /** Frys-momentet: förvarning (warn) eller blick (look) till `untilMs`; nästa blick tidigast `nextMs`. */
-  look?: { phase: "warn" | "look"; untilMs: number };
-  nextLookMs?: number;
-  looks?: number;
   /** Spår som leder mot djuret från spelarens håll (spec: spår på kartan), eller flyktvägen efter en flykt. */
   trail?: LatLon[];
   /** Antal flykter hittills (se EASE[klass].flees). */
@@ -72,9 +67,6 @@ export type EngineEvent =
   | { type: "calm"; id: string; tMs: number }
   /** Djuret slutade fly och stannade (vaksamt) en bit bort. */
   | { type: "halt"; id: string; tMs: number }
-  | { type: "look_warn"; id: string; tMs: number }
-  | { type: "look"; id: string; tMs: number }
-  | { type: "look_end"; id: string; tMs: number }
   | { type: "flee"; id: string; distM: number; tempo: Tempo; tMs: number }
   | { type: "gone"; id: string; reason: GoneReason; tMs: number };
 
@@ -103,7 +95,15 @@ export const metersPerEncounter = (h: Habitat) => (NATURE.includes(h) ? SPAWN.me
 export class WorldEngine {
   private candCache = new Map<string, Candidate[]>();
   private profile: ProfileWorld = { key: "", levels: new LevelIndex([]), residents: [] };
-  constructor(public s: EngineState, private env: Environment, profile?: ProfileWorld) { if (profile) this.profile = profile; }
+  constructor(public s: EngineState, private env: Environment, profile?: ProfileWorld) {
+    if (profile) this.profile = profile;
+    // Sparat före 2026-11-29: frys-momentet är borttaget. Ett djur som tittade blir betande; gamla fält tas bort.
+    for (const a of s.active) {
+      const o = a as Animal & { look?: unknown; nextLookMs?: unknown; looks?: unknown };
+      if ((o.state as string) === "look") o.state = "graze";
+      delete o.look; delete o.nextLookMs; delete o.looks;
+    }
+  }
 
   /** Nya reservat eller inflyttade: byggs om av sessionen när de ändras. */
   setProfileWorld(p: ProfileWorld): void { this.profile = p; this.candCache.clear(); }
@@ -255,13 +255,6 @@ export class WorldEngine {
       if (player && input.posOk && d < R) a.alarm += BEHAVIOR.alarmRate * (1 - d / R) * BEHAVIOR.tempoAlarm[input.tempo] * (0.5 + sp.skittish) * EASE[sp.rarity].alarm * dt;
       else a.alarm = Math.max(0, a.alarm - BEHAVIOR.alarmDecay * dt);
       if (a.alarm >= 1 && player) { this.startFlee(a, player, t, input.tempo, d, ev); continue; }
-      // Frys-momentet: rör sig spelaren medan djuret tittar blir det oroligt; sällsynta djur flyr direkt, vanliga tål en del (EASE).
-      if (player && input.posOk && this.freeze(a, t, d, input, ev)) {
-        a.alarm += EASE[sp.rarity].freezePenalty;
-        if (a.alarm >= 1) { this.startFlee(a, player, t, input.tempo, d, ev); continue; }
-        if (a.look) { a.look = undefined; a.looks = (a.looks ?? 0) + 1; a.nextLookMs = t + 4000; ev.push({ type: "look_end", id: a.id, tMs: t }); }
-      }
-      if (a.look?.phase === "look") { a.state = "look"; const v = toLocal(a.pos, player!); a.headingDeg = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360; continue; }
       if (a.alarm >= BEHAVIOR.alertAt) {
         if (a.state !== "alert") { a.state = "alert"; a.disturbed = true; ev.push({ type: "alert", id: a.id, tMs: t }); }
         if (player) { const v = toLocal(a.pos, player); a.headingDeg = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360; }
@@ -275,39 +268,6 @@ export class WorldEngine {
         if ((t - a.appearedAtMs) / 1000 > sp.lifetimeS && d > sp.photoM * 1.5) this.gone(a, t, "left", ev);
       } else a.state = "graze";
     }
-  }
-
-  /** Sköter frys-momentets cykel. Returnerar true om djuret ska fly (spelaren rörde sig under blicken). */
-  private freeze(a: Animal, t: number, d: number, input: StepInput, ev: EngineEvent[]): boolean {
-    const sp = SPECIES[a.species];
-    const F = BEHAVIOR.freeze;
-    const aware = d <= sp.detectionM * F.awareFactor;
-    if (!aware) { if (a.look) { a.look = undefined; ev.push({ type: "look_end", id: a.id, tMs: t }); } return false; }
-    const r = { rngState: hash32(a.seed, "look", a.looks ?? 0) };
-    const [e0, e1] = F.everyS[sp.rarity];
-    if (a.nextLookMs === undefined) a.nextLookMs = t + (e0 + (e1 - e0) * rand(r)) * 1000;
-    if (!a.look) {
-      if (t < a.nextLookMs) return false;
-      a.look = { phase: "warn", untilMs: t + F.warnMs };
-      ev.push({ type: "look_warn", id: a.id, tMs: t });
-      return false;
-    }
-    if (a.look.phase === "warn") {
-      if (t < a.look.untilMs) return false;
-      const [l0, l1] = F.lookS[sp.rarity];
-      a.look = { phase: "look", untilMs: t + (l0 + (l1 - l0) * rand(r)) * 1000 };
-      ev.push({ type: "look", id: a.id, tMs: t });
-    }
-    if (t >= a.look.untilMs) {
-      a.look = undefined;
-      a.looks = (a.looks ?? 0) + 1;
-      a.nextLookMs = t + (e0 + (e1 - e0) * rand({ rngState: hash32(a.seed, "next", a.looks) })) * 1000;
-      if (a.state === "look") a.state = "graze";
-      ev.push({ type: "look_end", id: a.id, tMs: t });
-      return false;
-    }
-    const moving = input.tempo === "walk" || input.tempo === "run" || (input.tempo === "sneak" && input.tempoFromMotion !== false);
-    return moving;
   }
 
   /** Spår från spelarens håll mot djuret: 70–110 m långt, slutar 15 m före djuret, bara över säker mark. Deterministiskt ur individen. */
@@ -337,7 +297,6 @@ export class WorldEngine {
     const sp = SPECIES[a.species];
     a.state = "flee";
     a.disturbed = true;
-    a.look = undefined;
     ev.push({ type: "flee", id: a.id, distM: Math.round(d), tempo, tMs: t });
     if (sp.escape === "fly") {
       // Lyftet är en animation i gränssnittet, ingen rörelse över vatten eller land.
@@ -383,7 +342,6 @@ export class WorldEngine {
     a.flee = undefined;
     a.state = "alert";
     a.alarm = BEHAVIOR.alertAt;
-    a.nextLookMs = undefined;
     if (from) {
       const v = toLocal(from, a.pos), len = Math.hypot(v.x, v.y), pts: LatLon[] = [];
       for (let m = 0; m <= len - 6; m += 8) pts.push(fromLocal(from, { x: (v.x / len) * m, y: (v.y / len) * m }));

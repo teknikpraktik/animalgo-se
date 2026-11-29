@@ -38,16 +38,15 @@ describe("ljudregi", () => {
     expect(times).toHaveLength(3);
     for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(AUDIO.cooldownMs);
   });
-  it("frys-förvarning, flykt, dykning och inflyttning har egna ljud och spelas direkt", () => {
+  it("flykt, dykning och inflyttning har egna ljud och spelas direkt", () => {
     const d = new SoundDirector();
     const animals = [at(0, 40, "o", "otter"), at(0, 60, "e", "white_tailed_eagle")];
     const c = d.update({ tMs: 0, player: me, headingDeg: 0, animals, events: [
-      { type: "look_warn", id: "o", tMs: 0 },
       { type: "flee", id: "e", distM: 60, tempo: "walk", tMs: 0 },
       { type: "gone", id: "o", reason: "dove", tMs: 0 },
       { type: "appear", id: "m", species: "hare", distM: 40, habitat: "forest", tMs: 0, via: "moved_in" },
     ] });
-    expect(c.map((x) => x.kind)).toEqual(expect.arrayContaining(["warn", "wings", "splash", "chime"]));
+    expect(c.map((x) => x.kind)).toEqual(expect.arrayContaining(["wings", "splash", "chime"]));
   });
   it("ambient efter miljön", () => {
     expect(ambienceFor("forest", 500)).toBe("forest");

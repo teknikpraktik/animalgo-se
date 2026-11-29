@@ -66,25 +66,17 @@ export const BEHAVIOR = {
   visibleM: 400,
   /** Spåren syns inom detta avstånd till djuret, också när djuret syns (så att de inte försvinner när man går mot det). */
   trailM: 350,
-  /** Frys-moment (spec: artspecifikt, 1–3 s blick, med förvarning). Förvarningen är lång nog för att stegräknaren ska hinna se att man stannat. */
-  freeze: {
-    warnMs: 3000,
-    everyS: { common: [35, 60], uncommon: [16, 32], rare: [12, 24], very_rare: [10, 20] } as Record<string, [number, number]>,
-    lookS: { common: [1, 2], uncommon: [1.5, 2.5], rare: [2, 3], very_rare: [2, 3] } as Record<string, [number, number]>,
-    /** Djuret bryr sig bara om spelaren inom upptäcktsradien (gångtempo) × detta. */
-    awareFactor: 1.4,
-  },
+
 } as const;
 
 /**
  * Hur lätta djuren är att fånga, per klass (fälttest 2: "lätta djur måste vara lättare, de exklusiva får vara svåra"). Tillämpas på artdatan
- * (`SPECIES`): `photo` multiplicerar fotoavståndet, `detection` upptäcktsradien och `alarm` hur fort oron växer. `freezePenalty` är hur
- * mycket oro det kostar att röra sig när djuret tittar (1 = flyr direkt). `flees` är hur många gånger ett springande djur kan fly innan det
- * försvinner (de första gångerna stannar det en bit bort).
+ * (`SPECIES`): `photo` multiplicerar fotoavståndet, `detection` upptäcktsradien och `alarm` hur fort oron växer. Sällsynta djur
+ * blir oroliga 1,6 × fortare (ersätter frys-momentet, borttaget 2026-11-29, som gjorde dem svåra). `flees` är hur många gånger ett springande djur kan fly innan det försvinner (de första gångerna stannar det en bit bort).
  */
 export const EASE = {
-  common: { photo: 1.5, detection: 0.7, alarm: 0.5, freezePenalty: 0.35, flees: 3 },
-  uncommon: { photo: 1.25, detection: 0.85, alarm: 0.75, freezePenalty: 0.6, flees: 2 },
-  rare: { photo: 1, detection: 1, alarm: 1, freezePenalty: 1, flees: 1 },
-  very_rare: { photo: 1, detection: 1, alarm: 1, freezePenalty: 1, flees: 1 },
+  common: { photo: 1.5, detection: 0.7, alarm: 0.5, flees: 3 },
+  uncommon: { photo: 1.25, detection: 0.85, alarm: 0.75, flees: 2 },
+  rare: { photo: 1, detection: 1, alarm: 1.6, flees: 1 },
+  very_rare: { photo: 1, detection: 1, alarm: 1.6, flees: 1 },
 } as const;

@@ -67,7 +67,6 @@ export function playCue(ctx: Ctx, master: AudioNode, c: SoundCue): void {
     case "chatter": for (let i = 0; i < 6; i++) tone(ctx, d, t + i * 0.07, 0.05, 2600, 3200, "square", 0.12); break;
     case "grunt": for (let i = 0; i < 3; i++) tone(ctx, d, t + i * 0.25, 0.16, 140, 95, "sawtooth", 0.35); break;
     case "hoot": tone(ctx, d, t, 0.25, 420, 380, "sine", 0.35); tone(ctx, d, t + 0.35, 0.3, 400, 330, "sine", 0.3); break;
-    case "warn": tone(ctx, d, t, 0.12, 1500, 1500, "triangle", 0.4); tone(ctx, d, t + 0.16, 0.12, 1100, 1100, "triangle", 0.4); break;
     case "flee": for (let i = 0; i < 8; i++) burst(ctx, d, t + i * 0.06, 0.1, 1200 + i * 150, 0.8, 0.6); break;
     case "splash": burst(ctx, d, t, 0.5, 700, 0.6, 0.8); burst(ctx, d, t + 0.05, 0.35, 2200, 0.8, 0.4); break;
     case "wings": for (let i = 0; i < 6; i++) burst(ctx, d, t + i * 0.13, 0.1, 500, 0.7, 0.7); break;
