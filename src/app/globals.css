@@ -48,11 +48,16 @@ body { overscroll-behavior: none; }
 html.ios-pwa { overflow: hidden; }
 html.ios-pwa body { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /*
- * I den installerade appen med genomskinligt statusfält blir 100vh/100dvh ungefär statusfältets höjd för kort (Per, iPhone 16e: knapparna
- * slutade ca 48 pt för högt). Body är fäst mot alla fyra kanter (inset: 0, ingen egen höjd), så startsidan fyller body i stället.
+ * I den installerade appen med genomskinligt statusfält är layoutytan ungefär statusfältets höjd kortare än skärmen (Per, iPhone 16e: knapparna
+ * slutade ca 48 pt för högt, dialogerna slutade ovanför underkanten). Body förlängs med --ios-gap (mäts i layout.tsx) och startsidan fyller body.
  */
-html.ios-pwa body { height: auto; }
+html.ios-pwa body { height: auto; bottom: calc(-1 * var(--ios-gap, 0px)); }
 html.ios-pwa .home { min-height: 100%; }
+/* Dialoger: bakgrunden når skärmens underkant, och rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
+html.ios-pwa .modal-backdrop { bottom: calc(-1 * var(--ios-gap, 0px)); padding-top: calc(var(--safe-top) + 32px); }
+html.ios-pwa .modal { max-height: 100%; }
+/* Kartan och kameran fyller också hela skärmen; knapparna nertill sitter då lika långt från underkanten som på andra sidor. */
+html.ios-pwa :is(.mapshell, .camview) { bottom: calc(-1 * var(--ios-gap, 0px)); }
 a { color: inherit; }
 h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 /* Rubriknivåer: sidrubriker och dialogrubriker i displaytypsnittet; h3 och mindre i gränssnittstypsnittet. */
@@ -335,7 +340,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 
 /* Metallprick i Så spelar du. */
 .medal { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-.medal.m-common { background: #a8612a; } .medal.m-uncommon { background: #8d9aa6; } .medal.m-rare { background: #8d9aa6; } .medal.m-very_rare { background: #d9a316; } .medal.m-very_rare { box-shadow: 0 0 6px 2px #ffd84aaa; }
+.medal.m-common { background: #a8612a; } .medal.m-uncommon { background: #8d9aa6; } .medal.m-rare { background: #8d9aa6; } .medal.m-very_rare { background: #d9a316; }
 
 /*
  * Startsidan (fälttest 2): toppfält, titelyta, progressionskort och två knappar. Flexibel höjd: titeln ligger i övre tredjedelen, korten och
