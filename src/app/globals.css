@@ -47,6 +47,17 @@ body { overscroll-behavior: none; }
  */
 html.ios-pwa { overflow: hidden; }
 html.ios-pwa body { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/*
+ * I den installerade appen med genomskinligt statusfält är layoutytan ungefär statusfältets höjd kortare än skärmen (Per, iPhone 16e: knapparna
+ * slutade ca 48 pt för högt, dialogerna slutade ovanför underkanten). Body förlängs med --ios-gap (mäts i layout.tsx) och startsidan fyller body.
+ */
+html.ios-pwa body { height: auto; bottom: calc(-1 * var(--ios-gap, 0px)); }
+html.ios-pwa .home { min-height: 100%; }
+/* Dialoger: bakgrunden når skärmens underkant, och rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
+html.ios-pwa .modal-backdrop { bottom: calc(-1 * var(--ios-gap, 0px)); padding-top: calc(var(--safe-top) + 32px); }
+html.ios-pwa .modal { max-height: 100%; }
+/* Kartan och kameran fyller också hela skärmen; knapparna nertill sitter då lika långt från underkanten som på andra sidor. */
+html.ios-pwa :is(.mapshell, .camview) { bottom: calc(-1 * var(--ios-gap, 0px)); }
 a { color: inherit; }
 h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 /* Rubriknivåer: sidrubriker och dialogrubriker i displaytypsnittet; h3 och mindre i gränssnittstypsnittet. */
@@ -63,7 +74,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
 
 /* Start */
-.home { position: relative; isolation: isolate; min-height: 100%; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(34px + var(--safe-top)) 20px calc(24px + var(--safe-bottom)); background: transparent; overflow-x: hidden; }
+.home { position: relative; isolation: isolate; min-height: 100%; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(34px + var(--safe-top)) 20px calc(14px + var(--safe-bottom)); background: transparent; overflow-x: hidden; }
 /* Fast lager bakom startsidan: hela skärmen (stora viewporten), så att inget tomt band syns längst ner i en installerad app. */
 .homebg { position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; bottom: auto; min-height: 100%;
   background: radial-gradient(120% 70% at 50% 0%, #4a4a33 0%, #2b2f27 45%, #1a1d17 100%); background-size: cover; background-position: center; }
@@ -329,7 +340,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 
 /* Metallprick i Så spelar du. */
 .medal { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-.medal.m-common { background: #a8612a; } .medal.m-uncommon { background: #8d9aa6; } .medal.m-rare { background: #8d9aa6; } .medal.m-very_rare { background: #d9a316; } .medal.m-very_rare { box-shadow: 0 0 6px 2px #ffd84aaa; }
+.medal.m-common { background: #a8612a; } .medal.m-uncommon { background: #8d9aa6; } .medal.m-rare { background: #8d9aa6; } .medal.m-very_rare { background: #d9a316; }
 
 /*
  * Startsidan (fälttest 2): toppfält, titelyta, progressionskort och två knappar. Flexibel höjd: titeln ligger i övre tredjedelen, korten och

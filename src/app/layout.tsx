@@ -24,7 +24,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const IOS_PWA_SCRIPT = `try{var n=navigator,s=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||n.standalone===true,i=/iPad|iPhone|iPod/.test(n.userAgent)||(n.platform==="MacIntel"&&n.maxTouchPoints>1);if(s&&i)document.documentElement.classList.add("ios-pwa")}catch(e){}`;
+const IOS_PWA_SCRIPT = `try{var n=navigator,s=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||n.standalone===true,i=/iPad|iPhone|iPod/.test(n.userAgent)||(n.platform==="MacIntel"&&n.maxTouchPoints>1);if(s&&i){var d=document.documentElement;d.classList.add("ios-pwa");var f=function(){var p=innerHeight>=innerWidth,full=p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),g=full-Math.min(innerHeight,d.clientHeight||innerHeight);d.style.setProperty("--ios-gap",(g>0&&g<=80?g:0)+"px")};f();addEventListener("resize",f);addEventListener("orientationchange",f)}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -32,7 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/*
           iOS PWA (WebKit bug 301994): en installerad app på iPhone/iPad får klassen ios-pwa före första ritningen, så att globals.css kan
-          låta body bära scrollningen (se html.ios-pwa där). Samma test som isIos() och isStandalone() i _client/install.ts. Android,
+          låta body bära scrollningen (se html.ios-pwa där). --ios-gap är hur mycket kortare layoutytan är än skärmen (iOS ger en installerad
+          app med genomskinligt statusfält en för kort viewport; 0 när felet inte finns, och 0 när tangentbordet är uppe). Samma test som isIos() och isStandalone() i _client/install.ts. Android,
           desktop och vanlig webbläsare påverkas inte. Tas bort genom att ta bort detta skript och reglerna för html.ios-pwa.
         */}
         <script dangerouslySetInnerHTML={{ __html: IOS_PWA_SCRIPT }} />
