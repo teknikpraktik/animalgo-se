@@ -56,6 +56,9 @@ html.ios-pwa .home { min-height: 100%; }
 /* Dialoger: bakgrunden når skärmens underkant, och rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
 html.ios-pwa .modal-backdrop { bottom: calc(-1 * var(--ios-gap, 0px)); padding-top: calc(var(--safe-top) + 32px); }
 html.ios-pwa .modal { max-height: 100%; }
+/* Sidrubriker och kamerans knappar överst: samma avstånd under statusfältet som dialogerna, utanför det suddiga fältet (Per, Inställningar). */
+html.ios-pwa .topbar { padding-top: calc(32px + var(--safe-top)); }
+html.ios-pwa .cam-top { top: calc(32px + var(--safe-top)); }
 /* Kartan och kameran fyller också hela skärmen; knapparna nertill sitter då lika långt från underkanten som på andra sidor. */
 html.ios-pwa :is(.mapshell, .camview) { bottom: calc(-1 * var(--ios-gap, 0px)); }
 a { color: inherit; }
