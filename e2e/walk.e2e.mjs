@@ -48,6 +48,10 @@ try {
     const [a, c] = [await mid(".maplibregl-ctrl-scale"), await mid('[data-testid="follow"]')];
     check("skalstock och kompassknapp på samma höjd", Math.abs(a - c) <= 3, `${a.toFixed(1)} / ${c.toFixed(1)}`);
     check("ingen Avsluta-knapp på kartan", (await page.locator('.controls [data-testid="end"]').count()) === 0);
+    // Underkanten: skalstocken och kamera-/stå still-knappen slutar inom layoutytan (iOS ritar inget under den; Per, iPhone 16e).
+    const bottoms = await page.evaluate(() => [".maplibregl-ctrl-scale", ".controls"].map((s) => document.querySelector(s)?.getBoundingClientRect().bottom ?? NaN).concat(innerHeight));
+    check("skalstock och kameraknapp syns ovanför underkanten", bottoms[0] <= bottoms[2] && bottoms[1] <= bottoms[2], bottoms.map(Math.round).join(" / "));
+    check("ingen nivårad på kartan", (await page.locator('.levelbar').count()) === 0);
   }
   check("kartan vrids efter kompassen (kompass upp)", wrapDiff(await mapBearing(), 270) < 5, `bäring ${await mapBearing()}`);
   const needleDeg = await page.evaluate(() => { const m = /rotate\((-?[\d.]+)deg\)/.exec(document.querySelector(".compassbtn .needle")?.getAttribute("style") ?? ""); return m ? Number(m[1]) : NaN; });

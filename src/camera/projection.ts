@@ -16,9 +16,9 @@ export const DEFAULT_CAMERA: CameraModel = { hfovDeg: 50, vfovDeg: 66 };
 export const EYE_HEIGHT_M = 1.4;
 
 /** Teleobjektivets största zoom. Högre zoom ger få källpixlar i bakgrunden och gör djuret svårt att hålla i bild. */
-export const MAX_TELE_ZOOM = 5;
+export const MAX_TELE_ZOOM = 3.5;
 /** Den andel av bildhöjden som teleobjektivet försöker fylla med djuret. */
-export const TELE_FILL = 0.28;
+export const TELE_FILL = 0.2;
 
 /**
  * Teleobjektivets zoom ur avståndet och djurets storlek (spec: avståndet styr zoomen). Zoomen väljs så att djuret fyller ungefär
