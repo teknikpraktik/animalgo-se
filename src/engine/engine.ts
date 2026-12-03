@@ -270,18 +270,23 @@ export class WorldEngine {
     }
   }
 
-  /** Spår från spelarens håll mot djuret: 70–110 m långt, slutar 15 m före djuret, bara över säker mark. Deterministiskt ur individen. */
+  /**
+   * Spår från spelarens håll mot djuret: 70–110 m långt, slutar 15 m före djuret, bara över säker mark. Deterministiskt ur individen.
+   * Varje delsträcka (även den sista biten fram till djuret) prövas exakt mot byggnader och vatten, så att spåret aldrig går genom ett hus (Per).
+   */
   private makeTrail(a: Animal, player: LatLon): LatLon[] {
     const r = { rngState: hash32(a.seed, "trail") };
     const toward = toLocal(a.pos, player);
     const base = Math.atan2(toward.x, toward.y) + (rand(r) - 0.5) * (80 * Math.PI) / 180;
     const len = 70 + 40 * rand(r);
     const pts: LatLon[] = [];
+    let prev = a.pos;
     for (let m = 15; m <= len; m += 8) {
       const wob = Math.sin(m / 9 + rand(r)) * 3;
       const p = fromLocal(a.pos, { x: Math.sin(base) * m + Math.cos(base) * wob, y: Math.cos(base) * m - Math.sin(base) * wob });
-      if (this.env.blocked(p) || this.env.hazard(p)) break;
+      if (this.env.hazard(p) || this.env.segmentBlocked(prev, p)) break;
       pts.push(p);
+      prev = p;
     }
     return pts.reverse();
   }
