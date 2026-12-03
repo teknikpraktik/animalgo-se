@@ -48,11 +48,12 @@ body { overscroll-behavior: none; }
 html.ios-pwa { overflow: hidden; }
 html.ios-pwa body { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /*
- * I den installerade appen med genomskinligt statusfält är layoutytan ungefär statusfältets höjd kortare än skärmen, och iOS ritar inget under
- * den: längst ner syns ett mörkt fält (Per, iPhone 16e). Innehåll som förlängs dit syns inte, så layoutytans underkant behandlas som skärmens
- * underkant och hemindikatorns säkra yta räknas av med --ios-gap (mäts i layout.tsx).
+ * Underkanten (Per, iPhone 16e, skärmbilder 2026-12): fasta element (kartan, kameran) räknas mot hela skärmen, 844 pt, men body fick med
+ * height: 100 % bara layoutytans höjd, ca 797 pt. Body klipper sitt innehåll, så nedersta ca 47 pt blev ett mörkt fält och
+ * skalstocken och knapparna klipptes. Med height: auto spänns body ut av inset: 0 till samma yta som de fasta elementen. Förlängning med en
+ * negativ bottom (PR #51) sköt i stället innehållet utanför skärmen.
  */
-html.ios-pwa { --safe-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--ios-gap, 0px))); }
+html.ios-pwa body { height: auto; }
 html.ios-pwa .home { min-height: 100%; }
 /* Dialoger: rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
 html.ios-pwa .modal-backdrop { padding-top: calc(var(--safe-top) + 32px); }
