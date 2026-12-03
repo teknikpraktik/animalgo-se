@@ -141,6 +141,7 @@ export function CameraView(props: {
     let raf = 0;
     const mountedAt = performance.now();
     let frames = 0, since = mountedAt;
+    let lockLogged = false;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (document.hidden) return;
@@ -162,6 +163,7 @@ export function CameraView(props: {
         // Ingen kompass 1,5 s efter öppning: förankra så att djuret står rakt fram där kameran pekar.
         if (!a.anchored && s.compassDeg == null && now - mountedAt > 1500) a.anchor(s.gyroYawDeg, tg.bearingDeg);
         yaw = a.push(s.gyroYawDeg, s.compassDeg, s.tMs);
+        if (a.isLocked && !lockLogged) { lockLogged = true; P.onLog?.("camera_anchor", { compass: s.compassDeg != null, yaw: yaw == null ? null : Math.round(yaw), bearing: Math.round(tg.bearingDeg), ms: Math.round(now - mountedAt) }); }
         pitch = s.pitchDeg;
       } else if (P.orientation !== "granted") {
         // Inga sensorer: djuret står still rakt fram (ingen gyroförankring).

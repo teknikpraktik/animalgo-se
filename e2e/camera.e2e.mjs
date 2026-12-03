@@ -39,6 +39,17 @@ try {
   await pump(120, 2500);
   const xb = await animalX();
   check("tillbaka: djuret ligger kvar på samma plats (±10 px)", xb !== null && Math.abs(xb - x0) < 10, `x=${xb} (först ${x0})`);
+  // Kompassen släpar eller fastnar (iOS, upprätt telefon): kameran vrids 10° höger men kompassen säger kvar 120°. Djuret ska stå kvar på sin
+  // plats i världen (flyttas åt vänster som vid vridningen ovan) och inte glida tillbaka och följa med kameran (Per).
+  const lag = (gyroYaw, compassYaw) => page.evaluate(([g, c]) => {
+    const a = (v) => ((360 - v) % 360 + 360) % 360;
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientationabsolute", { alpha: a(c), beta: 90, gamma: 0, absolute: true }));
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: a(g - 40), beta: 90, gamma: 0, absolute: false }));
+  }, [gyroYaw, compassYaw]);
+  for (let t = 0; t < 4000; t += 50) { await lag(130, 120); await page.waitForTimeout(50); }
+  const xl = await animalX();
+  check("kompassen fastnar: djuret står kvar i världen och följer inte med kameran", xl !== null && Math.abs(xl - xr) < 10, `x=${xl} (vid vridningen ${xr}, rakt fram ${x0})`);
+  for (let t = 0; t < 600; t += 50) { await lag(120, 120); await page.waitForTimeout(50); }
   // Zoomreglaget (Per): ändrar kamerabildens förstoring och djurets storlek.
   const look = () => page.evaluate(() => ({ h: document.querySelector('[data-testid="cam-animal"]').getBoundingClientRect().height, v: document.querySelector("video").style.transform, z: Number(document.querySelector('[data-testid="cam-zoom"]').value) }));
   const before = await look();
