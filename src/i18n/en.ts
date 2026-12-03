@@ -7,7 +7,6 @@ export const en: Record<MessageKey, string> = {
   "home.manageProfiles": "Manage players",
   "howto.progress.collection": "Every new species and every new individual you photograph counts in the field journal. There are {total} species to discover and many individuals of each. If you photograph the same individual again the picture is saved, but it only counts once. The colour shows how rare the species is:",
   "fieldbook.found": "{found} of {total} species photographed",
-  "app.tagline": BRAND.slogan.en,
 
   "common.close": "Close",
   "common.back": "Back",

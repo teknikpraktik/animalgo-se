@@ -8,7 +8,7 @@ try {
   await page.getByTestId("home-start").waitFor({ timeout: 10000 });
   await page.waitForFunction(() => !document.querySelector('[data-testid="home-start"]')?.hasAttribute("disabled"), null, { timeout: 10000 });
   check("startsidan visar Ge dig ut", (await page.getByTestId("home-start").innerText()).includes("Ge dig ut"));
-  check("startsidan visar taglinen Hur vild är du?", (await page.locator(".homehead .tagline").innerText()) === "Hur vild är du?");
+  check("startsidan har ingen tagline (Per)", (await page.locator(".homehead .tagline").count()) === 0);
   check("uppmaning att installera före första promenaden", await page.getByTestId("install").isVisible());
   // Varumärket Animal Go: logotyp (versaler), webbläsartitel, iOS-titel, manifest; logotypen klipps inte.
   check("logotypen heter ANIMAL GO", (await page.locator("h1.title").innerText()).trim() === "ANIMAL GO");

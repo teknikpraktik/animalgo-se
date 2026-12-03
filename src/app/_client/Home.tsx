@@ -110,7 +110,6 @@ export function Home() {
       </div>
       <header className="homehead">
         <h1 className="title">{t("app.name")}</h1>
-        <p className="tagline">{t("app.tagline")}</p>
       </header>
       <section className="homebottom">
         {!standalone && (

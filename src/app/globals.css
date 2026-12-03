@@ -21,7 +21,7 @@
   /* Radavstånd */
   --lh-tight: 1.1; --lh-snug: 1.25; --lh-base: 1.45;
   /* Teckenavstånd */
-  --ls-logo: 0.07em; --ls-heading: 0.02em; --ls-tagline: 0.03em;
+  --ls-logo: 0.07em; --ls-heading: 0.02em;
   --bg: #1f231c;
   --bg2: #2b2f27;
   --card: #343a2f;
@@ -246,7 +246,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .switch.on { background: var(--good); }
 .switch.on span { transform: translateX(20px); }
 
-/* "Hur funkar det?": en diskret textlänk under taglinen, och stegen i ett ark. */
+/* "Hur funkar det?": en diskret textlänk, och stegen i ett ark. */
 .howto { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .howto li { display: flex; gap: 12px; align-items: flex-start; }
 .howto .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-weight: 800; }
@@ -352,7 +352,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .iconlink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ffffff1f; border-radius: 50%; background: #141811a6; color: var(--ink); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .homehead { text-align: center; margin-top: clamp(28px, 10dvh, 110px); background: radial-gradient(ellipse 65% 60% at 50% 62%, #10140e59, #10140e00 72%); }
 .homehead .title { text-shadow: 0 1px 3px #000b, 0 0 14px #0006; }
-.homehead .tagline { margin: -2px 0 0; font-family: var(--font-ui); font-size: var(--fs-md); font-weight: var(--fw-medium); font-style: normal; letter-spacing: var(--ls-tagline); line-height: var(--lh-snug); color: #f4ecd8; text-shadow: 0 1px 2px #000e, 0 0 10px #000a, 0 0 22px #0006; }
 .homebottom { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; margin: auto auto 0; padding-top: 28px; }
 .homecards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 .homecard { display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; min-width: 0; padding: 9px 12px 10px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }

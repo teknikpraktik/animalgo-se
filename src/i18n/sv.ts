@@ -8,7 +8,6 @@ export const sv = {
   "home.manageProfiles": "Hantera spelare",
   "howto.progress.collection": "Varje ny art och varje ny individ du fotograferar räknas i fältdagboken. Det finns {total} arter att upptäcka och många individer av varje art. Fotograferar du samma individ igen sparas bilden, men den räknas bara en gång. Färgen visar hur sällsynt arten är:",
   "fieldbook.found": "{found} av {total} arter fotograferade",
-  "app.tagline": BRAND.slogan.sv,
 
   "common.close": "Stäng",
   "common.back": "Tillbaka",
