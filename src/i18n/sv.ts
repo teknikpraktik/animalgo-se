@@ -23,6 +23,8 @@ export const sv = {
   "map.locating": "Söker position …",
   "map.attribution": "Kartdata",
   "map.follow": "Följ mig",
+  "map.compassAsk": "Tryck här för att slå på kompassen, så vrids kartan när du vänder dig",
+  "map.compassDenied": "Kompassen är avstängd, så kartan vrids efter din gångriktning. Tryck för att försöka igen",
 
   "gps.quality.ok": "GPS bra",
   "gps.quality.fair": "GPS ok",

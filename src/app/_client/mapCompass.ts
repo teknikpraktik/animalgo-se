@@ -9,15 +9,18 @@ interface IosOrientationEvent extends DeviceOrientationEvent { webkitCompassHead
 const STALE_MS = 1500;
 /** Utjämning av kompassbruset (s): kort, så att kartan svarar snabbt när man vänder sig. */
 const TAU_S = 0.12;
+/** Kartan godtar en grövre kompass än kameran (iOS rapporterar ofta 30–50° innan kompassen kalibrerats): en ungefärlig riktning är bättre än ingen (Per). */
+const MAP_MAX_ERROR_DEG = 60;
 
 let heading: number | null = null;
 let at = 0;
 let started = false;
+let status: "unknown" | "granted" | "denied" | "unsupported" = "unknown";
 
 const onEvent = (ev: Event) => {
   const e = ev as IosOrientationEvent;
   const angle = typeof screen !== "undefined" && screen.orientation ? screen.orientation.angle : 0;
-  const h = mapHeadingFromOrientation({ alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: ev.type === "deviceorientationabsolute" || e.absolute, webkitCompassHeading: e.webkitCompassHeading, webkitCompassAccuracy: e.webkitCompassAccuracy }, angle);
+  const h = mapHeadingFromOrientation({ alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: ev.type === "deviceorientationabsolute" || e.absolute, webkitCompassHeading: e.webkitCompassHeading, webkitCompassAccuracy: e.webkitCompassAccuracy }, angle, MAP_MAX_ERROR_DEG);
   if (h == null) return;
   const now = performance.now();
   if (heading == null || now - at > STALE_MS) heading = h;
@@ -32,10 +35,12 @@ const onEvent = (ev: Event) => {
 export const mapCompass = {
   /** Anropas direkt i en klickhanterare (iOS). Startar lyssnarna när behörigheten finns. */
   async requestPermission(): Promise<"granted" | "denied" | "unsupported"> {
-    if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) return "unsupported";
+    if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) return (status = "unsupported");
     const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<"granted" | "denied"> };
     let r: "granted" | "denied" = "granted";
-    if (typeof DOE.requestPermission === "function") { try { r = (await DOE.requestPermission()) === "granted" ? "granted" : "denied"; } catch { r = "denied"; } }
+    // Ett undantag betyder oftast att frågan ställdes utan gest (iOS): då är svaret okänt, inte nej.
+    if (typeof DOE.requestPermission === "function") { try { r = (await DOE.requestPermission()) === "granted" ? "granted" : "denied"; status = r; } catch { r = "denied"; } }
+    else status = r;
     if (r === "granted") mapCompass.start();
     return r;
   },
@@ -45,6 +50,8 @@ export const mapCompass = {
     started = true;
     window.addEventListener("ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation", onEvent, true);
   },
+  /** Senaste svaret på behörighetsfrågan ("unknown" innan den ställts i den här sidvisningen). */
+  status(): "unknown" | "granted" | "denied" | "unsupported" { return status; },
   /** Utjämnad kompasskurs 0–360, eller null om ingen färsk mätning finns. */
   heading(now = performance.now()): number | null {
     return heading != null && now - at < STALE_MS ? heading : null;

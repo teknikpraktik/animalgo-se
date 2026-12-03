@@ -17,6 +17,9 @@ describe("kartans kompasskurs", () => {
   it("iOS: webkitCompassHeading används, dålig noggrannhet ger null", () => {
     expect(mapHeadingFromOrientation({ alpha: 0, beta: 0, gamma: 0, webkitCompassHeading: 123 })).toBe(123);
     expect(mapHeadingFromOrientation({ alpha: 0, beta: 0, gamma: 0, webkitCompassHeading: 123, webkitCompassAccuracy: -1 })).toBeNull();
+    // Kartan godtar en grövre kompass (okalibrerad iPhone) än standardgränsen.
+    expect(mapHeadingFromOrientation({ alpha: 0, beta: 0, gamma: 0, webkitCompassHeading: 123, webkitCompassAccuracy: 50 })).toBeNull();
+    expect(mapHeadingFromOrientation({ alpha: 0, beta: 0, gamma: 0, webkitCompassHeading: 123, webkitCompassAccuracy: 50 }, 0, 60)).toBe(123);
   });
   it("relativ orientering (inte mot norr) ger ingen kurs", () => {
     expect(mapHeadingFromOrientation({ alpha: 10, beta: 0, gamma: 0 })).toBeNull();

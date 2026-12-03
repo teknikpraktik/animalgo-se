@@ -21,6 +21,8 @@ export const en: Record<MessageKey, string> = {
 
   "map.locating": "Finding your position …",
   "map.attribution": "Map data",
+  "map.compassAsk": "Tap here to turn on the compass, so the map turns when you turn",
+  "map.compassDenied": "The compass is off, so the map turns with your walking direction. Tap to try again",
   "map.follow": "Follow me",
 
   "gps.quality.ok": "GPS good",
