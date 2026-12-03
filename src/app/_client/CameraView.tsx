@@ -77,9 +77,6 @@ export function CameraView(props: {
   const propsRef = useRef(props);
   propsRef.current = props;
   const [error, setError] = useState<CameraErrorKind | null>(null);
-  const [nudge, setNudge] = useState(0);
-  const nudgeRef = useRef(0);
-  nudgeRef.current = nudge;
   const [hint, setHint] = useState<"searching" | "out" | null>("searching");
   const [hasCompass, setHasCompass] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -169,7 +166,7 @@ export function CameraView(props: {
       const box = video.current?.parentElement;
       if (yaw == null || !box) { view.current = { yaw: null, pitch, placement: null }; setHintOnce("searching"); hide(); return; }
       const z = teleZoom(tg.distM, tg.heightM);
-      const pl = placeAnimal({ bearingDeg: tg.bearingDeg, distM: tg.distM, cameraYawDeg: yaw, cameraPitchDeg: pitch, animalHeightM: tg.heightM, zoom: z, verticalNudge: nudgeRef.current });
+      const pl = placeAnimal({ bearingDeg: tg.bearingDeg, distM: tg.distM, cameraYawDeg: yaw, cameraPitchDeg: pitch, animalHeightM: tg.heightM, zoom: z });
       view.current = { yaw, pitch, placement: pl };
       setHintOnce(pl.inFrame ? null : "out");
       const W = box.clientWidth, H = box.clientHeight;
@@ -243,10 +240,6 @@ export function CameraView(props: {
       </div>
       {error && <div className="toast" role="alert">{t(`camera.error.${error}`)}</div>}
       {!error && (props.blockedReason || hint) && <div className="cam-hint" role="status">{props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}
-      <label className="cam-nudge">
-        <span className="sr">{t("camera.height")}</span>
-        <input type="range" min={-0.3} max={0.3} step={0.01} value={nudge} onChange={(e) => setNudge(Number(e.target.value))} aria-label={t("camera.height")} />
-      </label>
       <div className="cam-bottom">
         <button className="xbtn" onClick={props.onClose} aria-label={t("camera.close")}>✕</button>
         <button className="shutter" onClick={shoot} disabled={!props.canShoot || !!error || busy} aria-label={t("camera.shutter")} data-testid="shutter" />

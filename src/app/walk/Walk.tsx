@@ -184,13 +184,6 @@ export function Walk() {
           <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : t(`animal.tip.${stateOf(pickedAnimal)}`)}</span>
         </button>
       )}
-      {v.stage === "walking" && v.levelInfo && (
-        <div className="levelbar" data-testid="level">
-          <b>{t("walk.level", { level: v.levelInfo.level, ha: fmtHa(v.levelInfo.areaM2) })}</b>
-          {v.levelInfo.level > 0 && <span> · {t(`walk.levelHint.${v.levelInfo.level as 1 | 2 | 3}`)}</span>}
-          <span className="muted"> · {v.levelInfo.toNextM2 == null ? t("walk.levelMax") : t("walk.toNext", { ha: fmtHa(v.levelInfo.toNextM2), level: v.levelInfo.level + 1 })}</span>
-        </div>
-      )}
 
       {v.stage === "walking" && (
         <button className={`compassbtn ${follow ? "on" : ""}`} onClick={() => { if (trackUp) void mapCompass.requestPermission(); setFollow(true); }} aria-pressed={follow} aria-label={t("map.follow")} data-testid="follow">

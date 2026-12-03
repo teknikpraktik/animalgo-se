@@ -48,19 +48,18 @@ body { overscroll-behavior: none; }
 html.ios-pwa { overflow: hidden; }
 html.ios-pwa body { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /*
- * I den installerade appen med genomskinligt statusfält är layoutytan ungefär statusfältets höjd kortare än skärmen (Per, iPhone 16e: knapparna
- * slutade ca 48 pt för högt, dialogerna slutade ovanför underkanten). Body förlängs med --ios-gap (mäts i layout.tsx) och startsidan fyller body.
+ * I den installerade appen med genomskinligt statusfält är layoutytan ungefär statusfältets höjd kortare än skärmen, och iOS ritar inget under
+ * den: längst ner syns ett mörkt fält (Per, iPhone 16e). Innehåll som förlängs dit syns inte, så layoutytans underkant behandlas som skärmens
+ * underkant och hemindikatorns säkra yta räknas av med --ios-gap (mäts i layout.tsx).
  */
-html.ios-pwa body { height: auto; bottom: calc(-1 * var(--ios-gap, 0px)); }
+html.ios-pwa { --safe-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--ios-gap, 0px))); }
 html.ios-pwa .home { min-height: 100%; }
-/* Dialoger: bakgrunden når skärmens underkant, och rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
-html.ios-pwa .modal-backdrop { bottom: calc(-1 * var(--ios-gap, 0px)); padding-top: calc(var(--safe-top) + 32px); }
+/* Dialoger: rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
+html.ios-pwa .modal-backdrop { padding-top: calc(var(--safe-top) + 32px); }
 html.ios-pwa .modal { max-height: 100%; }
 /* Sidrubriker och kamerans knappar överst: samma avstånd under statusfältet som dialogerna, utanför det suddiga fältet (Per, Inställningar). */
 html.ios-pwa .topbar { padding-top: calc(32px + var(--safe-top)); }
 html.ios-pwa .cam-top { top: calc(32px + var(--safe-top)); }
-/* Kartan och kameran fyller också hela skärmen; knapparna nertill sitter då lika långt från underkanten som på andra sidor. */
-html.ios-pwa :is(.mapshell, .camview) { bottom: calc(-1 * var(--ios-gap, 0px)); }
 a { color: inherit; }
 h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 /* Rubriknivåer: sidrubriker och dialogrubriker i displaytypsnittet; h3 och mindre i gränssnittstypsnittet. */
@@ -150,8 +149,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .cam-look { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.5) 100%), rgba(232,184,120,.08); mix-blend-mode: normal; }
 .cam-top { position: absolute; top: calc(12px + var(--safe-top)); left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 .cam-hint { position: absolute; left: 16px; right: 16px; top: 40%; text-align: center; padding: 10px 12px; border-radius: var(--radius); background: #1f231cd0; }
-.cam-nudge { position: absolute; right: 6px; top: 22%; height: 46%; width: 36px; display: flex; align-items: center; justify-content: center; }
-.cam-nudge input { transform: rotate(90deg); width: 38vh; accent-color: var(--accent); }
 .cam-bottom { position: absolute; left: 0; right: 0; bottom: calc(24px + var(--safe-bottom)); display: flex; align-items: center; justify-content: space-around; }
 .shutter { width: 76px; height: 76px; border-radius: 50%; border: 5px solid var(--ink); background: #ffffff33; cursor: pointer; }
 .shutter:active { background: #ffffff88; }
@@ -184,7 +181,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 /* Fåglar lyfter, utter och bäver dyker undan (spec: Vatten). */
 .amark[data-state=flee][data-escape=fly] .adot { transform: translateY(-24px) scale(.6); opacity: .3; transition: transform 1.4s ease-out, opacity 1.4s; }
 .amark[data-state=gone][data-escape=dive] .adot { transform: scale(1.8); opacity: 0; }
-.levelbar { position: absolute; left: 12px; right: 12px; top: calc(74px + var(--safe-top)); padding: 6px 10px; border-radius: 10px; background: #1f231ccc; font-size: 13px; z-index: 4; }
 .sighting { position: relative; width: 44px; height: 44px; pointer-events: none; }
 .sighting .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed #f2d36b; animation: spulse 2.4s infinite; }
 .sighting .slabel { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: #f2d36b; background: #1f231ccc; padding: 1px 6px; border-radius: 6px; }
