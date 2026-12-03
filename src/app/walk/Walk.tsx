@@ -241,6 +241,7 @@ export function Walk() {
             <div><b>{summary.photos}</b><span>{t("summary.photos")}</span></div>
             <div><b>{summary.newSpecies}</b><span>{t("summary.newSpecies")}</span></div>
             <div><b>{fmtHa(summary.addedM2)} ha</b><span>{t("summary.area")}</span></div>
+            <div data-testid="summary-total"><b>{(summary.totalWalkedM / 1000).toLocaleString(lang === "sv" ? "sv-SE" : "en-GB", { maximumFractionDigits: 1 })} km</b><span>{t("summary.totalWalked")}</span></div>
           </div>
           {summary.addedM2 <= 0 && summary.distanceM >= 200 && <p data-testid="summary-no-reserve">{t("summary.noReserve")}</p>}
         </Modal>

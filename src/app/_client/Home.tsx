@@ -13,6 +13,7 @@ import { useLang, useT } from "./i18n";
 import { installPrompt, isIos, isStandalone } from "./install";
 import { Modal } from "./Modal";
 import { useSession, useWalkView } from "./SessionProvider";
+import { totalWalkedM } from "@/play/session";
 
 /** Startsidans bakgrunder: bara ljusa, glada bilder (sol, grönska, gyllene ljus). En per dag, samma hela dagen. */
 export const HOME_BACKGROUNDS = ["day-birch", "day", "dawn-lake", "dusk-boardwalk", "day-moss", "dawn"] as const;
@@ -89,6 +90,7 @@ export function Home() {
   const haNum = (v?.totalAreaM2 ?? 0) / 10_000;
   // Stora reservat i hela hektar, så att värdet ryms på en rad i kortet.
   const ha = haNum.toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: haNum >= 100 ? 0 : 1 });
+  const km = (totalWalkedM(v ?? { walkedM: 0, walk: null }) / 1000).toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   return (
     <main className="home">
       {/* Bakgrundsbilden täcker hela skärmen (eget fast lager). Överst och i mitten är skogen orörd; nedåt mörknar den för läsbarheten. */}
@@ -127,10 +129,11 @@ export function Home() {
               <span className="homecard-sub" aria-hidden="true" data-testid="stat-individuals">{individualsText}</span>
               <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
             </Link>
-            <Link className="homecard" href="/fieldbook#reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha })}>
+            <Link className="homecard" href="/fieldbook#reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha, km })}>
               <span className="homecard-icon" aria-hidden="true">{Icon.tree}</span>
               <b aria-hidden="true">{ha} ha</b>
               <span className="homecard-label" aria-hidden="true">{t("home.statReserve")}</span>
+              <span className="homecard-sub" aria-hidden="true" data-testid="stat-walked">{t("home.walked", { km })}</span>
               <span className="homecard-bar spacer" aria-hidden="true" />
             </Link>
           </div>

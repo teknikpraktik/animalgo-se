@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { haversineM, type LatLon } from "@/geo/geometry";
 import { openDb } from "@/storage/idb";
 import { Repo } from "@/storage/repo";
-import { WalkSession } from "@/play/session";
+import { totalWalkedM, WalkSession } from "@/play/session";
 import { simEnvironment, simPoint } from "@/sim/env";
 
 /** En promenad i den syntetiska miljön med simulerad klocka och injicerad GPS (samma väg som riktig GPS genom filtret). */
@@ -57,10 +57,20 @@ describe("promenadsessionen", () => {
     expect(w.reserves.length).toBe(1);
     await b.s.start();
     expect(b.s.getView().stage).toBe("walking");
-    await b.s.end();
+    // Total sträcka (Per): pågående promenad räknas med, och totalen finns kvar efter avslut och omstart.
+    const walking = totalWalkedM(b.s.getView());
+    expect(walking).toBeGreaterThan(1000);
+    const sum = await b.s.end();
     expect(b.s.getView().stage).toBe("idle");
     expect((await b.repo.walks(w.profile!.id))[0].endedAt).not.toBeNull();
+    expect(sum?.totalWalkedM).toBeCloseTo(walking, 6);
+    expect(totalWalkedM(b.s.getView())).toBeCloseTo(walking, 6);
+    b.s.onPageHide();
     b.db.close();
+    const c = await setup("tiptoe-test-session", b.now());
+    await c.s.init("sv");
+    expect(c.s.getView().walkedM).toBeCloseTo(walking, 6);
+    c.db.close();
   });
 
   it("smyg fram till ett djur, stå still och fotografera: betyg, poäng och ny art", async () => {
