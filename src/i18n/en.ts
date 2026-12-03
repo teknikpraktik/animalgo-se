@@ -99,7 +99,7 @@ export const en: Record<MessageKey, string> = {
   "howto.sneak.title": "Sneak closer",
   "howto.sneak.body": "Walk slowly towards the animal. If you move too fast it gets nervous and runs off, but common animals usually stop a little way off: follow the tracks and try again.",
   "howto.photo.title": "Take the photo",
-  "howto.photo.body": "Stand still when you are close, and the camera button fills up. When it lights up: hold the phone up towards the animal and take the picture. If the animal is in the picture it joins your collection, and all your pictures are saved in the field journal.",
+  "howto.photo.body": "When you are close to an animal, the camera button turns light green. Stand still and tap it: it counts 1, 2, 3 and opens the camera. Hold the phone up towards the animal, zoom with the slider on the right if you like, and take the photo. If the animal is in the picture it joins your collection, and every photo is saved in the field journal.",
   "howto.reserve.title": "Create reserves",
   "howto.reserve.body": "Walk a closed loop, for example around a block. The area becomes your reserve, and bigger reserves attract rarer animals.",
   "howto.safety.title": "Safety",

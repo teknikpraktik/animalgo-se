@@ -100,7 +100,7 @@ export const sv = {
   "howto.sneak.title": "Smyg närmare",
   "howto.sneak.body": "Gå långsamt mot djuret. Går du för fort blir det oroligt och springer iväg, men vanliga djur stannar oftast en bit bort: följ spåren och försök igen.",
   "howto.photo.title": "Fotografera",
-  "howto.photo.body": "Stå still när du är nära, så fylls kameraknappen. När den lyser: håll upp telefonen mot djuret och ta bilden. Kommer djuret med på bilden hamnar det i din samling, och alla bilder sparas i fältdagboken.",
+  "howto.photo.body": "När du är nära ett djur blir kameraknappen ljusgrön. Stå still och tryck på den: den räknar upp 1, 2, 3 och öppnar kameran. Håll upp telefonen mot djuret, zooma med reglaget till höger om du vill, och ta bilden. Kommer djuret med på bilden hamnar det i din samling, och alla bilder sparas i fältdagboken.",
   "howto.reserve.title": "Skapa reservat",
   "howto.reserve.body": "Gå en sluten slinga, till exempel runt ett kvarter. Området blir ditt reservat, och större reservat lockar ovanligare djur.",
   "howto.safety.title": "Säkerhet",

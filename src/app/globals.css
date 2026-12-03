@@ -311,8 +311,10 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 @keyframes meterfill { from { width: 0; } to { width: 100%; } }
 .btn.camera.ready { animation: camready .6s ease-out 1; }
 @keyframes camready { 0% { transform: scale(1); } 40% { transform: scale(1.06); box-shadow: 0 0 0 6px #ffffff40; } 100% { transform: scale(1); } }
-.btn.camera[data-why=settle]:disabled { opacity: 1; background: #3f5a2b; color: #fff; }
-.btn.camera[data-why=settle] .meter i { background: #5b8f3a; }
+/* Kameraknappen är ljusgrön så fort ett djur är nära nog (Per): tydlig att trycka på. Mätaren fylls i mörkare grönt. */
+.btn.camera, .btn.camera:disabled { background: #a9ec74; color: #17260d; border-color: transparent; opacity: 1; box-shadow: 0 2px 10px #0005; }
+.btn.camera .meter i { background: #4f9a2c66; }
+.btn.camera .count { font-size: 22px; font-weight: 800; letter-spacing: .12em; }
 
 /* Fältdagboken: reservatskartan och listan (fälttest 2). */
 .fbmap { --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); position: relative; height: 52vh; min-height: 280px; border-radius: var(--radius); overflow: hidden; margin: 8px 0 12px; }
