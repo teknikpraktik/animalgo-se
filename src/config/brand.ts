@@ -11,8 +11,6 @@ export const BRAND = {
   prose: { sv: "Animal Go", en: "Animal Go" },
   /** Webbläsarens titel. */
   title: "Animal Go – Wildlife Adventure",
-  /** Tagline under logotypen (fälttest 2: "Hur vild är du?"). */
-  slogan: { sv: "Hur vild är du?", en: "How wild are you?" },
   /** Kort beskrivning (manifest, metadata, delning). */
   description: "Upptäck och fotografera vilda djur där du går, och skapa egna naturreservat genom att gå slutna slingor.",
 } as const;
