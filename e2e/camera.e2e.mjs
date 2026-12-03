@@ -39,6 +39,19 @@ try {
   await pump(120, 2500);
   const xb = await animalX();
   check("tillbaka: djuret ligger kvar på samma plats (±10 px)", xb !== null && Math.abs(xb - x0) < 10, `x=${xb} (först ${x0})`);
+  // Zoomreglaget (Per): ändrar kamerabildens förstoring och djurets storlek.
+  const look = () => page.evaluate(() => ({ h: document.querySelector('[data-testid="cam-animal"]').getBoundingClientRect().height, v: document.querySelector("video").style.transform, z: Number(document.querySelector('[data-testid="cam-zoom"]').value) }));
+  const before = await look();
+  await page.getByTestId("cam-zoom").fill(String(Math.min(5, before.z + 1.5)));
+  await pump(120, 600);
+  const after = await look();
+  check("zoomreglaget zoomar in: kamerabilden och djuret blir större", after.z > before.z && after.v !== before.v && after.h > before.h * 1.2, `${before.z}→${after.z}, ${before.v}→${after.v}, ${Math.round(before.h)}→${Math.round(after.h)} px`);
+  await page.getByTestId("cam-zoom").fill("1");
+  await pump(120, 600);
+  const out = await look();
+  check("zoomreglaget zoomar ut till 1×", out.v === "scale(1)" && out.h < before.h, `${out.v}, ${Math.round(out.h)} px`);
+  await page.getByTestId("cam-zoom").fill(String(before.z));
+  await pump(120, 600);
   await page.getByTestId("shutter").click();
   await page.getByTestId("photo").waitFor({ timeout: 10000 });
   check("fotot sammanslås och visas", true);

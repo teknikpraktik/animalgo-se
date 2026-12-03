@@ -122,7 +122,11 @@ try {
     await page.getByTestId("animal-card").click().catch(() => undefined);
   }
   if (target) {
-    await page.waitForSelector('[data-testid="camera-btn"]:not([disabled])', { timeout: 5000 });
+    // Kameraknappen är ljusgrön och går att trycka på redan när djuret är nära (Per).
+    await page.getByTestId("camera-btn").waitFor({ timeout: 5000 });
+    const btnBg = await page.getByTestId("camera-btn").evaluate((b) => [getComputedStyle(b).backgroundColor, b.disabled]);
+    check("kameraknappen är ljusgrön och aktiv", btnBg[0] === "rgb(169, 236, 116)" && btnBg[1] === false, btnBg.join(" "));
+    await page.waitForSelector('[data-testid="camera-btn"][data-why="ready"]', { timeout: 5000 });
     // Telefonen riktas mot djuret (kompass = bäringen).
     const bearing = (Math.atan2((target.lon - p.longitude) * Math.cos((p.latitude * Math.PI) / 180), target.lat - p.latitude) * 180) / Math.PI;
     const aim = () => page.evaluate((yaw) => {
@@ -131,6 +135,10 @@ try {
       window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: a, beta: 90, gamma: 0, absolute: false }));
     }, bearing);
     await page.getByTestId("camera-btn").click({ timeout: 10000 });
+    // Ett tryck räknar upp 1 · 2 · 3, sedan öppnas kameran.
+    const count = await page.getByTestId("camera-count").innerText({ timeout: 1000 }).catch(() => "");
+    check("knappen räknar upp efter ett tryck", /^1/.test(count) && (await page.getByTestId("camera").count()) === 0, count);
+    await page.waitForFunction(() => document.querySelector('[data-testid="camera-count"]')?.textContent === "1 · 2 · 3", null, { timeout: 2000 }).then(() => check("uppräkningen når 3", true), () => check("uppräkningen når 3", false));
     await page.getByTestId("camera").waitFor({ timeout: 5000 });
     await page.waitForFunction(() => document.querySelector("video")?.videoWidth > 0, null, { timeout: 10000 });
     for (let i = 0; i < 60; i++) { await aim(); await fix(p, 100); await page.waitForTimeout(50); }

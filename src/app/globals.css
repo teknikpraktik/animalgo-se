@@ -1,4 +1,4 @@
-/* SPÅR (tidigare arbetsnamn Tiptoe) – en global stilmall (ingen CSS-ram). Filmisk, lätt mystisk, ljusare och varmare än Outbreak. */
+/* Animal Go (tidigare SPÅR, arbetsnamn Tiptoe) – en global stilmall (ingen CSS-ram). Filmisk, lätt mystisk, ljusare och varmare än Outbreak. */
 /*
  * Typografi (2026-11-28): två familjer. Displaytypsnittet Barlow Condensed Bold (självhostat, OFL, public/fonts/) för logotypen och
  * rubriker; enhetens systemtypsnitt (SF/Roboto) för allt funktionellt. Displaytypsnittet används aldrig i löptext, knappar eller siffror.
@@ -87,8 +87,8 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
  */
 .homebg::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: calc(200px + var(--safe-bottom)); background: #1f231c; }
 .fbhead { background-size: cover; background-position: center; }
-/* Logotypen SPÅR: ringen över Å får plats (radhöjd och luft ovanför), versaler med lite spärrning. */
-.title { margin: 0; font-family: var(--font-display); font-size: var(--fs-logo); line-height: 1.2; font-weight: var(--fw-bold); letter-spacing: var(--ls-logo); margin-right: calc(-1 * var(--ls-logo)); padding-top: 0.04em; }
+/* Logotypen Animal Go: versaler med lite spärrning, krymper på smala skärmar så att den ryms på en rad. */
+.title { margin: 0; font-family: var(--font-display); font-size: min(var(--fs-logo), calc((100vw - 40px) / 4.6)); line-height: 1.2; text-transform: uppercase; white-space: nowrap; font-weight: var(--fw-bold); letter-spacing: var(--ls-logo); margin-right: calc(-1 * var(--ls-logo)); padding-top: 0.04em; }
 
 /* Karta */
 .mapshell { position: fixed; inset: 0; overflow: hidden; }
@@ -150,6 +150,9 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .cam-look { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.5) 100%), rgba(232,184,120,.08); mix-blend-mode: normal; }
 .cam-top { position: absolute; top: calc(12px + var(--safe-top)); left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 .cam-hint { position: absolute; left: 16px; right: 16px; top: 40%; text-align: center; padding: 10px 12px; border-radius: var(--radius); background: #1f231cd0; }
+/* Zoomreglaget till höger: uppåt zoomar in (Per). Lodrätt genom rotation, så att det fungerar i alla iOS-versioner. */
+.cam-zoom { position: absolute; right: 4px; top: 26%; height: 44%; width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1; text-shadow: 0 1px 3px #000a; z-index: 3; }
+.cam-zoom input { position: absolute; top: 50%; left: 50%; width: calc(44vh - 56px); margin: 0; transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--accent); }
 .cam-bottom { position: absolute; left: 0; right: 0; bottom: calc(24px + var(--safe-bottom)); display: flex; align-items: center; justify-content: space-around; }
 .shutter { width: 76px; height: 76px; border-radius: 50%; border: 5px solid var(--ink); background: #ffffff33; cursor: pointer; }
 .shutter:active { background: #ffffff88; }
@@ -308,8 +311,10 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 @keyframes meterfill { from { width: 0; } to { width: 100%; } }
 .btn.camera.ready { animation: camready .6s ease-out 1; }
 @keyframes camready { 0% { transform: scale(1); } 40% { transform: scale(1.06); box-shadow: 0 0 0 6px #ffffff40; } 100% { transform: scale(1); } }
-.btn.camera[data-why=settle]:disabled { opacity: 1; background: #3f5a2b; color: #fff; }
-.btn.camera[data-why=settle] .meter i { background: #5b8f3a; }
+/* Kameraknappen är ljusgrön så fort ett djur är nära nog (Per): tydlig att trycka på. Mätaren fylls i mörkare grönt. */
+.btn.camera, .btn.camera:disabled { background: #a9ec74; color: #17260d; border-color: transparent; opacity: 1; box-shadow: 0 2px 10px #0005; }
+.btn.camera .meter i { background: #4f9a2c66; }
+.btn.camera .count { font-size: 22px; font-weight: 800; letter-spacing: .12em; }
 
 /* Fältdagboken: reservatskartan och listan (fälttest 2). */
 .fbmap { --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); position: relative; height: 52vh; min-height: 280px; border-radius: var(--radius); overflow: hidden; margin: 8px 0 12px; }

@@ -1,17 +1,16 @@
 /**
- * Produktens publika namn och varumärkestexter, på ett ställe. SPÅR hette tidigare Tiptoe (arbetsnamn).
+ * Produktens publika namn och varumärkestexter, på ett ställe. Animal Go hette tidigare SPÅR och före det Tiptoe (arbetsnamn).
  *
- * Skrivregler: SPÅR i logotyp och framträdande element och som produktnamn på engelska; Spår i löpande svensk text. Aldrig SPAR, Spar,
- * Spor eller SPOOR. Interna identifierare (databasnamn, lagringsnycklar, exportformat, världsnyckel, cachenamn, paketnamn) heter
+ * Skrivregler: Animal Go i löpande text på båda språken; logotypen visar namnet i versaler (CSS). Interna identifierare (databasnamn, lagringsnycklar, exportformat, världsnyckel, cachenamn, paketnamn) heter
  * fortfarande "tiptoe" och ska INTE bytas: de skyddar spelarnas sparade data och den delade världen.
  */
 export const BRAND = {
   /** Logotyp, appnamn, ikonnamn på hemskärmen. */
-  name: "SPÅR",
+  name: "Animal Go",
   /** I löpande svensk text. */
-  prose: { sv: "Spår", en: "SPÅR" },
+  prose: { sv: "Animal Go", en: "Animal Go" },
   /** Webbläsarens titel. */
-  title: "SPÅR – Wildlife Adventure",
+  title: "Animal Go – Wildlife Adventure",
   /** Tagline under logotypen (fälttest 2: "Hur vild är du?"). */
   slogan: { sv: "Hur vild är du?", en: "How wild are you?" },
   /** Kort beskrivning (manifest, metadata, delning). */

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { drawComposite, lookFor, outputSize, visibleCrop } from "@/camera/composite";
-import { distanceQuality, mirrored, placeAnimal, teleZoom, viewFor, type Placement, type View } from "@/camera/projection";
+import { distanceQuality, mirrored, placeAnimal, teleZoom, USER_MAX_ZOOM, viewFor, type Placement, type View } from "@/camera/projection";
 import { AnchoredYaw } from "@/sensors/orientation";
 import { cameraErrorKind, openRearCamera, stopStream, streamLooksDead, type CameraErrorKind } from "./camera";
 import { useT } from "./i18n";
@@ -81,7 +81,11 @@ export function CameraView(props: {
   const [hasCompass, setHasCompass] = useState(false);
   const [busy, setBusy] = useState(false);
   const metrics = useRef<CameraMetrics>({ firstFrameMs: null, fps: null, heapMB: null, restarts: 0, orientation: props.orientation, compass: false, video: "" });
-  const zoom = teleZoom(props.target.distM, props.target.heightM);
+  // Zoom: teleobjektivet väljer en zoom ur avståndet; spelaren kan ändra den med reglaget till höger (Per). null = automatisk.
+  const [userZoom, setUserZoom] = useState<number | null>(null);
+  const zoom = userZoom ?? teleZoom(props.target.distM, props.target.heightM);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
 
   // --- Kamerans ström: startas när vyn monteras och när sidan blir synlig igen; stoppas när den döljs eller stängs. ---
   useEffect(() => {
@@ -165,7 +169,7 @@ export function CameraView(props: {
       }
       const box = video.current?.parentElement;
       if (yaw == null || !box) { view.current = { yaw: null, pitch, placement: null }; setHintOnce("searching"); hide(); return; }
-      const z = teleZoom(tg.distM, tg.heightM);
+      const z = zoomRef.current;
       const pl = placeAnimal({ bearingDeg: tg.bearingDeg, distM: tg.distM, cameraYawDeg: yaw, cameraPitchDeg: pitch, animalHeightM: tg.heightM, zoom: z });
       view.current = { yaw, pitch, placement: pl };
       setHintOnce(pl.inFrame ? null : "out");
@@ -200,7 +204,7 @@ export function CameraView(props: {
     setBusy(true);
     try {
       const tg = props.target;
-      const z = teleZoom(tg.distM, tg.heightM);
+      const z = zoomRef.current;
       const aspect = box.clientWidth / box.clientHeight;
       const size = outputSize(visibleCrop(v.videoWidth, v.videoHeight, aspect, z));
       const canvas = document.createElement("canvas");
@@ -237,6 +241,11 @@ export function CameraView(props: {
         <span className="chip">{t("camera.zoom", { z: zoom.toFixed(1) })}</span>
         {!hasCompass && props.orientation === "granted" && <span className="chip warn">{t("camera.noCompass")}</span>}
         {props.orientation === "denied" && <span className="chip warn">{t("camera.orientationDenied")}</span>}
+      </div>
+      <div className="cam-zoom">
+        <span aria-hidden="true">+</span>
+        <input type="range" min={1} max={USER_MAX_ZOOM} step={0.1} value={zoom} onChange={(e) => setUserZoom(Number(e.target.value))} aria-label={t("camera.zoomLabel")} aria-valuetext={t("camera.zoom", { z: zoom.toFixed(1) })} data-testid="cam-zoom" />
+        <span aria-hidden="true">−</span>
       </div>
       {error && <div className="toast" role="alert">{t(`camera.error.${error}`)}</div>}
       {!error && (props.blockedReason || hint) && <div className="cam-hint" role="status">{props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}

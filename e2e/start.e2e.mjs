@@ -10,15 +10,15 @@ try {
   check("startsidan visar Ge dig ut", (await page.getByTestId("home-start").innerText()).includes("Ge dig ut"));
   check("startsidan visar taglinen Hur vild är du?", (await page.locator(".homehead .tagline").innerText()) === "Hur vild är du?");
   check("uppmaning att installera före första promenaden", await page.getByTestId("install").isVisible());
-  // Varumärket SPÅR: logotyp, webbläsartitel, iOS-titel, manifest; ringen över Å klipps inte.
-  check("logotypen heter SPÅR", (await page.locator("h1.title").innerText()).trim() === "SPÅR");
-  check("webbläsarens titel", (await page.title()) === "SPÅR – Wildlife Adventure", await page.title());
-  check("iOS-appens namn (apple-mobile-web-app-title)", (await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute("content")) === "SPÅR");
-  check("Open Graph-titel", (await page.locator('meta[property="og:title"]').getAttribute("content")) === "SPÅR – Wildlife Adventure");
+  // Varumärket Animal Go: logotyp (versaler), webbläsartitel, iOS-titel, manifest; logotypen klipps inte.
+  check("logotypen heter ANIMAL GO", (await page.locator("h1.title").innerText()).trim() === "ANIMAL GO");
+  check("webbläsarens titel", (await page.title()) === "Animal Go – Wildlife Adventure", await page.title());
+  check("iOS-appens namn (apple-mobile-web-app-title)", (await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute("content")) === "Animal Go");
+  check("Open Graph-titel", (await page.locator('meta[property="og:title"]').getAttribute("content")) === "Animal Go – Wildlife Adventure");
   const man = await page.evaluate(async () => (await fetch("/manifest.webmanifest")).json());
-  check("manifestet: name och short_name SPÅR", man.name === "SPÅR" && man.short_name === "SPÅR", `${man.name}/${man.short_name}`);
-  const clip = await page.evaluate(() => { const h = document.querySelector("h1.title"); const r = document.createRange(); r.selectNodeContents(h); const t = r.getBoundingClientRect(), b = h.getBoundingClientRect(); return { textTop: t.top, boxTop: b.top, overflow: h.scrollHeight - h.clientHeight }; });
-  check("logotypen klipps inte (Å får plats)", clip.textTop >= clip.boxTop - 0.5 && clip.overflow <= 1, JSON.stringify(clip));
+  check("manifestet: name och short_name Animal Go", man.name === "Animal Go" && man.short_name === "Animal Go", `${man.name}/${man.short_name}`);
+  const clip = await page.evaluate(() => { const h = document.querySelector("h1.title"); const r = document.createRange(); r.selectNodeContents(h); const t = r.getBoundingClientRect(), b = h.getBoundingClientRect(); return { textTop: t.top, boxTop: b.top, overflow: h.scrollHeight - h.clientHeight, left: Math.round(t.left), right: Math.round(t.right), w: innerWidth, lines: Math.round(t.height / parseFloat(getComputedStyle(h).fontSize)) }; });
+  check("logotypen klipps inte och ryms på en rad", clip.textTop >= clip.boxTop - 0.5 && clip.overflow <= 1 && clip.left >= 0 && clip.right <= clip.w && clip.lines <= 1, JSON.stringify(clip));
   await page.screenshot({ path: `${OUT}/01-start.png` });
   // Hjälp: en diskret ikon uppe till höger; sex steg i ett ark.
   await page.getByTestId("howto").click();

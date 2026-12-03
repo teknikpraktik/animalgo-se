@@ -42,6 +42,9 @@ function Meter({ fromMs, untilMs, full }: { fromMs?: number | null; untilMs?: nu
   return <span className="meter" aria-hidden="true"><i className={running ? "run" : full ? "full" : ""} style={style} /></span>;
 }
 
+/** Kameraknappens uppräkning: 1, 2, 3 under COUNT_MS innan kameran öppnas (Per). */
+const COUNT_MS = 1500, COUNT_STEPS = 3;
+
 /** Promenaden: kartan är spelet, allt annat ett tryck bort (spec: UX). */
 export function Walk() {
   const t = useT();
@@ -144,12 +147,29 @@ export function Walk() {
   if (!ctx || !v || v.stage === "loading") return <main className="mapshell"><div className="toast">{t("map.locating")}</div></main>;
   const s = ctx.session;
 
-  const openCamera = async () => {
-    if (!v.photoTarget) return;
-    const id = v.photoTarget.id;
-    const orientation = await prepareCameraView();
-    setCamera({ id, orientation });
+  // Kameraknappen (Per): ett tryck räknar upp 1, 2, 3; sedan öppnas kameran, så snart spelaren också har stått still nog (sessionens
+  // photoTarget.ready). Sensorbehörigheten (iOS) begärs i själva trycket, eftersom den kräver en gest.
+  const [armed, setArmed] = useState<{ id: string; at: number; orientation: Promise<OrientationStatus> } | null>(null);
+  const [nowMs, setNowMs] = useState(0);
+  const openCamera = () => {
+    if (!v.photoTarget || armed) return;
+    const at = Date.now();
+    setNowMs(at);
+    setArmed({ id: v.photoTarget.id, at, orientation: prepareCameraView() });
   };
+  const counted = armed ? Math.min(COUNT_STEPS, Math.floor((nowMs - armed.at) / (COUNT_MS / COUNT_STEPS)) + 1) : 0;
+  const counting = !!armed && nowMs - armed.at < COUNT_MS;
+  useEffect(() => {
+    if (!armed) return;
+    if (!v.photoTarget || v.photoTarget.id !== armed.id) { setArmed(null); return; } // djuret försvann eller ett annat är närmast
+    if (!counting && v.photoTarget.ready) {
+      setArmed(null);
+      void armed.orientation.then((orientation) => setCamera({ id: armed.id, orientation }));
+      return;
+    }
+    const tm = setTimeout(() => setNowMs(Date.now()), 100);
+    return () => clearTimeout(tm);
+  }, [armed, counting, nowMs, v.photoTarget]);
   const onShot = async (shot: ShotResult) => {
     audio.play({ kind: "shutter", pan: 0, gain: 0.7 });
     const id = camera?.id;
@@ -195,10 +215,12 @@ export function Walk() {
         {v.stage === "walking" && (
           <>
             {v.photoTarget && (
-              <button className={`btn primary camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"}>
-                {/* Mätaren: tom när man rör sig, fylls medan man står still, full när kameran är aktiv (fälttest 2). */}
-                {v.photoTarget.why !== "gps" && <Meter key={`p${v.photoTarget.fromMs ?? v.photoTarget.why}`} fromMs={v.photoTarget.ready ? null : v.photoTarget.fromMs} untilMs={v.photoTarget.readyAtMs} full={v.photoTarget.ready} />}
-                <span>{v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : v.photoTarget.why === "move" ? t("walk.standStill") : v.photoTarget.why === "settle" ? t("walk.holdStill") : t("walk.gpsTooWeak")}</span>
+              <button className={`btn primary camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"} data-armed={armed ? (counting ? "counting" : "waiting") : undefined}>
+                {/* Mätaren: efter ett tryck fylls den medan knappen räknar upp; annars fylls den medan man står still (fälttest 2). */}
+                {counting && armed ? <Meter key={`a${armed.at}`} fromMs={armed.at} untilMs={armed.at + COUNT_MS} />
+                  : v.photoTarget.why !== "gps" && <Meter key={`p${v.photoTarget.fromMs ?? v.photoTarget.why}`} fromMs={v.photoTarget.ready ? null : v.photoTarget.fromMs} untilMs={v.photoTarget.readyAtMs} full={v.photoTarget.ready} />}
+                {counting ? <span className="count" aria-live="polite" data-testid="camera-count">{Array.from({ length: counted }, (_, i) => i + 1).join(" · ")}</span>
+                  : <span>{v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : v.photoTarget.why === "move" ? t("walk.standStill") : v.photoTarget.why === "settle" ? t("walk.holdStill") : t("walk.gpsTooWeak")}</span>}
               </button>
             )}
           </>
@@ -241,6 +263,7 @@ export function Walk() {
             <div><b>{summary.photos}</b><span>{t("summary.photos")}</span></div>
             <div><b>{summary.newSpecies}</b><span>{t("summary.newSpecies")}</span></div>
             <div><b>{fmtHa(summary.addedM2)} ha</b><span>{t("summary.area")}</span></div>
+            <div data-testid="summary-total"><b>{(summary.totalWalkedM / 1000).toLocaleString(lang === "sv" ? "sv-SE" : "en-GB", { maximumFractionDigits: 1 })} km</b><span>{t("summary.totalWalked")}</span></div>
           </div>
           {summary.addedM2 <= 0 && summary.distanceM >= 200 && <p data-testid="summary-no-reserve">{t("summary.noReserve")}</p>}
         </Modal>

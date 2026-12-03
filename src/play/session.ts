@@ -75,6 +75,8 @@ export interface WalkView {
   lastActiveAtMs: number | null;
   reserves: Reserve[];
   totalAreaM2: number;
+  /** Sträcka i avslutade promenader sedan profilen skapades, meter (sparas lokalt per promenad). Totalen med pågående promenad: totalWalkedM(). */
+  walkedM: number;
   lastClosure: ClosureView | null;
   /** Kort meddelande till spelaren (inflyttning, ny nivå, observation). `id` ändras för varje nytt. */
   notice: { id: number; key: NoticeKey; vars: Record<string, string | number> } | null;
@@ -100,7 +102,12 @@ export interface WalkView {
 export type NoticeKey = "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.trackGap";
 
 /** Sammanfattning efter en avslutad promenad. */
-export interface WalkSummary { distanceM: number; durationS: number; photos: number; addedM2: number; newSpecies: number }
+export interface WalkSummary { distanceM: number; durationS: number; photos: number; addedM2: number; newSpecies: number; totalWalkedM: number }
+
+/** Spelarens totala promenadsträcka: avslutade promenader plus den pågående. */
+export const totalWalkedM = (v: Pick<WalkView, "walkedM" | "walk">): number => v.walkedM + (v.walk?.distanceM ?? 0);
+/** Summan av avslutade promenaders sträcka. */
+export const endedWalksM = (walks: { endedAt: number | null; distanceM: number }[]): number => walks.reduce((a, w) => a + (w.endedAt !== null && Number.isFinite(w.distanceM) ? w.distanceM : 0), 0);
 
 
 /** Väderstreck för en bäring (för observationer). */
@@ -171,7 +178,7 @@ export class WalkSession {
     this.provider = new GpsProvider(d.geo, () => this.now());
     this.view = {
       stage: "loading", profile: null, profiles: [], walk: null, pos: null, accuracyM: null, quality: "unavailable", headingDeg: null, tempo: "still", tempoSource: "gps", gpsError: null,
-      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), env: "none", storage: d.repo ? "ok" : "none",
+      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, walkedM: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), env: "none", storage: d.repo ? "ok" : "none",
     };
   }
 
@@ -202,10 +209,11 @@ export class WalkSession {
     const repo = this.d.repo!;
     this.engine = null; this.track = []; this.fieldLog = null; this.addedThisWalkM2 = 0;
     const profiles = (await repo.profiles()).sort((a, b) => a.createdAt - b.createdAt);
-    const [reserves, observations, active, residents] = await Promise.all([repo.reserves(profile.id), repo.observations(profile.id), repo.activeWalk(profile.id), repo.residents(profile.id)]);
+    const [reserves, observations, walks, residents] = await Promise.all([repo.reserves(profile.id), repo.observations(profile.id), repo.walks(profile.id), repo.residents(profile.id)]);
+    const active = walks.find((w) => w.endedAt === null) ?? null;
     this.observations = observations;
     this.residents = residents;
-    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), collection: collectionFrom(observations), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
+    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), walkedM: endedWalksM(walks), collection: collectionFrom(observations), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
     if (active) {
       this.track = await repo.track(profile.id, active.id);
       this.savedChunks = Math.ceil(this.track.length / CHUNK_POINTS);
@@ -322,12 +330,12 @@ export class WalkSession {
       await repo.deleteSnapshot(p.id, w.id);
       this.log("walk_end", { walk: w.id, trackPoints: this.track.length, addedM2: Math.round(this.addedThisWalkM2) });
       const mine = this.observations.filter((o) => o.walkId === w.id && o.stars > 0);
-      summary = { distanceM: w.distanceM, durationS: Math.max(0, Math.round((done.endedAt - w.startedAt) / 1000)), photos: w.photos, addedM2: Math.max(this.addedThisWalkM2, w.addedM2 ?? 0), newSpecies: new Set(mine.map((o) => o.species).filter((x) => !speciesBefore.has(x))).size };
+      summary = { distanceM: w.distanceM, durationS: Math.max(0, Math.round((done.endedAt - w.startedAt) / 1000)), photos: w.photos, addedM2: Math.max(this.addedThisWalkM2, w.addedM2 ?? 0), newSpecies: new Set(mine.map((o) => o.species).filter((x) => !speciesBefore.has(x))).size, totalWalkedM: this.view.walkedM + w.distanceM };
     }
     this.engine = null;
     this.fieldLog = null;
     this.track = [];
-    this.set({ stage: "idle", walk: null, track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, animals: [], photoTarget: null, lastClosure: null });
+    this.set({ stage: "idle", walk: null, walkedM: summary ? summary.totalWalkedM : this.view.walkedM, track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, animals: [], photoTarget: null, lastClosure: null });
     return summary;
   }
 

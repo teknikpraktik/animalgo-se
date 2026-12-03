@@ -1,8 +1,8 @@
-# SPÅR – Wildlife Adventure
+# Animal Go – Wildlife Adventure
 
 GPS-baserat mobilspel (PWA) där spelaren utforskar verkliga omgivningar, upptäcker och fotograferar virtuella vilda djur i en AR-liknande kameravy och skapar egna naturreservat genom att gå slutna slingor.
 
-*SPÅR was previously developed under the working name Tiptoe.* Repot, Vercel-projektet, paketnamnet och lagringens interna identifierare heter fortfarande `tiptoe` (se [Namn och identifierare](#namn-och-identifierare)).
+*Animal Go hette tidigare SPÅR och utvecklades först under arbetsnamnet Tiptoe.* Repot, Vercel-projektet, paketnamnet och lagringens interna identifierare heter fortfarande `tiptoe` (se [Namn och identifierare](#namn-och-identifierare)).
 
 - Produktspecifikation: [`docs/SPEC.md`](docs/SPEC.md)
 - Arbetsinstruktion för fas 1: [`docs/PROMPT-FAS1.md`](docs/PROMPT-FAS1.md)
@@ -31,7 +31,7 @@ Kod som kopierats från Outbreak (`teknikpraktik/solosurvival@033a121`) har en r
 
 ## Namn och identifierare
 
-Produktens namn och texter finns i `src/config/brand.ts` (SPÅR i logotyp och på engelska, Spår i löpande svensk text). Följande interna namn heter fortfarande `tiptoe` och ska **inte** bytas utan en testad migrering, eftersom de bär spelarnas sparade data eller den delade världen:
+Produktens namn och texter finns i `src/config/brand.ts` (Animal Go; logotypen visas i versaler). Följande interna namn heter fortfarande `tiptoe` och ska **inte** bytas utan en testad migrering, eftersom de bär spelarnas sparade data eller den delade världen:
 
 | Identifierare | Var | Varför den behålls |
 | --- | --- | --- |

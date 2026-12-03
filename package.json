@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SPÅR – Wildlife Adventure (GPS-baserat smyg- och fotospel; arbetsnamn Tiptoe)",
+  "description": "Animal Go – Wildlife Adventure (GPS-baserat smyg- och fotospel; tidigare SPÅR, arbetsnamn Tiptoe)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
