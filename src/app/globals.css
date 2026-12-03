@@ -150,6 +150,9 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .cam-look { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.5) 100%), rgba(232,184,120,.08); mix-blend-mode: normal; }
 .cam-top { position: absolute; top: calc(12px + var(--safe-top)); left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 .cam-hint { position: absolute; left: 16px; right: 16px; top: 40%; text-align: center; padding: 10px 12px; border-radius: var(--radius); background: #1f231cd0; }
+/* Zoomreglaget till höger: uppåt zoomar in (Per). Lodrätt genom rotation, så att det fungerar i alla iOS-versioner. */
+.cam-zoom { position: absolute; right: 4px; top: 26%; height: 44%; width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1; text-shadow: 0 1px 3px #000a; z-index: 3; }
+.cam-zoom input { position: absolute; top: 50%; left: 50%; width: calc(44vh - 56px); margin: 0; transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--accent); }
 .cam-bottom { position: absolute; left: 0; right: 0; bottom: calc(24px + var(--safe-bottom)); display: flex; align-items: center; justify-content: space-around; }
 .shutter { width: 76px; height: 76px; border-radius: 50%; border: 5px solid var(--ink); background: #ffffff33; cursor: pointer; }
 .shutter:active { background: #ffffff88; }

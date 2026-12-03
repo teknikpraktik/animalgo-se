@@ -49,6 +49,7 @@ export const sv = {
   "camera.searching": "Riktar in …",
   "camera.noCompass": "Ingen kompass – djuret förankras där kameran pekar",
   "camera.zoom": "{z}× tele",
+  "camera.zoomLabel": "Zoom",
   "camera.error.denied": "Kameran är nekad. Tillåt kameran för appen i telefonens inställningar.",
   "camera.error.notfound": "Hittar ingen bakre kamera.",
   "camera.error.unsupported": "Den här webbläsaren kan inte använda kameran.",

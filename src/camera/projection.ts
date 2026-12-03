@@ -19,6 +19,8 @@ export const EYE_HEIGHT_M = 1.4;
 export const MAX_TELE_ZOOM = 3.5;
 /** Den andel av bildhöjden som teleobjektivet försöker fylla med djuret. */
 export const TELE_FILL = 0.2;
+/** Största zoom spelaren kan välja med reglaget i kameran. Över ca 5× blir kamerabilden grynig. */
+export const USER_MAX_ZOOM = 5;
 
 /**
  * Teleobjektivets zoom ur avståndet och djurets storlek (spec: avståndet styr zoomen). Zoomen väljs så att djuret fyller ungefär

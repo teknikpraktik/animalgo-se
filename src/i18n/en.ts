@@ -48,6 +48,7 @@ export const en: Record<MessageKey, string> = {
   "camera.searching": "Aligning …",
   "camera.noCompass": "No compass – the animal is anchored where the camera points",
   "camera.zoom": "{z}× tele",
+  "camera.zoomLabel": "Zoom",
   "camera.error.denied": "Camera access denied. Allow the camera for the app in your phone's settings.",
   "camera.error.notfound": "No rear camera found.",
   "camera.error.unsupported": "This browser cannot use the camera.",
