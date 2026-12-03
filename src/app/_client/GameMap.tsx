@@ -35,8 +35,12 @@ const ARROW_SVG = `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="
 const PAW_SVG = `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g class="paw" stroke="#fbf9f3" stroke-width="1.6"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8.5" cy="11.5" rx="2.8" ry="3.6"/><ellipse cx="13.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="18.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="23.5" cy="11.5" rx="2.8" ry="3.6"/></g></svg>`;
 /** Tassavtryck som ett djur lämnar efter sig tonar bort på så här många sekunder (3 min efter fälttest 1: lätt att följa, också för barn). */
 const PRINT_FADE_S = 180;
-/** Längre hopp än så här (m) mellan två uppdateringar visas direkt i stället för att djuret springer dit. */
-const ANIMAL_SNAP_M = 60;
+/**
+ * Längre hopp än så här (m) mellan två uppdateringar visas direkt i stället för att djuret springer dit. Kartan glider i rak linje och känner
+ * inte till husen, så ett långt hopp (efter att appen hackat eller legat i bakgrunden) kunde se ut som att djuret gick genom ett hus (Per).
+ * Vanliga steg är högst ca 9 m (snabbaste flykt, 1 s mellan uppdateringar).
+ */
+const ANIMAL_SNAP_M = 15;
 /** Ett nytt avtryck för varje så här många meter djuret flyttar sig. */
 const PRINT_STEP_M = 6;
 const DOT_SVG = `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="#f4e9cf" stroke="#2b2f27" stroke-width="3"/></svg>`;
