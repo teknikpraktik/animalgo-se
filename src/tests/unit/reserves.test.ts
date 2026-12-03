@@ -202,3 +202,32 @@ describe("spåret på kartan", () => {
     expect(m.bridged).toHaveLength(1);
   });
 });
+
+describe("små öglor blir reservat (Per, fälttest 2026-12-03)", () => {
+  const ops = clipper2Ts;
+  it("en ögla på 25 × 60 m som spåret korsar (smalare än korridoren) ger ett reservat med rätt yta", () => {
+    // Gå 150 m österut, en ögla norrut på 25 × 60 m som korsar spåret, och vidare österut.
+    const r = run(ops, walk([[0, 0], [150, 0], [150, 60], [125, 60], [125, -10], [300, -10]]));
+    expect(r.created).toHaveLength(1);
+    expect(r.addedM2).toBeGreaterThan(1500 * 0.8);
+    expect(r.addedM2).toBeLessThan(1500 * 1.35);
+  });
+  it("tillbaka 20 m bredvid samma väg (150 × 20 m) ger ett reservat, också med GPS-brus", () => {
+    for (const seed of [1, 2, 3]) {
+      const r = run(ops, filtered(walk([[0, 0], [150, 0], [150, 20], [0, 20], [0, -5]], { noiseM: 3, seed })));
+      expect(r.created, `seed ${seed}`).toHaveLength(1);
+      expect(r.addedM2 / 3000, `seed ${seed}`).toBeGreaterThan(0.75);
+      expect(r.addedM2 / 3000, `seed ${seed}`).toBeLessThan(1.4);
+    }
+  });
+  it("fram och tillbaka samma väg med GPS-brus ger inget reservat", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const r = run(ops, filtered(walk([[0, 0], [250, 0], [250, 3], [0, 3]], { noiseM: 5, seed })));
+      expect(r.created, `seed ${seed}`).toHaveLength(0);
+    }
+  });
+  it("för små eller för smala öglor räknas inte: 15 × 20 m (0,03 ha) och 6 × 200 m", () => {
+    expect(run(ops, walk([[0, 0], [100, 0], [100, 20], [85, 20], [85, -10], [200, -10]])).created).toHaveLength(0);
+    expect(run(ops, walk([[0, 0], [200, 0], [200, 6], [0, 6], [0, -5]])).created).toHaveLength(0);
+  });
+});

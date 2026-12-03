@@ -36,6 +36,15 @@ export interface ReserveOptions {
   /** Utjämning längs spåret (m åt varje håll) före förenklingen: punktvis GPS-brus gör annars korridoren taggig och hålet för litet. */
   smoothM: number;
   minNewAreaM2: number;
+  /**
+   * Små öglor (Per, fälttest: smalare än korridoren, ca 36 m, fylls de helt av den och gav inget reservat): ytan direkt innanför
+   * spårets egna öglor räknas också, om den är minst `minNewAreaM2` och i snitt minst så här bred (2 · yta / omkrets). En smal
+   * flik av GPS-brus när man går fram och tillbaka samma väg räknas inte.
+   */
+  minLoopWidthM: number;
+  /** Utjämning och förenkling (m) av spåret för de små öglorna: mindre än för korridoren, så att öglan inte krymper bort. */
+  loopSmoothM: number;
+  loopSimplifyM: number;
   /** Spårets ändpunkter binds ihop med en tidigare punkt inom så här många meter (förlåtande slutning; under spec-gränsen 80 m). */
   snapM: number;
   /** ... om punkten ligger minst så här långt bort längs spåret (så att en vanlig kurva inte räknas som slinga). */
@@ -66,6 +75,9 @@ export const DEFAULT_RESERVE_OPTIONS: ReserveOptions = {
   simplifyM: 5,
   smoothM: 10,
   minNewAreaM2: 1000,
+  minLoopWidthM: 10,
+  loopSmoothM: 4,
+  loopSimplifyM: 2,
   snapM: 50,
   snapMinTrackM: 120,
   bridgeGapM: 50,
@@ -242,6 +254,50 @@ export function closingLinks(runs: Pt[][], snapM: number, minTrackM: number): Pt
   return links;
 }
 
+/** Skärningspunkten mellan sträckorna a–b och c–d (utan ändpunkterna), eller null. */
+function segHit(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
+  const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: d.x - c.x, y: d.y - c.y };
+  const den = r.x * s.y - r.y * s.x;
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+  return t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9 ? { x: a.x + r.x * t, y: a.y + r.y * t } : null;
+}
+
+/**
+ * Spårets egna öglor: där linjen korsar sig själv bildas en sluten ring (den minsta, senaste först), och slutar spåret inom `snapM` från
+ * en tidigare punkt minst `minTrackM` bort längs spåret sluts den sista biten med en rak linje (förlåtande slutning, som för korridoren).
+ */
+export function trackLoops(pts: Pt[], snapM: number, minTrackM: number): Pt[][] {
+  const rings: Pt[][] = [];
+  if (pts.length < 3) return rings;
+  let path: Pt[] = [pts[0]];
+  for (let k = 1; k < pts.length; k++) {
+    const b = pts[k], a = path[path.length - 1];
+    for (let i = path.length - 3; i >= 0; i--) {
+      const q = segHit(path[i], path[i + 1], a, b);
+      if (!q) continue;
+      rings.push([q, ...path.slice(i + 1)]);
+      path = [...path.slice(0, i + 1), q];
+      break;
+    }
+    path.push(b);
+  }
+  // Förlåtande slutning av den sista biten.
+  const cum = [0];
+  for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
+  const e = path[path.length - 1], end = cum[cum.length - 1];
+  let best = -1, bestD = Infinity;
+  for (let i = 0; i < path.length - 1; i++) {
+    if (end - cum[i] < minTrackM) break;
+    const d = Math.hypot(path[i].x - e.x, path[i].y - e.y);
+    if (d <= snapM && d < bestD) { bestD = d; best = i; }
+  }
+  if (best >= 0) rings.push(path.slice(best));
+  return rings;
+}
+
+const perimeter = (r: Pt[]): number => r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + Math.hypot(q.x - p.x, q.y - p.y); }, 0);
+
 const ll = (origin: LatLon, r: Pt[]): [number, number][] => r.map((p) => { const q = fromLocal(origin, p); return [q.lon, q.lat]; });
 const local = (origin: LatLon, r: [number, number][]): Pt[] => r.map(([lon, lat]) => toLocal(origin, { lat, lon }));
 const reservePoly = (origin: LatLon, r: Reserve): Poly => ({ outer: local(origin, r.rings[0]), holes: r.rings.slice(1).map((h) => local(origin, h)) });
@@ -283,6 +339,19 @@ export function computeReserves(ops: PolygonOps, input: ReserveInput): ReserveRe
     .map((m) => ({ m, area: multiArea(m) }))
     .filter((x) => x.area >= o.minNewAreaM2)
     .sort((a, b) => a.area - b.area);
+
+  // Små öglor som korridoren fyllde helt (Per): ytan innanför spårets egna öglor, om den är stor och bred nog och inte redan ingår ovan.
+  const holeCover = pieces.length ? ops.union(pieces.flatMap((p) => p.m), []) : [];
+  for (const run of runs) for (const ring of trackLoops(simplify(smooth(run, o.loopSmoothM), o.loopSimplifyM), o.snapM, o.snapMinTrackM)) {
+    if (ring.length < 3 || Math.abs(ringArea(ring)) < o.minNewAreaM2 * 0.8) continue;
+    const m = ops.union([{ outer: ring, holes: [] }], []);
+    const area = multiArea(m);
+    if (area < o.minNewAreaM2 || (2 * area) / perimeter(ring) < o.minLoopWidthM) continue;
+    if (holeCover.length && multiArea(ops.intersect(m, holeCover)) > area * 0.5) continue;
+    if (existingAll.length && multiArea(ops.intersect(m, existingAll)) > area * 0.9) continue;
+    pieces.push({ m, area });
+  }
+  pieces.sort((a, b) => a.area - b.area);
 
   // Tak per promenad: minsta ytorna först, så att en stor felaktig yta (GPS-fel) inte tränger undan riktiga.
   const accepted: MultiPoly = [];
