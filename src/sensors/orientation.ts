@@ -34,32 +34,48 @@ export function cameraYawPitch(e: Euler): { yawDeg: number | null; pitchDeg: num
 }
 
 /**
- * Gyroförankring: gyrots relativa kurs är jämn men driver och saknar norr; kompassen har norr men darrar. Kursen som visas är
- * gyrokursen plus en förskjutning som långsamt (tidskonstant `tauS`) dras mot kompassen. Ett kompasshopp syns därför inte som ett ryck,
- * och drift rättas inom några sekunder. Saknas kompass behålls förskjutningen (djuret står kvar relativt där kameran öppnades).
+ * Gyroförankring: gyrots relativa kurs är jämn men saknar norr; kompassen har norr men darrar och släpar (iOS filtrerar kursen, och hålls
+ * telefonen upprätt blir den osäker). Förskjutningen mellan gyro och kompass mäts därför en gång, när kameran öppnas och telefonen hålls
+ * stilla (`calibrateMs` med gyrot under `maxRateDegS`), och låses sedan. Därefter styr bara gyrot: djuret står kvar på sin plats i
+ * världen och följer inte med när kameran vrids (Per, fälttest: med en förskjutning som hela tiden drogs mot kompassen gled djuret med).
+ * Innan låsningen används medelvärdet av mätningarna hittills. Saknas kompass förankras kursen med `anchor()`.
  */
 export class AnchoredYaw {
   private offset: number | null = null;
-  private lastMs = 0;
-  constructor(private readonly tauS = 2.5) {}
+  private locked = false;
+  private stableSince: number | null = null;
+  private sumSin = 0;
+  private sumCos = 0;
+  private lastGyro: number | null = null;
+  private lastMs: number | null = null;
+  constructor(private readonly calibrateMs = 600, private readonly maxRateDegS = 20) {}
 
   /** Gyrokurs (relativ eller absolut) och kompasskurs (absolut, eller null). Returnerar förankrad kurs 0–360, eller null innan första kompassvärdet. */
   push(gyroYawDeg: number, compassDeg: number | null, tMs: number): number | null {
-    if (compassDeg != null) {
+    const dtMs = this.lastMs == null ? 0 : tMs - this.lastMs;
+    const rate = this.lastGyro == null || dtMs <= 0 ? 0 : (Math.abs(wrap180(gyroYawDeg - this.lastGyro)) * 1000) / dtMs;
+    this.lastGyro = gyroYawDeg; this.lastMs = tMs;
+    if (!this.locked && compassDeg != null) {
       const want = wrap180(compassDeg - gyroYawDeg);
-      if (this.offset == null) this.offset = want;
-      else {
-        const dt = Math.max(0, Math.min(1, (tMs - this.lastMs) / 1000));
-        this.offset += wrap180(want - this.offset) * (1 - Math.exp(-dt / this.tauS));
+      if (rate > this.maxRateDegS) {
+        // Telefonen vrids: kompassen släpar, så mätningen börjar om när den hålls stilla igen.
+        this.stableSince = null; this.sumSin = 0; this.sumCos = 0;
+        this.offset ??= want;
+      } else {
+        this.stableSince ??= tMs;
+        this.sumSin += Math.sin((want * Math.PI) / 180); this.sumCos += Math.cos((want * Math.PI) / 180);
+        this.offset = (Math.atan2(this.sumSin, this.sumCos) * 180) / Math.PI;
+        if (tMs - this.stableSince >= this.calibrateMs) this.locked = true;
       }
     }
-    this.lastMs = tMs;
     return this.offset == null ? null : wrap360(gyroYawDeg + this.offset);
   }
 
   /** Utan kompass: förankra så att `gyroYawDeg` motsvarar `yawDeg` (t.ex. djurets bäring när vyn öppnas). */
-  anchor(gyroYawDeg: number, yawDeg: number): void { this.offset = wrap180(yawDeg - gyroYawDeg); }
+  anchor(gyroYawDeg: number, yawDeg: number): void { this.offset = wrap180(yawDeg - gyroYawDeg); this.locked = true; }
 
   get anchored(): boolean { return this.offset != null; }
-  reset(): void { this.offset = null; }
+  /** Förskjutningen är mätt och låst: bara gyrot styr. */
+  get isLocked(): boolean { return this.locked; }
+  reset(): void { this.offset = null; this.locked = false; this.stableSince = null; this.sumSin = 0; this.sumCos = 0; this.lastGyro = null; this.lastMs = null; }
 }

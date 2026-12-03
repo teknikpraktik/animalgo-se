@@ -25,18 +25,28 @@ describe("kamerans riktning ur orienteringen", () => {
 });
 
 describe("gyroförankring", () => {
-  it("följer gyrot direkt och drar sig långsamt mot kompassen", () => {
-    const a = new AnchoredYaw(2);
-    expect(a.push(10, 100, 0)).toBeCloseTo(100, 6); // förskjutning 90
-    // Gyrot vrids 30°: kursen följer genast.
-    expect(a.push(40, 130, 50)).toBeCloseTo(130, 6);
-    // Ett enstaka kompasshopp på 40° flyttar nästan inte bilden.
-    const j = a.push(40, 170, 100)!;
-    expect(Math.abs(wrap180(j - 130))).toBeLessThan(2);
-    // Gyrodrift på 10° rättas efter några sekunder av en stadig kompass.
-    let y = 0;
-    for (let t = 150; t <= 12_000; t += 50) y = a.push(50, 130, t)!; // gyro säger 50 men kompassen 130
-    expect(Math.abs(wrap180(y - 130))).toBeLessThan(1);
+  it("mäter kompassen när telefonen hålls stilla, låser sedan: djuret följer inte med kameran", () => {
+    const a = new AnchoredYaw(600);
+    let t = 0;
+    // Stilla i 0,6 s: gyro 10, kompass 100 (med darr) ⇒ förskjutning 90.
+    for (; t <= 700; t += 50) a.push(10, 100 + (t % 100 === 0 ? 2 : -2), t);
+    expect(a.isLocked).toBe(true);
+    expect(a.push(10, 100, t)).toBeCloseTo(100, 0);
+    // Telefonen vrids 30° men kompassen släpar och säger fortfarande 100: kursen följer gyrot exakt.
+    t += 50; expect(a.push(40, 100, t)).toBeCloseTo(130, 0);
+    // Kompassen hoppar 40° eller ligger kvar fel i flera sekunder: kursen rör sig inte.
+    for (let i = 0; i < 200; i++) { t += 50; expect(a.push(40, 170, t)).toBeCloseTo(130, 0); }
+  });
+  it("vrids telefonen när kameran öppnas mäts förskjutningen först när den hålls stilla", () => {
+    const a = new AnchoredYaw(600);
+    let t = 0;
+    // Vrids snabbt (60°/s) med en släpande kompass: ingen låsning.
+    for (let g = 0; g <= 60; g += 3, t += 50) a.push(g, 50, t);
+    expect(a.isLocked).toBe(false);
+    // Stilla vid gyro 60, kompassen ikapp på 150 ⇒ förskjutning 90.
+    for (let i = 0; i <= 14; i++, t += 50) a.push(60, 150, t);
+    expect(a.isLocked).toBe(true);
+    expect(a.push(60, 150, t)).toBeCloseTo(150, 0);
   });
   it("utan kompass: förankras vid öppning och står kvar", () => {
     const a = new AnchoredYaw();
@@ -45,11 +55,10 @@ describe("gyroförankring", () => {
     expect(a.push(5, null, 100)).toBeCloseTo(270, 6);
     expect(a.push(-40, null, 200)).toBeCloseTo(225, 6);
   });
-  it("runt norr: ingen vändning åt fel håll", () => {
-    const a = new AnchoredYaw(0.1);
-    a.push(0, 355, 0);
-    const y = a.push(0, 5, 2000)!;
-    expect(Math.abs(wrap180(y - 5))).toBeLessThan(1);
+  it("runt norr: medelvärdet blir norr, inte söder", () => {
+    const a = new AnchoredYaw(600);
+    for (let t = 0; t <= 700; t += 50) a.push(0, t % 100 === 0 ? 355 : 5, t);
+    expect(Math.abs(wrap180(a.push(0, 5, 750)!))).toBeLessThan(1);
   });
 });
 
