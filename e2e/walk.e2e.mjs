@@ -146,6 +146,9 @@ try {
     await fix(p, 100);
     const caught = await page.locator('[data-testid="animal"][data-caught="1"] .caught img').first().getAttribute("src", { timeout: 5000 }).catch(() => null);
     check("ett fotograferat djur visas som fångat (bild i grön ring)", !!caught && caught.startsWith("/animals/"), caught ?? "");
+    // Bocken sitter mitt i den gröna ringen (Per).
+    const off = await page.evaluate(() => { const r = document.querySelector('[data-testid="animal"][data-caught="1"] .caught'); const i = r?.querySelector("i"); if (!r || !i) return NaN; const a = r.getBoundingClientRect(), b = i.getBoundingClientRect(); return Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2)); });
+    check("bocken mitt i ringen", off <= 1, `${off.toFixed(1)} px`);
     await page.screenshot({ path: `${OUT}/04b-caught.png` });
     await page.getByTestId("camera-btn").click({ timeout: 10000 }).catch(() => undefined);
     await page.getByTestId("camera").waitFor({ timeout: 5000 }).catch(() => undefined);
