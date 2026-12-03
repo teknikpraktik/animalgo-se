@@ -293,7 +293,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .amark[data-caught="1"] .adot, .amark[data-caught="1"] .qring { display: none; }
 .amark[data-caught="1"] .caught { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 3px solid #3c9a2a; background: #f3ffe6; filter: drop-shadow(0 1px 2px #0006); transition: opacity .6s; }
 .amark[data-caught="1"] .caught img { width: 34px; height: 34px; object-fit: contain; }
-.amark[data-caught="1"] .caught i { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: #3c9a2a; color: #fff; font: 800 12px/18px system-ui, sans-serif; font-style: normal; text-align: center; border: 2px solid #f3ffe6; }
+.amark[data-caught="1"] .caught i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: #3c9a2a; color: #fff; font: 800 12px/18px system-ui, sans-serif; font-style: normal; text-align: center; border: 2px solid #f3ffe6; }
 .amark[data-caught="1"][data-state=flee] .caught { opacity: .45; }
 .amark[data-caught="1"][data-state=gone] .caught { opacity: 0; }
 
