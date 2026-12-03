@@ -225,6 +225,8 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .burger, .burger::before, .burger::after { display: block; width: 20px; height: 2px; border-radius: 2px; background: var(--ink); position: relative; content: ""; }
 .burger::before { position: absolute; top: -6px; } .burger::after { position: absolute; top: 6px; }
 /* Kompassknappen: följ mig, kompass upp och autozoom. Nålen pekar mot norr på kartan. Fylld när kartan följer. */
+.compasshint { position: absolute; left: 16px; right: 16px; top: calc(70px + var(--safe-top)); padding: 10px 14px; border: 0; border-radius: var(--radius); background: #2b3a4ae8; color: var(--ink); font: inherit; font-size: 14px; text-align: center; z-index: 5; cursor: pointer; }
+html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .compassbtn { position: absolute; right: 10px; bottom: calc(8px + var(--attrib-total)); width: 48px; height: 48px; border-radius: 12px; border: 2px solid #1f231c; background: #fbf9f3e6; display: flex; align-items: center; justify-content: center; z-index: 4; cursor: pointer; box-shadow: 0 2px 6px #0003; }
 .compassbtn.on { background: #1f231ce6; border-color: #1f231c; }
 .compassbtn .needle { position: relative; width: 10px; height: 30px; transition: transform .1s linear; }

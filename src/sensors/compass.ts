@@ -60,10 +60,10 @@ export function headingFromOrientation(e: OrientationLike, screenAngleDeg = 0): 
  * Överkantens riktning i horisontalplanet, kompletterad med baksidans i den mån överkanten pekar uppåt: plant ger överkanten (sidolutning
  * påverkar inte), upprätt ger baksidan, och däremellan pekar båda åt samma håll, så kursen hoppar inte när telefonen lutas. iOS: `webkitCompassHeading` (gäller redan överkanten). Null utan pålitlig kompass.
  */
-export function mapHeadingFromOrientation(e: OrientationLike, screenAngleDeg = 0): number | null {
+export function mapHeadingFromOrientation(e: OrientationLike, screenAngleDeg = 0, maxErrorDeg = COMPASS_MAX_ERROR_DEG): number | null {
   if (e.webkitCompassHeading != null && Number.isFinite(e.webkitCompassHeading)) {
     const acc = e.webkitCompassAccuracy;
-    if (acc != null && (acc < 0 || acc > COMPASS_MAX_ERROR_DEG)) return null;
+    if (acc != null && (acc < 0 || acc > maxErrorDeg)) return null;
     return wrap360(e.webkitCompassHeading + screenAngleDeg);
   }
   if (!e.absolute || e.alpha == null || e.beta == null || e.gamma == null) return null;

@@ -140,7 +140,7 @@ export function Home() {
         {going && v?.walk ? (
           <div className="card walkcard" data-testid="walk-active">
             <p>{t("home.walkActive", { km: (v.walk.distanceM / 1000).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 }), min: Math.max(0, Math.round((Date.now() - v.walk.startedAt) / 60_000)) })}</p>
-            <button className="btn primary wide homego" onClick={() => { audio.unlock(); router.push("/walk"); }} data-testid="home-start">{Icon.compass}{t("home.toWalk")}</button>
+            <button className="btn primary wide homego" onClick={() => { audio.unlock(); void mapCompass.requestPermission(); router.push("/walk"); }} data-testid="home-start">{Icon.compass}{t("home.toWalk")}</button>
           </div>
         ) : (
           <button className="btn primary homego" onClick={start} disabled={!ctx} data-testid="home-start">{Icon.compass}{t("home.startWalk")}</button>

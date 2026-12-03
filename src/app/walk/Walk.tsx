@@ -144,15 +144,12 @@ export function Walk() {
   }, [v?.notice, t]);
   const closure = useMemo(() => (v?.lastClosure ? { id: v.lastClosure.id, pieces: v.lastClosure.pieces } : null), [v?.lastClosure]);
 
-  if (!ctx || !v || v.stage === "loading") return <main className="mapshell"><div className="toast">{t("map.locating")}</div></main>;
-  const s = ctx.session;
-
   // Kameraknappen (Per): ett tryck räknar upp 1, 2, 3; sedan öppnas kameran, så snart spelaren också har stått still nog (sessionens
   // photoTarget.ready). Sensorbehörigheten (iOS) begärs i själva trycket, eftersom den kräver en gest.
   const [armed, setArmed] = useState<{ id: string; at: number; orientation: Promise<OrientationStatus> } | null>(null);
   const [nowMs, setNowMs] = useState(0);
   const openCamera = () => {
-    if (!v.photoTarget || armed) return;
+    if (!v?.photoTarget || armed) return;
     const at = Date.now();
     setNowMs(at);
     setArmed({ id: v.photoTarget.id, at, orientation: prepareCameraView() });
@@ -161,7 +158,7 @@ export function Walk() {
   const counting = !!armed && nowMs - armed.at < COUNT_MS;
   useEffect(() => {
     if (!armed) return;
-    if (!v.photoTarget || v.photoTarget.id !== armed.id) { setArmed(null); return; } // djuret försvann eller ett annat är närmast
+    if (!v?.photoTarget || v.photoTarget.id !== armed.id) { setArmed(null); return; } // djuret försvann eller ett annat är närmast
     if (!counting && v.photoTarget.ready) {
       setArmed(null);
       void armed.orientation.then((orientation) => setCamera({ id: armed.id, orientation }));
@@ -169,7 +166,33 @@ export function Walk() {
     }
     const tm = setTimeout(() => setNowMs(Date.now()), 100);
     return () => clearTimeout(tm);
-  }, [armed, counting, nowMs, v.photoTarget]);
+  }, [armed, counting, nowMs, v?.photoTarget]);
+  // Kartan vrids efter telefonens kompass (Per). iOS kräver en gest för behörigheten: den frågas när promenaden startas, och dessutom vid
+  // första tryck på kartsidan om kompassen inte ger någon kurs (t.ex. när appen öppnats igen och promenaden fortsatt utan tryck).
+  useEffect(() => {
+    const onTap = () => { if (mapCompass.heading() == null && mapCompass.status() !== "denied") void mapCompass.requestPermission(); };
+    document.addEventListener("touchend", onTap, true);
+    document.addEventListener("click", onTap, true);
+    return () => { document.removeEventListener("touchend", onTap, true); document.removeEventListener("click", onTap, true); };
+  }, []);
+  // Saknas kompassen efter 3 s (behörigheten inte given eller nekad) visas en knapp; kartan vrids under tiden efter gångriktningen.
+  const [compassOff, setCompassOff] = useState<null | "ask" | "denied">(null);
+  const walking = v?.stage === "walking";
+  useEffect(() => {
+    if (!trackUp || !walking || !ctx) { setCompassOff(null); return; }
+    const since = Date.now();
+    let logged = false;
+    const iv = setInterval(() => {
+      const ok = mapCompass.heading() != null, st = mapCompass.status();
+      if (!logged && (ok || Date.now() - since > 3000)) { logged = true; ctx.session.logEvent("map_compass", { ok, status: st, ms: Date.now() - since }); }
+      setCompassOff(ok || Date.now() - since < 3000 ? null : st === "denied" ? "denied" : st === "unknown" ? "ask" : null);
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [trackUp, walking, ctx]);
+
+  if (!ctx || !v || v.stage === "loading") return <main className="mapshell"><div className="toast">{t("map.locating")}</div></main>;
+  const s = ctx.session;
+
   const onShot = async (shot: ShotResult) => {
     audio.play({ kind: "shutter", pan: 0, gain: 0.7 });
     const id = camera?.id;
@@ -205,6 +228,9 @@ export function Walk() {
         </button>
       )}
 
+      {v.stage === "walking" && compassOff && (
+        <button className="compasshint" onClick={() => { void mapCompass.requestPermission(); }} data-testid="compass-hint">{t(compassOff === "denied" ? "map.compassDenied" : "map.compassAsk")}</button>
+      )}
       {v.stage === "walking" && (
         <button className={`compassbtn ${follow ? "on" : ""}`} onClick={() => { if (trackUp) void mapCompass.requestPermission(); setFollow(true); }} aria-pressed={follow} aria-label={t("map.follow")} data-testid="follow">
           <span ref={needle} className="needle"><span className="n" /><span className="s" /></span>
