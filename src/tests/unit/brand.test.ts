@@ -8,31 +8,31 @@ import { EXPORT_FORMAT } from "@/storage/transfer";
 import { WORLD } from "@/engine/config";
 
 const OLD = /tiptoe|wild encounters/i;
-const BAD = /\b(SPAR|Spar|Spor|SPOOR)\b/;
+/** Det tidigare produktnamnet (versalt; "spår" i betydelsen djurspår är tillåtet). */
+const PREV = /SPÅR|\bSpår\b(?!e)/;
 
-describe("varumärket SPÅR", () => {
-  it("heter SPÅR i båda språken, med Å i korrekt Unicode (NFC)", () => {
-    expect(sv["app.name"]).toBe("SPÅR");
-    expect(en["app.name"]).toBe("SPÅR");
-    expect(BRAND.name).toBe("SPÅR");
-    expect(BRAND.name.normalize("NFC")).toBe(BRAND.name);
+describe("varumärket Animal Go", () => {
+  it("heter Animal Go i båda språken", () => {
+    expect(sv["app.name"]).toBe("Animal Go");
+    expect(en["app.name"]).toBe("Animal Go");
+    expect(BRAND.name).toBe("Animal Go");
   });
   it("inga synliga texter nämner det gamla namnet eller felstavningar", () => {
     for (const dict of [sv, en]) for (const [k, v] of Object.entries(dict)) {
       expect(OLD.test(v), `${k}: ${v}`).toBe(false);
-      expect(BAD.test(v), `${k}: ${v}`).toBe(false);
+      expect(PREV.test(v), `${k}: ${v}`).toBe(false);
     }
   });
   it("PWA-manifestet och sidans metadata", () => {
     const m = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
-    expect(m.name).toBe("SPÅR");
-    expect(m.short_name).toBe("SPÅR");
+    expect(m.name).toBe("Animal Go");
+    expect(m.short_name).toBe("Animal Go");
     expect(OLD.test(JSON.stringify(m))).toBe(false);
     const layout = readFileSync("src/app/layout.tsx", "utf8");
     expect(layout).toMatch(/title: BRAND\.title/);
     expect(layout).toMatch(/appleWebApp: \{ capable: true, title: BRAND\.name/);
     expect(layout).toMatch(/openGraph:/);
-    expect(BRAND.title).toBe("SPÅR – Wildlife Adventure");
+    expect(BRAND.title).toBe("Animal Go – Wildlife Adventure");
   });
 });
 

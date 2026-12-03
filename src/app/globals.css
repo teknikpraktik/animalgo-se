@@ -1,4 +1,4 @@
-/* SPÅR (tidigare arbetsnamn Tiptoe) – en global stilmall (ingen CSS-ram). Filmisk, lätt mystisk, ljusare och varmare än Outbreak. */
+/* Animal Go (tidigare SPÅR, arbetsnamn Tiptoe) – en global stilmall (ingen CSS-ram). Filmisk, lätt mystisk, ljusare och varmare än Outbreak. */
 /*
  * Typografi (2026-11-28): två familjer. Displaytypsnittet Barlow Condensed Bold (självhostat, OFL, public/fonts/) för logotypen och
  * rubriker; enhetens systemtypsnitt (SF/Roboto) för allt funktionellt. Displaytypsnittet används aldrig i löptext, knappar eller siffror.
@@ -87,8 +87,8 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
  */
 .homebg::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: calc(200px + var(--safe-bottom)); background: #1f231c; }
 .fbhead { background-size: cover; background-position: center; }
-/* Logotypen SPÅR: ringen över Å får plats (radhöjd och luft ovanför), versaler med lite spärrning. */
-.title { margin: 0; font-family: var(--font-display); font-size: var(--fs-logo); line-height: 1.2; font-weight: var(--fw-bold); letter-spacing: var(--ls-logo); margin-right: calc(-1 * var(--ls-logo)); padding-top: 0.04em; }
+/* Logotypen Animal Go: versaler med lite spärrning, krymper på smala skärmar så att den ryms på en rad. */
+.title { margin: 0; font-family: var(--font-display); font-size: min(var(--fs-logo), calc((100vw - 40px) / 4.6)); line-height: 1.2; text-transform: uppercase; white-space: nowrap; font-weight: var(--fw-bold); letter-spacing: var(--ls-logo); margin-right: calc(-1 * var(--ls-logo)); padding-top: 0.04em; }
 
 /* Karta */
 .mapshell { position: fixed; inset: 0; overflow: hidden; }
