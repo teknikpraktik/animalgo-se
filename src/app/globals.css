@@ -416,3 +416,5 @@ p.small { font-size: 14px; margin: 0; }
 p.good { color: var(--good); margin: 0; }
 /* Primärknapp som inte går att trycka på än: läsbar (Per: "Skapa" syntes knappt). */
 .btn.primary:disabled { background: #ffffff1f; color: var(--muted); opacity: 1; }
+/* Efter ett foto går djuret iväg och tonas bort långsamt (Per). */
+.amark[data-state=leave] .adot { opacity: .25; transition: opacity 8s linear, transform .3s; }

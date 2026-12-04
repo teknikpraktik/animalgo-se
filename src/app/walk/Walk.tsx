@@ -4,6 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelForArea } from "@/engine/levels";
+import { PHOTO } from "@/engine/config";
 import { SPECIES, type SpeciesId } from "@/engine/species";
 import type { PhotoResult, WalkSummary } from "@/play/session";
 import { useRouter } from "next/navigation";
@@ -30,20 +31,8 @@ const fmtHa = (m2: number) => (m2 / 10_000).toLocaleString("sv-SE", { maximumFra
 /** Storleksklass för ett okänt djur (en ledtråd utan att avslöja arten). */
 const sizeOf = (sp: SpeciesId): "small" | "medium" | "large" => (SPECIES[sp].heightM < 0.45 ? "small" : SPECIES[sp].heightM < 1 ? "medium" : "large");
 /** Vad djuret gör, för kortet. */
-const stateOf = (a: { state: string }): "calm" | "alert" | "flee" => (a.state === "flee" ? "flee" : a.state === "alert" ? "alert" : "calm");
+const stateOf = (a: { state: string }): "calm" | "alert" | "flee" | "leave" => (a.state === "flee" ? "flee" : a.state === "alert" ? "alert" : a.state === "leave" ? "leave" : "calm");
 
-/**
- * En mätare som fylls från `fromMs` till `untilMs` (samma klocka som sessionen, Date.now()). Animeras med CSS, så den
- * rör sig jämnt mellan sessionens uppdateringar.
- */
-function Meter({ fromMs, untilMs, full }: { fromMs?: number | null; untilMs?: number; full?: boolean }) {
-  const running = fromMs != null && untilMs != null && untilMs > fromMs;
-  const style = running ? { animationDuration: `${untilMs - fromMs}ms`, animationDelay: `${-(Date.now() - fromMs)}ms` } : undefined;
-  return <span className="meter" aria-hidden="true"><i className={running ? "run" : full ? "full" : ""} style={style} /></span>;
-}
-
-/** Kameraknappens uppräkning: 1, 2, 3 under COUNT_MS innan kameran öppnas (Per). */
-const COUNT_MS = 1500, COUNT_STEPS = 3;
 
 /** Promenaden: kartan är spelet, allt annat ett tryck bort (spec: UX). */
 export function Walk() {
@@ -90,22 +79,29 @@ export function Walk() {
     return () => clearTimeout(h);
   }, [v?.lastClosure, t]);
 
-  // Kamerans mål följer djuret; kameran stängs om spelaren börjar gå (spec: Säkerhet för barn).
+  // Kamerans mål följer djuret. Kameran stängs om djuret kommer utom räckhåll, flyr eller går iväg (Per), och om spelaren springer
+  // (spec: Säkerhet för barn).
   useEffect(() => {
     if (!camera || !ctx) return;
     const upd = () => {
       const c = ctx.session.cameraTarget(camera.id);
-      if (!c || c.state === "gone") { setCamera(null); return; }
+      if (!c || c.state === "gone" || c.state === "flee" || c.state === "leave" || c.distM > PHOTO.rangeM + PHOTO.closeExtraM) {
+        ctx.session.logEvent("camera_lost", { id: camera.id, state: c?.state ?? "missing", distM: c ? Math.round(c.distM) : null });
+        setCamera(null);
+        setToast(t("camera.lost"));
+        setTimeout(() => setToast(null), 4000);
+        return;
+      }
       const sp = SPECIES[c.species];
       const images = manifest?.species[c.species]?.views;
       if (!images) return;
-      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: c.headingDeg, heightM: sp.heightM, photoDistM: sp.photoM, pose: c.state === "alert" ? "alert" : c.state === "rest" ? "rest" : "calm", images });
+      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: c.headingDeg, heightM: sp.heightM, photoDistM: PHOTO.rangeM, pose: c.state === "alert" ? "alert" : c.state === "rest" ? "rest" : "calm", images });
     };
     upd();
     const h = setInterval(upd, 250);
     return () => clearInterval(h);
-  }, [camera, ctx, manifest]);
-  useEffect(() => { if (camera && (v?.tempo === "walk" || v?.tempo === "run")) setCamera(null); }, [camera, v?.tempo]);
+  }, [camera, ctx, manifest, t]);
+  useEffect(() => { if (camera && v?.tempo === "run") setCamera(null); }, [camera, v?.tempo]);
 
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   const known = useMemo(() => new Set(v?.collection.species ?? []), [v?.collection.species]);
@@ -144,29 +140,15 @@ export function Walk() {
   }, [v?.notice, t]);
   const closure = useMemo(() => (v?.lastClosure ? { id: v.lastClosure.id, pieces: v.lastClosure.pieces } : null), [v?.lastClosure]);
 
-  // Kameraknappen (Per): ett tryck räknar upp 1, 2, 3; sedan öppnas kameran, så snart spelaren också har stått still nog (sessionens
-  // photoTarget.ready). Sensorbehörigheten (iOS) begärs i själva trycket, eftersom den kräver en gest.
-  const [armed, setArmed] = useState<{ id: string; at: number; orientation: Promise<OrientationStatus> } | null>(null);
-  const [nowMs, setNowMs] = useState(0);
+  // Kameraknappen (Per, 2026-12-04): syns när man är inom fotoavståndet och öppnar kameran direkt, utan att man behöver stå still.
+  // Sensorbehörigheten (iOS) begärs i själva trycket, eftersom den kräver en gest.
+  const [opening, setOpening] = useState(false);
   const openCamera = () => {
-    if (!v?.photoTarget || armed) return;
-    const at = Date.now();
-    setNowMs(at);
-    setArmed({ id: v.photoTarget.id, at, orientation: prepareCameraView() });
+    if (!v?.photoTarget?.ready || opening) return;
+    const id = v.photoTarget.id;
+    setOpening(true);
+    void prepareCameraView().then((orientation) => { setOpening(false); setCamera({ id, orientation }); });
   };
-  const counted = armed ? Math.min(COUNT_STEPS, Math.floor((nowMs - armed.at) / (COUNT_MS / COUNT_STEPS)) + 1) : 0;
-  const counting = !!armed && nowMs - armed.at < COUNT_MS;
-  useEffect(() => {
-    if (!armed) return;
-    if (!v?.photoTarget || v.photoTarget.id !== armed.id) { setArmed(null); return; } // djuret försvann eller ett annat är närmast
-    if (!counting && v.photoTarget.ready) {
-      setArmed(null);
-      void armed.orientation.then((orientation) => setCamera({ id: armed.id, orientation }));
-      return;
-    }
-    const tm = setTimeout(() => setNowMs(Date.now()), 100);
-    return () => clearTimeout(tm);
-  }, [armed, counting, nowMs, v?.photoTarget]);
   // Kartan vrids efter telefonens kompass (Per). iOS kräver en gest för behörigheten: den frågas när promenaden startas, och dessutom vid
   // första tryck på kartsidan om kompassen inte ger någon kurs (t.ex. när appen öppnats igen och promenaden fortsatt utan tryck).
   useEffect(() => {
@@ -240,13 +222,9 @@ export function Walk() {
         {v.stage === "idle" && <button className="btn primary" onClick={() => { audio.unlock(); void mapCompass.requestPermission(); void s.start(); }} data-testid="start">{t("walk.start")}</button>}
         {v.stage === "walking" && (
           <>
-            {v.photoTarget && (
-              <button className={`btn primary camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"} data-armed={armed ? (counting ? "counting" : "waiting") : undefined}>
-                {/* Mätaren: efter ett tryck fylls den medan knappen räknar upp; annars fylls den medan man står still (fälttest 2). */}
-                {counting && armed ? <Meter key={`a${armed.at}`} fromMs={armed.at} untilMs={armed.at + COUNT_MS} />
-                  : v.photoTarget.why !== "gps" && <Meter key={`p${v.photoTarget.fromMs ?? v.photoTarget.why}`} fromMs={v.photoTarget.ready ? null : v.photoTarget.fromMs} untilMs={v.photoTarget.readyAtMs} full={v.photoTarget.ready} />}
-                {counting ? <span className="count" aria-live="polite" data-testid="camera-count">{Array.from({ length: counted }, (_, i) => i + 1).join(" · ")}</span>
-                  : <span>{v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : v.photoTarget.why === "move" ? t("walk.standStill") : v.photoTarget.why === "settle" ? t("walk.holdStill") : t("walk.gpsTooWeak")}</span>}
+            {v.photoTarget && !camera && (
+              <button className={`btn primary camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"}>
+                <span>{v.photoTarget.ready ? `${t("walk.camera")} · ${near ? t(`species.${near.species}`) : ""}` : t("walk.gpsTooWeak")}</span>
               </button>
             )}
           </>
@@ -302,7 +280,7 @@ export function Walk() {
       )}
       {camera && target && (
         <CameraView target={target} orientation={camera.orientation} canShoot={!!v.photoTarget?.ready && v.photoTarget.id === camera.id}
-          blockedReason={v.photoTarget?.id === camera.id && v.photoTarget.ready ? null : t("camera.standStill")}
+          blockedReason={v.photoTarget?.id === camera.id && v.photoTarget.ready ? null : t("walk.gpsTooWeak")}
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)} />
       )}
       {result && (

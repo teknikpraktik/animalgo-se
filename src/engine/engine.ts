@@ -3,10 +3,10 @@
 import { fromLocal, haversineM, toLocal, type LatLon } from "@/geo/geometry";
 import { safeSpot, type Environment, type Habitat } from "@/geo/environment";
 import { rand } from "./core/rng";
-import { BEHAVIOR, EASE, SPAWN } from "./config";
+import { BEHAVIOR, EASE, PHOTO, SPAWN } from "./config";
 import { hash32 } from "./hash";
-import { SPECIES, TEMPO_FACTOR, WATER_ZONE, type SpeciesId, type Tempo } from "./species";
-import { candidates, cellsAround, idlePose, reserveCandidates, residentCandidate, windowOf, type Candidate, type Cell, type Resident } from "./world";
+import { GAIT, SPECIES, TEMPO_FACTOR, WATER_ZONE, inWaterZone, type SpeciesId, type Tempo } from "./species";
+import { candidates, cellsAround, idlePose, reserveCandidates, residentCandidate, waterAt, windowOf, type Candidate, type Cell, type Resident } from "./world";
 import { LevelIndex } from "./levels";
 
 /** Profilens del av världen: reservatsnivåer och inflyttade djur (spec: per profil). */
@@ -16,7 +16,8 @@ export type AppearVia = "base" | "reserve" | "resident" | "observation" | "moved
 /** Hur länge (ms) en fågel syns lyfta innan den är borta. */
 const FLY_MS = 1500;
 
-export type AnimalState = "rest" | "graze" | "wander" | "alert" | "flee" | "gone";
+/** leave = går sin väg efter ett foto (och tonar bort). */
+export type AnimalState = "rest" | "graze" | "wander" | "alert" | "flee" | "leave" | "gone";
 /** fled = sprang iväg, dove = dök undan i vattnet, flew = lyfte, left = gick sin väg, far = för långt bort. */
 export type GoneReason = "fled" | "dove" | "flew" | "left" | "far";
 
@@ -44,6 +45,10 @@ export interface Animal {
   trail?: LatLon[];
   /** Antal flykter hittills (se EASE[klass].flees). */
   flees?: number;
+  /** Strövande för ett stört djur: mål (eller paus till `untilMs`). */
+  roam?: { target?: LatLon; untilMs: number; n: number };
+  /** Går sin väg efter ett foto. */
+  leave?: { target: LatLon; leftM: number };
 }
 
 export interface EngineState {
@@ -167,9 +172,30 @@ export class WorldEngine {
     return ev;
   }
 
-  /** Djuret går att fotografera: inom fotoavstånd, inte på flykt, och spelaren står still. */
-  canPhotograph(a: Animal, player: LatLon, tempo: Tempo): boolean {
-    return (a.state !== "flee" && a.state !== "gone") && tempo === "still" && haversineM(a.pos, player) <= SPECIES[a.species].photoM;
+  /** Djuret går att fotografera: inom fotoavståndet (PHOTO.rangeM) och inte på flykt eller på väg bort. Spelaren behöver inte stå still (Per). */
+  canPhotograph(a: Animal, player: LatLon): boolean {
+    return a.state !== "flee" && a.state !== "gone" && a.state !== "leave" && haversineM(a.pos, player) <= PHOTO.rangeM;
+  }
+
+  /** Efter ett foto: djuret går lugnt iväg, bort från spelaren, och försvinner (Per). */
+  leave(id: string, player: LatLon, t: number): boolean {
+    const a = this.s.active.find((x) => x.id === id);
+    if (!a || a.state === "flee" || a.state === "gone" || a.state === "leave") return false;
+    a.disturbed = true;
+    a.roam = undefined;
+    const r = { rngState: hash32(a.seed, "leave", Math.floor(t / 1000)) };
+    const away = toLocal(player, a.pos), base = Math.atan2(away.x, away.y);
+    const [l0, l1] = BEHAVIOR.leaveM, dist = l0 + (l1 - l0) * rand(r);
+    let target: LatLon | null = null;
+    for (const offDeg of [0, -40, 40, -80, 80, -120, 120]) {
+      const ang = base + ((offDeg + (rand(r) - 0.5) * 30) * Math.PI) / 180;
+      const p = fromLocal(a.pos, { x: Math.sin(ang) * dist, y: Math.cos(ang) * dist });
+      if (safeSpot(this.env, p, SPAWN.maxFromWalkM) && !this.env.segmentBlocked(a.pos, p)) { target = p; break; }
+    }
+    a.state = "leave";
+    // Ingen väg bort: djuret försvinner där det står (tonas bort på kartan).
+    a.leave = { target: target ?? a.pos, leftM: target ? dist : 0 };
+    return true;
   }
 
   /** Djur som syns på kartan. */
@@ -250,24 +276,107 @@ export class WorldEngine {
       const d = player ? haversineM(a.pos, player) : Infinity;
       if (d > SPAWN.dropDistM) { this.gone(a, t, "far", ev); continue; }
       if (a.state === "flee") { this.fleeStep(a, dt, t, ev); continue; }
+      if (a.state === "leave") { this.leaveStep(a, dt, t, ev); continue; }
       // Oro: växer med närhet och spelarens tempo, avtar annars. GPS-brus påverkar inte tempot (det kommer från rörelsesensorn).
       const R = sp.detectionM * TEMPO_FACTOR[input.tempo];
       if (player && input.posOk && d < R) a.alarm += BEHAVIOR.alarmRate * (1 - d / R) * BEHAVIOR.tempoAlarm[input.tempo] * (0.5 + sp.skittish) * EASE[sp.rarity].alarm * dt;
       else a.alarm = Math.max(0, a.alarm - BEHAVIOR.alarmDecay * dt);
       if (a.alarm >= 1 && player) { this.startFlee(a, player, t, input.tempo, d, ev); continue; }
+      // Skygghet (Per): för nära eller oroligt går djuret lugnt undan, bort från spelaren, i stället för att stå still.
+      const tooClose = !!player && input.posOk && d < Math.max(BEHAVIOR.comfortMinM, sp.detectionM * BEHAVIOR.comfortFrac);
       if (a.alarm >= BEHAVIOR.alertAt) {
-        if (a.state !== "alert") { a.state = "alert"; a.disturbed = true; ev.push({ type: "alert", id: a.id, tMs: t }); }
-        if (player) { const v = toLocal(a.pos, player); a.headingDeg = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360; }
+        if (a.state !== "alert") { a.state = "alert"; a.disturbed = true; a.roam = undefined; ev.push({ type: "alert", id: a.id, tMs: t }); }
+      } else if (a.state === "alert") { a.state = "graze"; ev.push({ type: "calm", id: a.id, tMs: t }); }
+      if (player && (tooClose || a.state === "alert")) {
+        a.disturbed = true;
+        a.roam = undefined;
+        if (!this.retreat(a, player, dt, tooClose) && player) { const v = toLocal(a.pos, player); a.headingDeg = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360; }
+        if (a.state !== "alert") a.state = "wander";
         continue;
       }
-      if (a.state === "alert") { a.state = "graze"; ev.push({ type: "calm", id: a.id, tMs: t }); }
-      // Ostört djur följer den delade tomgångsbanan; ett stört stannar där det är och betar.
+      // Ostört djur följer den delade tomgångsbanan; ett stört strövar i korta etapper där det är.
       if (!a.disturbed) {
         const p = idlePose({ id: a.id, species: a.species, home: a.home, seed: a.seed, cell: a.cell, window: a.window, n: a.n, variant: a.variant }, t, this.env);
         a.pos = p.pos; a.state = p.state; a.headingDeg = p.headingDeg;
         if ((t - a.appearedAtMs) / 1000 > sp.lifetimeS && d > sp.photoM * 1.5) this.gone(a, t, "left", ev);
-      } else a.state = "graze";
+      } else this.roamStep(a, dt, t);
     }
+  }
+
+  /** Får djuret stå/gå här (inte spärrat, ingen fara, inom vattenzonen för vattenarter)? */
+  private okStep(a: Animal, from: LatLon, to: LatLon): boolean {
+    const sp = SPECIES[a.species];
+    if (this.env.segmentBlocked(from, to) || this.env.hazard(to)) return false;
+    return !sp.needs?.waterZone || inWaterZone(sp, waterAt(this.env, to));
+  }
+
+  /**
+   * Ett steg bort från spelaren (rakt bort, annars snett). För nära: i skygg takt; bara vaksamt: långsamt, så att man kan smyga ikapp.
+   * false om djuret inte kan gå (havsörnen, eller instängt).
+   */
+  private retreat(a: Animal, player: LatLon, dt: number, tooClose: boolean): boolean {
+    const sp = SPECIES[a.species];
+    if (sp.walkMps <= 0) return false;
+    const g = GAIT[a.species].mps;
+    const step = (tooClose ? Math.max(BEHAVIOR.retreatMinMps, g[1] * BEHAVIOR.retreatFrac) : Math.max(0.25, g[0] * BEHAVIOR.alertWalkFrac)) * dt;
+    const away = toLocal(player, a.pos), base = Math.atan2(away.x, away.y);
+    for (const offDeg of [0, -30, 30, -60, 60, -95, 95]) {
+      const ang = base + (offDeg * Math.PI) / 180;
+      const next = fromLocal(a.pos, { x: Math.sin(ang) * step, y: Math.cos(ang) * step });
+      if (!this.okStep(a, a.pos, next)) continue;
+      a.pos = next;
+      a.headingDeg = ((ang * 180) / Math.PI + 360) % 360;
+      return true;
+    }
+    return false;
+  }
+
+  /** Stört djur: korta etapper åt olika håll med pauser emellan (inte stå på samma fläck). Deterministiskt ur individen. */
+  private roamStep(a: Animal, dt: number, t: number): void {
+    const sp = SPECIES[a.species];
+    if (sp.walkMps <= 0) { a.state = "rest"; return; }
+    const r = a.roam;
+    if (r && !r.target && t < r.untilMs) { a.state = "graze"; return; }
+    if (r?.target) {
+      const v = toLocal(a.pos, r.target), len = Math.hypot(v.x, v.y);
+      const step = Math.min(len, GAIT[a.species].mps[0] * 1.5 * dt);
+      const next = len < 0.3 ? r.target : fromLocal(a.pos, { x: (v.x / len) * step, y: (v.y / len) * step });
+      if (len < 0.3 || !this.okStep(a, a.pos, next)) {
+        const g = { rngState: hash32(a.seed, "roamp", r.n) }, [p0, p1] = BEHAVIOR.roamPauseS;
+        a.roam = { untilMs: t + (p0 + (p1 - p0) * rand(g)) * 1000, n: r.n + 1 };
+        a.state = "graze";
+        return;
+      }
+      a.pos = next;
+      a.headingDeg = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360;
+      a.state = "wander";
+      return;
+    }
+    // Nytt mål: mjuk sväng från förra riktningen, och tillbaka mot hemmet om djuret kommit långt därifrån.
+    const n = r?.n ?? 0, g = { rngState: hash32(a.seed, "roam", n) }, [m0, m1] = BEHAVIOR.roamM;
+    const off = toLocal(a.home, a.pos), far = Math.hypot(off.x, off.y) > 60;
+    for (let k = 0; k < 6; k++) {
+      const dir = far ? Math.atan2(-off.x, -off.y) + (rand(g) - 0.5) : ((a.headingDeg + (rand(g) - 0.5) * 200) * Math.PI) / 180;
+      const dist = m0 + (m1 - m0) * rand(g);
+      const p = fromLocal(a.pos, { x: Math.sin(dir) * dist, y: Math.cos(dir) * dist });
+      if (safeSpot(this.env, p, SPAWN.maxFromWalkM) && this.okStep(a, a.pos, p)) { a.roam = { target: p, untilMs: 0, n: n + 1 }; return; }
+    }
+    a.roam = { untilMs: t + BEHAVIOR.roamPauseS[0] * 1000, n: n + 1 };
+    a.headingDeg = (a.headingDeg + 140) % 360;
+    a.state = "graze";
+  }
+
+  /** Efter ett foto: lugnt bort mot målet, sedan borta ("left"). */
+  private leaveStep(a: Animal, dt: number, t: number, ev: EngineEvent[]): void {
+    const f = a.leave;
+    if (!f || f.leftM <= 0) { this.gone(a, t, "left", ev); return; }
+    const v = toLocal(a.pos, f.target), len = Math.hypot(v.x, v.y);
+    const step = Math.min(len, Math.max(BEHAVIOR.retreatMinMps, GAIT[a.species].mps[1] * BEHAVIOR.retreatFrac) * dt);
+    const next = len < 0.5 ? f.target : fromLocal(a.pos, { x: (v.x / len) * step, y: (v.y / len) * step });
+    if (len < 0.5 || !this.okStep(a, a.pos, next)) { this.gone(a, t, "left", ev); return; }
+    a.headingDeg = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360;
+    a.pos = next;
+    f.leftM -= step;
   }
 
   /**
@@ -294,7 +403,7 @@ export class WorldEngine {
   /** Spår för djur som finns men inte syns än (längre bort än synavståndet). */
   trails(player: LatLon | null): { id: string; species: SpeciesId; points: LatLon[] }[] {
     if (!player) return [];
-    return this.s.active.filter((a) => a.state !== "gone" && a.state !== "flee" && a.trail?.length).map((a) => ({ a, d: haversineM(a.pos, player) }))
+    return this.s.active.filter((a) => a.state !== "gone" && a.state !== "flee" && a.state !== "leave" && a.trail?.length).map((a) => ({ a, d: haversineM(a.pos, player) }))
       .filter((x) => x.d <= BEHAVIOR.trailM).map((x) => ({ id: x.a.id, species: x.a.species, points: x.a.trail! }));
   }
 

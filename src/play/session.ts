@@ -4,11 +4,12 @@ import { ratePhoto, type Rating } from "@/camera/rating";
 import type { Placement } from "@/camera/projection";
 import { MAX_PLAUSIBLE_SPEED_MPS } from "@/config/gps";
 import { newEngineState, WorldEngine, type Animal, type EngineEvent } from "@/engine/engine";
+import { PHOTO } from "@/engine/config";
 import { hash32 } from "@/engine/hash";
 import { LevelIndex, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
 import { OBSERVATION, chooseResident, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
 import { collectionFrom, discoveryFor, individualKey, individualsOf, type Collection, type Discovery } from "@/engine/collection";
-import { SPECIES, type SpeciesId, type Tempo } from "@/engine/species";
+import { type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
 import { bearingDeg, haversineM, type LatLon } from "@/geo/geometry";
 import { clipper2Ts } from "@/geo/reserves/ops-clipper2-ts";
@@ -89,10 +90,10 @@ export interface WalkView {
   animals: AnimalView[];
   /** Närmaste djur inom fotoavstånd (inte på flykt), och om kameran får användas just nu. */
   /**
-   * Fotomålet. why: "move" = spelaren rör sig, "settle" = står still men inte länge nog än (mätaren fylls `fromMs`–`readyAtMs`), "gps" = för
+   * Fotomålet: närmaste djur inom PHOTO.rangeM (Per: man behöver inte stå still). why: "gps" = för
    * svag GPS.
    */
-  photoTarget: { id: string; ready: boolean; why: null | "move" | "settle" | "gps"; fromMs?: number; readyAtMs?: number } | null;
+  photoTarget: { id: string; ready: boolean; why: null | "gps" } | null;
   /** Artsamlingen: fotograferade arter och individer (inga poäng). */
   collection: Collection;
   env: "none" | "loading" | "ok" | "missing";
@@ -126,8 +127,6 @@ const TRACK_MIN_STEP_M = 5;
 const RESERVE_EVERY_MS = 10_000;
 const SNAPSHOT_EVERY_MS = 15_000;
 const TICK_MS = 1000;
-/** Så länge (ms) man ska stå still innan kameran blir aktiv, efter att stegräknaren sett att man stannat (fälttest 2: mätare på knappen). */
-export const PHOTO_STILL_MS = 1500;
 
 export class WalkSession {
   private listeners = new Set<() => void>();
@@ -160,8 +159,6 @@ export class WalkSession {
   private setAmbience(a: Ambience) { if (a !== this.ambience) { this.ambience = a; this.d.onAmbience?.(a); } }
   private playSound(c: SoundCue) { this.d.onSound?.(c); this.log("sound", { kind: c.kind, ...(c.sample ? { sample: c.sample } : {}), pan: Math.round(c.pan * 100) / 100, gain: Math.round(c.gain * 100) / 100 }); }
   private residents: Resident[] = [];
-  private stillSince: number | null = null;
-  private settleTimer: ReturnType<typeof setTimeout> | null = null;
   /** Spårets delar för vyn (lista, karta och senaste aktivitet). */
   private trackView(): Pick<WalkView, "track" | "trackMap" | "lastActiveAtMs"> {
     const last = this.track[this.track.length - 1];
@@ -456,23 +453,15 @@ export class WalkSession {
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
     const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}) }));
-    // Stå still: kameran blir aktiv när man stått still i PHOTO_STILL_MS (mätaren på knappen visar hur länge det är kvar).
-    if (tempo.tempo === "still") this.stillSince ??= tMs; else this.stillSince = null;
+    // Kameran kan användas inom PHOTO.rangeM från djuret (Per, 2026-12-04: inte längre stå still). Ett djur på väg bort efter ett foto räknas inte.
     let photoTarget: WalkView["photoTarget"] = null;
     for (const a of animals) {
-      if (a.state === "flee" || a.state === "gone" || a.distM > SPECIES[a.species].photoM) continue;
+      if (a.state === "flee" || a.state === "gone" || a.state === "leave" || a.distM > PHOTO.rangeM) continue;
       const cur = photoTarget && animals.find((x) => x.id === photoTarget!.id);
       if (!cur || betterPhotoTarget(a, cur)) {
-        const readyAtMs = this.stillSince === null ? undefined : this.stillSince + PHOTO_STILL_MS;
-        const settled = readyAtMs !== undefined && tMs >= readyAtMs;
-        const ready = settled && gpsPhotoOk(this.view.quality);
-        const why = ready ? null : this.stillSince === null ? "move" : !settled ? "settle" : "gps";
-        photoTarget = { id: a.id, ready, why, ...(why === "settle" ? { fromMs: this.stillSince!, readyAtMs } : {}) };
+        const ready = gpsPhotoOk(this.view.quality);
+        photoTarget = { id: a.id, ready, why: ready ? null : "gps" };
       }
-    }
-    // Knappen tänds så snart mätaren är full, inte vid nästa sekundtick.
-    if (photoTarget?.why === "settle" && photoTarget.readyAtMs && !this.settleTimer) {
-      this.settleTimer = setTimeout(() => { this.settleTimer = null; this.tick(); }, Math.max(20, photoTarget.readyAtMs - tMs + 20));
     }
     this.set({ tempo: tempo.tempo, tempoSource: tempo.source, animals, photoTarget, trails: this.engine.trails(pos) });
     if (this.trackDirtySince && tMs - this.lastReserveMs >= RESERVE_EVERY_MS) void this.recomputeReserves();
@@ -617,9 +606,8 @@ export class WalkSession {
   async photo(animalId: string, shot: { blob: Blob; width: number; height: number; placement: Placement }): Promise<PhotoResult | null> {
     const a = this.engine?.s.active.find((x) => x.id === animalId), pos = this.view.pos, w = this.view.walk, p = this.view.profile;
     if (!a || !pos || !w || !p) return null;
-    const sp = SPECIES[a.species];
     const distM = haversineM(pos, a.pos);
-    const rating = ratePhoto({ distM, photoM: sp.photoM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });
+    const rating = ratePhoto({ distM, photoM: PHOTO.rangeM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });
     const photoId = `ph${this.id()}`;
     await this.d.repo?.savePhoto({ id: photoId, profileId: p.id, createdAt: this.now(), blob: shot.blob, width: shot.width, height: shot.height, meta: { animalId, species: a.species, stars: rating.stars } });
     w.photos++;
@@ -637,6 +625,8 @@ export class WalkSession {
     const discovery: Discovery | null = inFrame ? prior : null;
     const newSpecies = discovery === "species";
     const speciesIndividuals = individualsOf(this.observations, a.species);
+    // Fotograferat: djuret går iväg och tonar bort (Per), så att det inte står kvar på samma plats.
+    if (inFrame && this.engine?.leave(a.id, pos, this.now())) this.log("animal_leave", { id: a.id });
     this.log("photo_rated", { animalId, species: a.species, inFrame, distM: Math.round(distM), newSpecies, discovery, speciesIndividuals });
     this.saveLog();
     return { inFrame, rating, newSpecies, discovery, speciesIndividuals, species: a.species, ...(a.variant ? { variant: a.variant } : {}), photoId, observation };

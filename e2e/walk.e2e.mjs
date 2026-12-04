@@ -93,7 +93,7 @@ try {
   await page.screenshot({ path: `${OUT}/02-animal.png` });
 
   // Smyg fram (0,4 m/s) tills kameran blir aktiv; om djuret flyr, prova nästa.
-  let target = null, sawSettle = false;
+  let target = null;
   for (let tries = 0; tries < 6 && !target; tries++) {
     v = await view();
     const a = v.animals.find((x) => x.state !== "flee" && x.state !== "gone");
@@ -102,7 +102,6 @@ try {
       v = await view();
       const cur = v.animals.find((x) => x.id === a.id);
       if (!cur || cur.state === "flee" || cur.state === "gone") break;
-      if (v.photoTarget?.why === "settle" && !sawSettle) { sawSettle = true; await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/02b-hold-still.png` }); }
       if (v.photoTarget?.ready) { target = cur; break; }
       const dLat = cur.lat - p.latitude, dLon = cur.lon - p.longitude;
       const dist = Math.hypot(dLat * 111320, dLon * 111320 * Math.cos((p.latitude * Math.PI) / 180));
@@ -111,7 +110,7 @@ try {
     }
   }
   check("smyga fram ger aktiv kameraknapp", !!target);
-  check("stå still: knappen visar en mätare som fylls innan kameran blir aktiv", sawSettle);
+  if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer redan inom 40 m, utan att stå still (Per)", d > 6 && d <= 40, `${Math.round(d)} m`); }
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
     check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("tiptoe.hint.animal"))) === "1");
@@ -135,11 +134,9 @@ try {
       window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: a, beta: 90, gamma: 0, absolute: false }));
     }, bearing);
     await page.getByTestId("camera-btn").click({ timeout: 10000 });
-    // Ett tryck räknar upp 1 · 2 · 3, sedan öppnas kameran.
-    const count = await page.getByTestId("camera-count").innerText({ timeout: 1000 }).catch(() => "");
-    check("knappen räknar upp efter ett tryck", /^1/.test(count) && (await page.getByTestId("camera").count()) === 0, count);
-    await page.waitForFunction(() => document.querySelector('[data-testid="camera-count"]')?.textContent === "1 · 2 · 3", null, { timeout: 2000 }).then(() => check("uppräkningen når 3", true), () => check("uppräkningen når 3", false));
-    await page.getByTestId("camera").waitFor({ timeout: 5000 });
+    // Ett tryck öppnar kameran direkt (ingen uppräkning längre, Per 2026-12-04).
+    await page.getByTestId("camera").waitFor({ timeout: 2000 });
+    check("ett tryck öppnar kameran direkt", true);
     await page.waitForFunction(() => document.querySelector("video")?.videoWidth > 0, null, { timeout: 10000 });
     for (let i = 0; i < 60; i++) { await aim(); await fix(p, 100); await page.waitForTimeout(50); }
     check("kameravyn öppnas på samma sida", page.url().endsWith("/walk/"));
@@ -158,19 +155,14 @@ try {
     const off = await page.evaluate(() => { const r = document.querySelector('[data-testid="animal"][data-caught="1"] .caught'); const i = r?.querySelector("i"); if (!r || !i) return NaN; const a = r.getBoundingClientRect(), b = i.getBoundingClientRect(); return Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2)); });
     check("bocken mitt i ringen", off <= 1, `${off.toFixed(1)} px`);
     await page.screenshot({ path: `${OUT}/04b-caught.png` });
-    await page.getByTestId("camera-btn").click({ timeout: 10000 }).catch(() => undefined);
-    await page.getByTestId("camera").waitFor({ timeout: 5000 }).catch(() => undefined);
-    await page.waitForFunction(() => document.querySelector("video")?.videoWidth > 0, null, { timeout: 10000 }).catch(() => undefined);
-    for (let i = 0; i < 30; i++) { await aim(); await fix(p, 100); await page.waitForTimeout(50); }
-    await page.getByTestId("shutter").click().catch(() => undefined);
-    await page.getByTestId("result-ok").waitFor({ timeout: 10000 }).catch(() => undefined);
-    const res2 = await page.locator(".modal").innerText().catch(() => "");
-    const disc2 = await page.getByTestId("result").getAttribute("data-discovery").catch(() => null);
-    check("samma individ igen: \"… fotograferad\" och \"tidigare\", räknas inte igen", disc2 === "known" && /fotograferad/.test(res2) && /den här individen tidigare/.test(res2), res2.replace(/\n/g, " "));
-    await page.screenshot({ path: `${OUT}/04c-again.png` });
-    await page.getByTestId("result-ok").click().catch(() => undefined);
+    // Efter fotot går djuret iväg och tonar bort (Per): det kan inte fotograferas igen, och kameraknappen försvinner för det.
+    const after = await view();
+    const me = after.animals.find((x) => x.id === target.id);
+    check("efter fotot går djuret iväg", !me || me.state === "leave" || me.state === "gone", me?.state ?? "borta");
+    check("kameraknappen gäller inte längre det fotograferade djuret", after.photoTarget?.id !== target.id);
+    // Att djuret sedan försvinner prövas i enhetstestet (world.test.ts); här blandas simulerad och verklig tid.
     const col = await page.evaluate(() => window.__tiptoe.getView().collection);
-    check("samlingen: 1 art, 1 individ, 2 foton", col.species.length === 1 && col.individuals === 1 && col.photos === 2, JSON.stringify(col));
+    check("samlingen: 1 art, 1 individ, 1 foto", col.species.length === 1 && col.individuals === 1 && col.photos === 1, JSON.stringify(col));
   }
   const sounds = await page.evaluate(() => (window.__tiptoe.currentLog()?.data.entries ?? []).filter((e) => e.k === "sound").map((e) => e.d.kind));
   check("ljudregin ger ljud (närhet, belöning)", sounds.length > 0 && sounds.includes("chime"), sounds.slice(0, 8).join(","));
@@ -216,7 +208,7 @@ try {
   check("fältdagbokens rutor: \"1 individ\" för funnen art, \"Ej upptäckt\" för saknad", /1 individ\b/.test(cellTxt) && /Ej upptäckt/.test(missTxt), `${cellTxt.replace(/\n/g, " ")} | ${missTxt.replace(/\n/g, " ")}`);
   await found.first().click();
   const det = await page.getByTestId("fb-detail").innerText({ timeout: 5000 }).catch(() => "");
-  check("artens detaljvy: individer, foton och första fyndet (senaste bara en annan dag)", /Fotograferade individer\s+1\b/.test(det) && /Foton\s+2\b/.test(det) && /Första fyndet/.test(det), det.replace(/\n/g, " "));
+  check("artens detaljvy: individer, foton och första fyndet (senaste bara en annan dag)", /Fotograferade individer\s+1\b/.test(det) && /Foton\s+1\b/.test(det) && /Första fyndet/.test(det), det.replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/06a-fieldbook-detail.png` });
   await page.locator(".thumb img").first().waitFor({ timeout: 5000 });
   await page.locator(".thumb").first().click();
@@ -273,7 +265,7 @@ try {
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
   await page.getByTestId("import-summary").waitFor({ timeout: 10000 });
-  check("importen visar innehållet först", /2 foton, 2 observationer/.test(await page.getByTestId("import-summary").innerText()), await page.getByTestId("import-summary").innerText());
+  check("importen visar innehållet först", /1 foton, 1 observationer/.test(await page.getByTestId("import-summary").innerText()), await page.getByTestId("import-summary").innerText());
   await page.getByTestId("import-replace").click();
   await page.getByTestId("backup-msg").waitFor({ timeout: 10000 });
   const afterImport = await snapshot();
