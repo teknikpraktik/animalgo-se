@@ -66,7 +66,30 @@ export const BEHAVIOR = {
   visibleM: 400,
   /** Spåren syns inom detta avstånd till djuret, också när djuret syns (så att de inte försvinner när man går mot det). */
   trailM: 350,
+  /**
+   * Skygghet (Per, fälttest 2026-12-04: två rävar stod still hela tiden, även på nära håll). Kommer spelaren närmare än
+   * `comfortFrac` × artens upptäcktsradie (minst `comfortMinM`) går djuret lugnt undan, med `retreatFrac` × artens högsta gångfart
+   * (minst `retreatMinMps`). Ett stört djur betar inte längre på samma fläck utan strövar i korta etapper (`roamM`, pauser `roamPauseS`).
+   */
+  comfortFrac: 0.5,
+  comfortMinM: 12,
+  retreatFrac: 0.55,
+  retreatMinMps: 0.5,
+  /** Vaksamt men inte för nära: går undan med `alertWalkFrac` × artens lägsta gångfart (långsammare än man smyger). */
+  alertWalkFrac: 1.2,
+  roamM: [5, 18] as [number, number],
+  roamPauseS: [2, 7] as [number, number],
+  /** Efter ett foto går djuret iväg (så här långt, m) och tonar bort (Per). */
+  leaveM: [35, 60] as [number, number],
+} as const;
 
+/**
+ * Fotografering (Per, 2026-12-04): kameran kan användas inom `rangeM` från djuret, oavsett om spelaren står still. Kommer djuret längre bort än
+ * `rangeM + closeExtraM` medan kameran är öppen stängs den. Samma avstånd för alla arter; stjärnorna för avståndet räknas mot det.
+ */
+export const PHOTO = {
+  rangeM: 40,
+  closeExtraM: 5,
 } as const;
 
 /**

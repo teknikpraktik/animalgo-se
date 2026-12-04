@@ -5,8 +5,8 @@ import { haversineM, type LatLon } from "@/geo/geometry";
 import { ENV_LAYERS, makeEnvironment, safeSpot } from "@/geo/environment";
 import { decodeFeatures } from "@/geo/mvt";
 import { checkPickPoint, type MapFeature } from "@/geo/point-check";
-import { BEHAVIOR, SPAWN, WORLD } from "@/engine/config";
-import { GAIT, SPECIES, type SpeciesId } from "@/engine/species";
+import { BEHAVIOR, PHOTO, SPAWN, WORLD } from "@/engine/config";
+import { GAIT, type SpeciesId } from "@/engine/species";
 import { hash32 } from "@/engine/hash";
 import { candidates, cellBounds, cellOf, cellsAround, idlePose, windowOf } from "@/engine/world";
 import { newEngineState, WorldEngine, type EngineEvent } from "@/engine/engine";
@@ -176,7 +176,7 @@ describe("motorn: budget, upptäckt och flykt", () => {
     walk(e, [-960, -40], [960, -40], 1.3, "walk", T0, ev);
     for (const x of ev) if (x.type === "appear") expect(x.distM).toBeGreaterThanOrEqual(60);
   });
-  /** Ett djur rakt fram, och spelaren som närmar sig i ett visst tempo till `stopAt` m. */
+  /** Ett djur rakt fram, och spelaren som går mot det (det kan gå undan) i ett visst tempo tills det är `stopAt` m bort. */
   const approach = (tempo: "sneak" | "walk" | "run", species: SpeciesId = "lynx", stopAt = 30) => {
     const s = newEngineState(T0);
     const e = new WorldEngine(s, env);
@@ -185,34 +185,72 @@ describe("motorn: budget, upptäckt och flykt", () => {
     s.budget = -100; // inga andra djur
     let t = T0;
     const speed = tempo === "sneak" ? 0.6 : tempo === "walk" ? 1.3 : 3;
-    for (let d = 90; d >= stopAt;) {
+    let me = simPoint(500, -590);
+    for (let i = 0; i < 300; i++) {
+      const a = s.active[0], d = haversineM(me, a.pos);
+      if (d <= stopAt) break;
+      const k = Math.min(1, speed / d);
+      me = { lat: me.lat + (a.pos.lat - me.lat) * k, lon: me.lon + (a.pos.lon - me.lon) * k };
       t += 1000;
-      d -= speed;
-      e.step({ tMs: t, pos: simPoint(500, -500 - d), tempo, posOk: true, tempoFromMotion: true });
-      if (s.active[0].state === "flee" || s.active[0].state === "gone") return { fledAt: d, e, t };
+      e.step({ tMs: t, pos: me, tempo, posOk: true, tempoFromMotion: true });
+      if (s.active[0].state === "flee" || s.active[0].state === "gone") return { fledAt: haversineM(me, s.active[0].pos), e, t, me };
     }
-    // Framme: stå still och fotografera.
-    const me = simPoint(500, -500 - stopAt);
-    t += 1000;
-    e.step({ tMs: t, pos: me, tempo: "still", posOk: true });
-    return { fledAt: null, e, t, can: e.canPhotograph(s.active[0], me, "still"), canWalking: e.canPhotograph(s.active[0], me, "walk") };
+    return { fledAt: null, e, t, me, can: e.canPhotograph(s.active[0], me) };
   };
-  it("gå rakt mot ett lodjur (sällsynt): det flyr innan fotoavståndet (35 m)", () => {
+  it("gå rakt mot ett lodjur (sällsynt): det flyr innan fotoavståndet", () => {
     const r = approach("walk");
     expect(r.fledAt).not.toBeNull();
-    expect(r.fledAt!).toBeGreaterThan(SPECIES.lynx.photoM);
+    expect(r.fledAt!).toBeGreaterThan(PHOTO.rangeM * 0.5);
   });
-  it("smyg fram till ett lodjur och stå still: fotot går att ta (men inte i gångtempo)", () => {
-    const r = approach("sneak");
+  it("smyg fram till ett lodjur, till fotoavståndet: fotot går att ta, utan att stå still (Per)", () => {
+    const r = approach("sneak", "lynx", PHOTO.rangeM - 2);
     expect(r.fledAt).toBeNull();
     expect(r.can).toBe(true);
-    expect(r.canWalking).toBe(false);
   });
-  it("vanliga djur är lätta (fälttest 2): till ett rådjur räcker det att gå lugnt fram och stanna inom fotoavståndet", () => {
-    expect(SPECIES.roe_deer.photoM).toBeGreaterThan(SPECIES.lynx.photoM);
-    const r = approach("walk", "roe_deer", 40);
+  it("vanliga djur är lätta: till ett rådjur räcker det att gå lugnt fram till fotoavståndet", () => {
+    const r = approach("walk", "roe_deer", PHOTO.rangeM - 2);
     expect(r.fledAt).toBeNull();
     expect(r.can).toBe(true);
+  });
+  it("fotoavståndet är detsamma för alla arter och kräver inte att man står still", () => {
+    const s = newEngineState(T0), e = new WorldEngine(s, env), home = simPoint(500, -500);
+    const a = { id: "x", species: "hedgehog" as SpeciesId, seed: 1, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze" as const, alarm: 0, disturbed: true, appearedAtMs: T0 };
+    expect(e.canPhotograph(a, simPoint(500, -500 - (PHOTO.rangeM - 1)))).toBe(true);
+    expect(e.canPhotograph(a, simPoint(500, -500 - (PHOTO.rangeM + 1)))).toBe(false);
+  });
+  it("skygga djur (Per): en räv står inte still när man står nära, den går undan", () => {
+    const s = newEngineState(T0), e = new WorldEngine(s, env), home = simPoint(500, -500);
+    s.active.push({ id: "fox", species: "red_fox", seed: 7, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze", alarm: 0, disturbed: true, appearedAtMs: T0 });
+    s.budget = -100;
+    const me = simPoint(500, -510);
+    let t = T0;
+    for (let i = 0; i < 20; i++) { t += 1000; e.step({ tMs: t, pos: me, tempo: "still", posOk: true, tempoFromMotion: true }); }
+    const a = s.active[0];
+    expect(a.state).not.toBe("gone");
+    expect(haversineM(me, a.pos)).toBeGreaterThan(15);
+  });
+  it("ett stört djur långt från spelaren strövar omkring i stället för att stå på samma fläck", () => {
+    const s = newEngineState(T0), e = new WorldEngine(s, env), home = simPoint(500, -500);
+    s.active.push({ id: "fox", species: "red_fox", seed: 3, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze", alarm: 0, disturbed: true, appearedAtMs: T0 });
+    s.budget = -100;
+    const me = simPoint(500, -650);
+    let t = T0, moved = 0, prev = home;
+    for (let i = 0; i < 120; i++) { t += 1000; e.step({ tMs: t, pos: me, tempo: "still", posOk: true }); moved += haversineM(prev, s.active[0].pos); prev = s.active[0].pos; }
+    expect(moved).toBeGreaterThan(20);
+    expect(haversineM(home, s.active[0].pos)).toBeLessThan(90);
+  });
+  it("efter ett foto går djuret iväg bort från spelaren och försvinner (Per)", () => {
+    const s = newEngineState(T0), e = new WorldEngine(s, env), home = simPoint(500, -500);
+    s.active.push({ id: "deer", species: "roe_deer", seed: 5, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze", alarm: 0, disturbed: true, appearedAtMs: T0 });
+    s.budget = -100;
+    const me = simPoint(500, -530);
+    expect(e.leave("deer", me, T0)).toBe(true);
+    expect(e.canPhotograph(s.active[0], me)).toBe(false);
+    let t = T0, far = 0;
+    const ev: EngineEvent[] = [];
+    for (let i = 0; i < 120 && s.active[0]?.state !== "gone"; i++) { t += 1000; ev.push(...e.step({ tMs: t, pos: me, tempo: "still", posOk: true })); if (s.active[0]) far = Math.max(far, haversineM(me, s.active[0].pos)); }
+    expect(ev.some((x) => x.type === "gone" && x.id === "deer" && x.reason === "left")).toBe(true);
+    expect(far).toBeGreaterThan(45);
   });
   it("ett djur som springer iväg stannar en kort bit bort med flyktvägen som spår; sista gången försvinner det (ovanligt: 2 flykter)", () => {
     const r = approach("run", "wild_boar", 5);
