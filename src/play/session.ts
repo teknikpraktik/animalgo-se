@@ -264,16 +264,19 @@ export class WalkSession {
   async createProfile(name: string, kind: Profile["kind"], lang: Profile["lang"]): Promise<Profile | null> {
     const repo = this.d.repo;
     if (!repo || !this.canChangeProfile()) return null;
+    // Skapas bara (Per): vem som spelar väljs separat (startsidans profilväljare), så den aktiva profilen och en promenad påverkas inte.
     const p = await repo.createProfile(name, kind, lang, this.now());
-    await this.switchProfile(p.id);
+    this.set({ profiles: (await repo.profiles()).sort((a, b) => a.createdAt - b.createdAt) });
+    this.log("profile_create", { id: p.id });
     return p;
   }
-  async updateProfile(patch: Partial<Pick<Profile, "name" | "kind" | "lang">>): Promise<void> {
-    const repo = this.d.repo, p = this.view.profile;
+  /** Ändra en profil (den aktiva om `id` saknas). */
+  async updateProfile(patch: Partial<Pick<Profile, "name" | "kind" | "lang">>, id?: string): Promise<void> {
+    const repo = this.d.repo, p = id ? this.view.profiles.find((x) => x.id === id) : this.view.profile;
     if (!repo || !p) return;
     const np = { ...p, ...patch };
     await repo.saveProfile(np);
-    this.set({ profile: np, profiles: this.view.profiles.map((x) => (x.id === np.id ? np : x)) });
+    this.set({ profile: this.view.profile?.id === np.id ? np : this.view.profile, profiles: this.view.profiles.map((x) => (x.id === np.id ? np : x)) });
   }
   async deleteProfile(id: string): Promise<boolean> {
     const repo = this.d.repo;
