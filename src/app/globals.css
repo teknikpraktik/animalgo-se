@@ -401,3 +401,18 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .fbfacts dd { margin: 0; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
 .toast.cam-retry { display: block; width: auto; color: var(--ink); font: inherit; border: 0; cursor: pointer; }
 .toast.cam-retry strong { color: var(--accent); }
+
+/* Hantera spelare (inställningar): en rad per spelare, tryck för att ändra. */
+.playerlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.playerrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 12px; border: 1px solid #ffffff1a; background: #00000022; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.playerlist li.open .playerrow { border-color: var(--accent); }
+.playerrow .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.playerrow .pname { flex: 1; display: flex; flex-direction: column; font-weight: 600; }
+.playerrow .pname small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.playerrow .chev { color: var(--muted); font-size: 20px; }
+.playerlist .subcard { margin-top: 6px; }
+.subcard h4 { margin: 0 0 4px; }
+p.small { font-size: 14px; margin: 0; }
+p.good { color: var(--good); margin: 0; }
+/* Primärknapp som inte går att trycka på än: läsbar (Per: "Skapa" syntes knappt). */
+.btn.primary:disabled { background: #ffffff1f; color: var(--muted); opacity: 1; }

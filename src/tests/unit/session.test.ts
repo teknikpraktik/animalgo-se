@@ -153,6 +153,8 @@ describe("promenadsessionen", () => {
     expect(track).toBeGreaterThan(10);
     const other = await a.s.createProfile("Alva", "child", "sv");
     expect(other).not.toBeNull();
+    expect(a.s.getView().stage).toBe("walking"); // att skapa en spelare påverkar inte promenaden
+    expect(await a.s.switchProfile(other!.id)).toBe(true);
     let v = a.s.getView();
     expect(v.profile!.id).toBe(other!.id);
     expect(v.stage).toBe("idle");

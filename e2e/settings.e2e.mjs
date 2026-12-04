@@ -9,12 +9,31 @@ try {
   check("startsidan visar aktiv profil", /Profil: Ranger/.test(await page.getByTestId("profile-chip").getAttribute("aria-label")));
   await page.getByTestId("home-settings").click();
   await page.waitForURL("**/settings/");
-  check("en sektion för profilen (inte två)", (await page.locator("section h3", { hasText: /^Profil/ }).count()) === 1);
+  check("en sektion för spelarna", (await page.locator("section h3", { hasText: /^Spelare$/ }).count()) === 1);
+  // Hantera spelare (Per): skapa är fristående från att välja vem som spelar.
   await page.getByTestId("add-profile").click();
   await page.getByTestId("new-name").fill("Alva");
   await page.getByTestId("create-profile").click();
-  await page.waitForFunction(() => /✓ Alva/.test(document.querySelector('[data-testid="settings-profiles"]')?.textContent ?? ""), null, { timeout: 5000 });
-  check("ny barnprofil skapas och blir aktiv", true);
+  await page.getByTestId("player-Alva").waitFor({ timeout: 5000 });
+  check("ny spelare skapas och listas, men Ranger spelar fortfarande", (await page.getByTestId("player-Ranger").innerText()).includes("Spelar nu") && !(await page.getByTestId("player-Alva").innerText()).includes("Spelar nu"));
+  check("bekräftelsen säger var man väljer spelare", /startsidan/.test(await page.getByTestId("player-created").innerText()));
+  await page.screenshot({ path: `${OUT}/00-players.png`, fullPage: true });
+  // Ändra en annan spelare än den aktiva.
+  await page.getByTestId("player-Alva").click();
+  await page.getByTestId("player-editor").getByRole("button", { name: "Vuxen" }).click();
+  await page.waitForFunction(() => /Vuxen/.test(document.querySelector('[data-testid="player-Alva"]')?.textContent ?? ""), null, { timeout: 5000 });
+  check("en annan spelare går att ändra utan att byta spelare", (await page.getByTestId("player-Ranger").innerText()).includes("Spelar nu"));
+  await page.screenshot({ path: `${OUT}/00-player-edit.png`, fullPage: true });
+  await page.getByTestId("player-done").click();
+  // Välj Alva på startsidan (profilväljaren), tillbaka till inställningarna för språket.
+  await page.goto(base + "/");
+  await page.getByTestId("profile-chip").click();
+  await page.getByRole("button", { name: "Alva", exact: true }).click();
+  await page.waitForFunction(() => /Profil: Alva/.test(document.querySelector('[data-testid="profile-chip"]')?.getAttribute("aria-label") ?? ""), null, { timeout: 5000 });
+  check("spelaren väljs på startsidan", true);
+  await page.getByTestId("home-settings").click();
+  await page.waitForURL("**/settings/");
+  await page.getByTestId("player-Alva").click();
   check("fälttestet finns under inställningar", await page.getByTestId("field-test").isVisible());
   check("hemområdet är borttaget", (await page.getByTestId("settings-home").count()) === 0);
   await page.getByTestId("lang-en").click();
@@ -41,11 +60,17 @@ try {
   await page.getByTestId("play-anyway").click({ timeout: 5000 }).catch(() => undefined);
   await page.waitForURL("**/walk/");
   await page.waitForSelector('[data-testid="map"][data-loaded="true"]', { timeout: 20000 });
-  await page.goto(base + "/settings/");
-  await page.getByTestId("profile-Alva").click();
-  await page.waitForFunction(() => /✓ Alva/.test(document.querySelector('[data-testid="settings-profiles"]')?.textContent ?? ""), null, { timeout: 5000 }).catch(() => undefined);
-  check("profilbyte mitt i en promenad fungerar", /✓ Alva/.test(await page.getByTestId("settings-profiles").innerText()), (await page.getByTestId("settings-profiles").innerText()).split("\n").slice(0, 3).join(" | "));
+  await page.getByTestId("menu").click();
+  await page.getByRole("menuitem", { name: "Inställningar" }).click();
+  await page.getByTestId("player-Ranger").waitFor();
+  check("inställningarna byter inte spelare mitt i en promenad", (await page.getByTestId("player-Ranger").innerText()).includes("Spelar nu"));
   await page.screenshot({ path: `${OUT}/02-settings.png`, fullPage: true });
+  // Till startsidan med tillbakapilen (en omladdning av startsidan under en promenad leder direkt till kartan).
+  await page.locator(".pageback").click();
+  await page.getByTestId("profile-chip").click();
+  await page.getByRole("button", { name: "Alva", exact: true }).click();
+  await page.waitForFunction(() => /(Profil|Profile): Alva/.test(document.querySelector('[data-testid="profile-chip"]')?.getAttribute("aria-label") ?? ""), null, { timeout: 5000 }).catch(() => undefined);
+  check("spelarbyte mitt i en promenad fungerar (startsidan)", /(Profil|Profile): Alva/.test(await page.getByTestId("profile-chip").getAttribute("aria-label")));
   // Profilväljaren på startsidan går att använda flera gånger i rad, även när en profil har en pausad promenad (förr bara en gång).
   await page.goto(base + "/");
   await page.getByTestId("profile-chip").waitFor();
@@ -57,7 +82,7 @@ try {
   }
   check("profilväljaren byter profil flera gånger i rad", ok);
 } catch (e) {
-  check("oväntat fel", false, String(e));
+  check("oväntat fel", false, String(e).split("\n").slice(0, 6).join(" ")); await page.screenshot({ path: `${OUT}/err.png` }).catch(() => undefined);
 } finally {
   await done();
 }

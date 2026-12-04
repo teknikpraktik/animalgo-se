@@ -16,6 +16,12 @@ describe("profiler", () => {
     const first = s.getView().profile!;
     const kid = (await s.createProfile("Alva", "child", "sv"))!;
     expect(kid.homeRadiusM).toBeNull(); // hemområdet är borttaget
+    // Att skapa en spelare byter inte spelare (Per): det görs separat.
+    expect(s.getView().profile?.id).toBe(first.id);
+    await s.updateProfile({ kind: "adult" }, kid.id);
+    expect(s.getView().profile?.kind).toBe(first.kind);
+    expect(s.getView().profiles.find((p) => p.id === kid.id)?.kind).toBe("adult");
+    expect(await s.switchProfile(kid.id)).toBe(true);
     expect(s.getView().profile?.id).toBe(kid.id);
     expect(s.getView().profiles.map((p) => p.name)).toEqual(["Ranger", "Alva"]);
     // Data för båda profilerna.

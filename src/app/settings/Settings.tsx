@@ -9,7 +9,7 @@ import { PageHeader } from "../_client/Modal";
 import { useLang, useT } from "../_client/i18n";
 import { useSession, useWalkView } from "../_client/SessionProvider";
 
-/** Inställningar (profil, språk, ljud, säkerhetskopia; hemområdet är borttaget). */
+/** Inställningar: hantera spelare (skapa, ändra, radera), ljud, säkerhetskopia. Vem som spelar väljs på startsidan. */
 export function Settings() {
   const t = useT();
   const { setLang } = useLang();
@@ -19,36 +19,61 @@ export function Settings() {
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState<"child" | "adult">("child");
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
   if (!ctx || !v?.profile) return <main className="page"><PageHeader title={t("settings.title")} /></main>;
   const s = ctx.session, p = v.profile;
-  const walking = v.stage === "walking";
-  // Byte under en promenad: promenaden pausas och sparas (den fortsätter när man byter tillbaka).
-  const use = async (id: string, lang: Lang) => {
-    if (walking && !confirm(t("settings.switchWhileWalking"))) return;
-    if (await s.switchProfile(id)) setLang(lang);
-  };
+  // Spelarna hanteras här (skapa, ändra, radera); vem som spelar väljs på startsidan (Per: två fristående funktioner).
   const create = async () => {
-    if (walking && !confirm(t("settings.switchWhileWalking"))) return;
-    const np = await s.createProfile(newName, newKind, p.lang);
-    if (np) { setNewName(""); setAdding(false); }
+    const np = await s.createProfile(newName.trim(), newKind, p.lang);
+    if (np) { setCreated(np.name); setNewName(""); setAdding(false); }
   };
   return (
     <main className="page">
       <PageHeader title={t("settings.title")} />
       <div className="pagebody">
-        {/* 1. Profil: vem som spelar (byte, ny) och den aktiva profilens uppgifter. */}
+        {/* 1. Spelare: alla spelare, var och en går att ändra; nya skapas här men blir inte aktiva. */}
         <section className="card form" data-testid="settings-profiles">
-          <h3>{t("settings.profile")}</h3>
-          <div className="profilepick" role="radiogroup" aria-label={t("settings.profile")}>
-            {v.profiles.map((x) => (
-              <button key={x.id} role="radio" aria-checked={x.id === p.id} className={`btn small ${x.id === p.id ? "on" : ""}`} onClick={() => x.id !== p.id && void use(x.id, x.lang)} data-testid={`profile-${x.name}`}>
-                {x.id === p.id ? `✓ ${x.name}` : x.name}
-              </button>
-            ))}
-            {!adding && <button className="btn small ghost" onClick={() => setAdding(true)} data-testid="add-profile">{t("settings.newProfile")}</button>}
-          </div>
-          {adding && (
-            <div className="subcard form">
+          <h3>{t("settings.players")}</h3>
+          <p className="muted small">{t("settings.playersHint")}</p>
+          <ul className="playerlist">
+            {v.profiles.map((x) => {
+              const open = editing === x.id, active = x.id === p.id;
+              return (
+                <li key={x.id} className={open ? "open" : ""}>
+                  <button className="playerrow" aria-expanded={open} onClick={() => { setEditing(open ? null : x.id); setAdding(false); setCreated(null); }} data-testid={`player-${x.name}`}>
+                    <span className="avatar" aria-hidden="true">{x.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span>
+                    <span className="pname">{x.name}<small>{t(`settings.kind.${x.kind}`)} · {t(`lang.${x.lang}`)}</small></span>
+                    {active && <span className="chip good">{t("settings.playingNow")}</span>}
+                    <span className="chev" aria-hidden="true">{open ? "⌃" : "›"}</span>
+                  </button>
+                  {open && (
+                    <div className="subcard form" data-testid="player-editor">
+                      <label className="field">{t("settings.name")}<input defaultValue={x.name} key={x.id} maxLength={30} onBlur={(e) => e.target.value.trim() && void s.updateProfile({ name: e.target.value.trim() }, x.id)} data-testid="profile-name" /></label>
+                      <div className="field">{t("settings.kind")}
+                        <div className="seg">{(["child", "adult"] as const).map((k) => <button key={k} className={`btn small ${x.kind === k ? "on" : ""}`} onClick={() => void s.updateProfile({ kind: k }, x.id)}>{t(`settings.kind.${k}`)}</button>)}</div>
+                      </div>
+                      <div className="field">{t("settings.language")}
+                        <div className="seg">{LANGS.map((l: Lang) => <button key={l} className={`btn small ${x.lang === l ? "on" : ""}`} onClick={() => { if (active) setLang(l); void s.updateProfile({ lang: l }, x.id); }} data-testid={`lang-${l}`}>{t(`lang.${l}`)}</button>)}</div>
+                      </div>
+                      <div className="seg">
+                        <button className="btn small" onClick={() => setEditing(null)} data-testid="player-done">{t("settings.done")}</button>
+                        {v.profiles.length > 1 && (
+                          <button className="btn small ghost danger" onClick={() => { if (confirm(t("settings.deleteConfirm", { name: x.name }))) { setEditing(null); void s.deleteProfile(x.id); } }} data-testid="delete-profile">{t("settings.deleteThis", { name: x.name })}</button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {created && <p className="good small" role="status" data-testid="player-created">{t("settings.created", { name: created })}</p>}
+          {!adding ? (
+            <button className="btn small" onClick={() => { setAdding(true); setEditing(null); setCreated(null); }} data-testid="add-profile">{t("settings.newProfile")}</button>
+          ) : (
+            <div className="subcard form" data-testid="new-player">
+              <h4>{t("settings.newProfile")}</h4>
               <input placeholder={t("settings.newName")} value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={30} data-testid="new-name" autoFocus />
               <div className="seg">{(["child", "adult"] as const).map((k) => <button key={k} className={`btn small ${newKind === k ? "on" : ""}`} onClick={() => setNewKind(k)}>{t(`settings.kind.${k}`)}</button>)}</div>
               <div className="seg">
@@ -57,13 +82,6 @@ export function Settings() {
               </div>
             </div>
           )}
-          <label className="field">{t("settings.name")}<input defaultValue={p.name} key={p.id} maxLength={30} onBlur={(e) => e.target.value.trim() && void s.updateProfile({ name: e.target.value.trim() })} data-testid="profile-name" /></label>
-          <div className="field">{t("settings.kind")}
-            <div className="seg">{(["child", "adult"] as const).map((k) => <button key={k} className={`btn small ${p.kind === k ? "on" : ""}`} onClick={() => void s.updateProfile({ kind: k })}>{t(`settings.kind.${k}`)}</button>)}</div>
-          </div>
-          <div className="field">{t("settings.language")}
-            <div className="seg">{LANGS.map((l: Lang) => <button key={l} className={`btn small ${p.lang === l ? "on" : ""}`} onClick={() => { setLang(l); void s.updateProfile({ lang: l }); }} data-testid={`lang-${l}`}>{t(`lang.${l}`)}</button>)}</div>
-          </div>
         </section>
 
         {/* 2. Ljud. */}
@@ -78,9 +96,6 @@ export function Settings() {
         {/* 4. Längst ner: radera profilen och diagnostik. */}
         <section className="card form">
           <h3>{t("settings.advanced")}</h3>
-          {v.profiles.length > 1 && (
-            <button className="btn small ghost danger" onClick={() => { if (confirm(t("settings.deleteConfirm", { name: p.name }))) void s.deleteProfile(p.id); }} data-testid="delete-profile">{t("settings.deleteThis", { name: p.name })}</button>
-          )}
           <Link className="btn small" href="/field" data-testid="field-test">{t("settings.diagnostics")}</Link>
         </section>
       </div>
