@@ -80,6 +80,9 @@ export function CameraView(props: {
   const [hint, setHint] = useState<"searching" | "out" | null>("searching");
   const [hasCompass, setHasCompass] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Fråga om kameran igen (Per): tryck på felrutan. Måste ske i trycket, annars visar iOS ingen fråga.
+  const retry = useRef<(() => void) | null>(null);
+  const [retries, setRetries] = useState(0);
   const metrics = useRef<CameraMetrics>({ firstFrameMs: null, fps: null, heapMB: null, restarts: 0, orientation: props.orientation, compass: false, video: "" });
   // Zoom: teleobjektivet väljer en zoom ur avståndet; spelaren kan ändra den med reglaget till höger (Per). null = automatisk.
   const [userZoom, setUserZoom] = useState<number | null>(null);
@@ -114,6 +117,7 @@ export function CameraView(props: {
       }
     };
     void start("open");
+    retry.current = () => void start("retry");
     const vis = () => {
       if (document.hidden) { stopStream(stream.current); stream.current = null; propsRef.current.onLog?.("camera_hidden"); }
       else void start("visible");
@@ -249,7 +253,11 @@ export function CameraView(props: {
         <input type="range" min={1} max={USER_MAX_ZOOM} step={0.1} value={zoom} onChange={(e) => setUserZoom(Number(e.target.value))} aria-label={t("camera.zoomLabel")} aria-valuetext={t("camera.zoom", { z: zoom.toFixed(1) })} data-testid="cam-zoom" />
         <span aria-hidden="true">−</span>
       </div>
-      {error && <div className="toast" role="alert">{t(`camera.error.${error}`)}</div>}
+      {error && (error === "denied" || error === "other"
+        ? <button className="toast cam-retry" role="alert" data-testid="cam-retry" onClick={() => { setRetries((n) => n + 1); props.onLog?.("camera_retry", { kind: error }); retry.current?.(); }}>
+            {t(`camera.error.${error}`)}<br /><strong>{t("camera.retry")}</strong>{retries > 0 && <><br /><span className="muted">{t("camera.retryHelp")}</span></>}
+          </button>
+        : <div className="toast" role="alert">{t(`camera.error.${error}`)}</div>)}
       {!error && (props.blockedReason || hint) && <div className="cam-hint" role="status">{props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}
       <div className="cam-bottom">
         <button className="xbtn" onClick={props.onClose} aria-label={t("camera.close")}>✕</button>

@@ -399,3 +399,5 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .fbfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0 12px; }
 .fbfacts dt { font-size: var(--fs-sm); color: var(--muted); }
 .fbfacts dd { margin: 0; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.toast.cam-retry { display: block; width: auto; color: var(--ink); font: inherit; border: 0; cursor: pointer; }
+.toast.cam-retry strong { color: var(--accent); }
