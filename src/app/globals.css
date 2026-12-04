@@ -56,12 +56,11 @@ html.ios-pwa body { position: fixed; inset: 0; overflow-y: auto; -webkit-overflo
 html.ios-pwa body { height: auto; }
 html.ios-pwa .home { min-height: 100%; }
 /*
- * Startsidan i iOS-appen (Per, skärmbild 2026-12-04): ca 47 pt för mycket under knapparna. min-height: 100 % räknades mot den kortare
- * layoutytan (ca 797 pt), inte mot body som nu går till skärmens underkant (844 pt). Som flexbarn till body sträcks sidan i stället ut till
- * body:s fulla höjd, och knapparna hamnar 14 pt + säker yta från underkanten.
+ * Startsidan i iOS-appen (Per, skärmbilder 2026-12-04): ca 47 pt för mycket under knapparna, också med startsidan som flexbarn till body
+ * (PR #71 hjälpte inte). Fasta element räknas på telefonen mot hela skärmen (kartan når underkanten), så startsidan är nu själv fäst mot
+ * skärmens fyra kanter och scrollar själv om innehållet inte får plats. Knapparna hamnar 14 pt + säker yta från underkanten.
  */
-html.ios-pwa body:has(> .home) { display: flex; flex-direction: column; }
-html.ios-pwa body:has(> .home) > .home { flex: 1 0 auto; min-height: 0; width: 100%; }
+html.ios-pwa .home { position: fixed; inset: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: none; }
 /* Dialoger: rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
 html.ios-pwa .modal-backdrop { padding-top: calc(var(--safe-top) + 32px); }
 html.ios-pwa .modal { max-height: 100%; }
