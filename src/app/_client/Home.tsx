@@ -15,8 +15,8 @@ import { Modal } from "./Modal";
 import { useSession, useWalkView } from "./SessionProvider";
 import { totalWalkedM } from "@/play/session";
 
-/** Startsidans bakgrunder: bara ljusa, glada bilder (sol, grönska, gyllene ljus). En per dag, samma hela dagen. */
-export const HOME_BACKGROUNDS = ["day-birch", "day", "dawn-lake", "dusk-boardwalk", "day-moss", "dawn"] as const;
+/** Startsidans bakgrund (Per, 2026-12-04: skogsstigen med djuren). Fler namn här ger en bild per dag. */
+export const HOME_BACKGROUNDS = ["forest-path"] as const;
 
 /** Startsidans bakgrund för dagens datum. */
 export function homeBackground(tMs: number): string {
