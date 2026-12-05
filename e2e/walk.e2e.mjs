@@ -110,7 +110,7 @@ try {
     }
   }
   check("smyga fram ger aktiv kameraknapp", !!target);
-  if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer redan inom 40 m, utan att stå still (Per)", d > 6 && d <= 40, `${Math.round(d)} m`); }
+  if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer redan inom 30 m, utan att stå still (Per)", d > 6 && d <= 30, `${Math.round(d)} m`); }
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
     check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("tiptoe.hint.animal"))) === "1");
@@ -126,10 +126,11 @@ try {
   if (target) {
     // Kameraknappen är ljusgrön och går att trycka på redan när djuret är nära (Per).
     await page.getByTestId("camera-btn").waitFor({ timeout: 5000 });
-    const btnBg = await page.getByTestId("camera-btn").evaluate((b) => [getComputedStyle(b).backgroundColor, b.disabled]);
-    check("kameraknappen är ljusgrön och aktiv", btnBg[0] === "rgb(169, 236, 116)" && btnBg[1] === false, btnBg.join(" "));
+    const btn = await page.getByTestId("camera-btn").evaluate((b) => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), svg: !!b.querySelector("svg"), dis: b.disabled, bg: getComputedStyle(b).backgroundColor }; });
+    check("kameraknappen är en rund knapp med kamerasymbol, inte ljusgrön, och aktiv (Per)", btn.svg && btn.w === btn.h && btn.bg !== "rgb(169, 236, 116)" && !btn.dis, JSON.stringify(btn));
+    await page.screenshot({ path: `${OUT}/02c-camera-button.png` });
     await page.waitForSelector('[data-testid="camera-btn"][data-why="ready"]', { timeout: 5000 });
-    check("kameraknappen avslöjar inte arten (Per)", (await page.getByTestId("camera-btn").innerText()).trim() === "Kamera", await page.getByTestId("camera-btn").innerText());
+    check("kameraknappen avslöjar inte arten (Per)", (await page.getByTestId("camera-btn").getAttribute("aria-label")) === "Kamera" && (await page.getByTestId("camera-btn").innerText()).trim() === "", await page.getByTestId("camera-btn").getAttribute("aria-label"));
     // Telefonen riktas mot djuret (kompass = bäringen).
     const bearing = (Math.atan2((target.lon - p.longitude) * Math.cos((p.latitude * Math.PI) / 180), target.lat - p.latitude) * 180) / Math.PI;
     const aim = () => page.evaluate((yaw) => {

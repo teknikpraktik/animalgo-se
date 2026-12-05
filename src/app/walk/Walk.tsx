@@ -228,8 +228,9 @@ export function Walk() {
         {v.stage === "walking" && (
           <>
             {v.photoTarget && !camera && (
-              <button className={`btn primary camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"}>
-                <span>{v.photoTarget.ready ? t("walk.camera") : t("walk.gpsTooWeak")}</span>
+              <button className={`btn camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"} aria-label={v.photoTarget.ready ? t("walk.camera") : t("walk.gpsTooWeak")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.2 7.4 7H5a2.4 2.4 0 0 0-2.4 2.4v8.2A2.4 2.4 0 0 0 5 20h14a2.4 2.4 0 0 0 2.4-2.4V9.4A2.4 2.4 0 0 0 19 7h-2.4l-1.2-1.8a1.6 1.6 0 0 0-1.3-.7h-4.2a1.6 1.6 0 0 0-1.3.7Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><circle cx="12" cy="13.2" r="3.9" fill="none" stroke="currentColor" strokeWidth="1.7" /><circle cx="18" cy="9.9" r=".95" fill="currentColor" /></svg>
+                {!v.photoTarget.ready && <span className="camlabel">{t("walk.gpsTooWeak")}</span>}
               </button>
             )}
           </>
