@@ -118,7 +118,10 @@ try {
     const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
     check("tryck på djuret visar ett kort (okänt djur, avstånd)", /Okänt/.test(card) && /m bort/.test(card), card.replace(/\n/g, " · "));
     check("tryck på djuret stänger inte av följ mig", (await page.getByTestId("follow").getAttribute("aria-pressed")) === "true");
-    await page.getByTestId("animal-card").click().catch(() => undefined);
+    // Ett tryck på kartan utanför kortet stänger det (Per).
+    await page.mouse.click(60, 300);
+    await page.waitForTimeout(300);
+    check("tryck utanför djurkortet stänger det", (await page.getByTestId("animal-card").count()) === 0);
   }
   if (target) {
     // Kameraknappen är ljusgrön och går att trycka på redan när djuret är nära (Per).

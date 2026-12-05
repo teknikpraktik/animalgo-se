@@ -185,7 +185,13 @@ export function Walk() {
   };
 
   return (
-    <main className="mapshell" onPointerDown={() => { audio.unlock(); void s.enableMotion(); }}>
+    <main className="mapshell" onPointerDown={(e) => {
+      audio.unlock(); void s.enableMotion();
+      // Ett tryck utanför djurkortet eller tipset stänger det (Per). Ett tryck på ett djur öppnar i stället dess kort.
+      const el = e.target as Element;
+      if (!el.closest?.('.animalcard, [data-testid="animal"]')) setPicked(null);
+      if (!el.closest?.(".toast.hint")) setHint(null);
+    }}>
       <GameMap player={v.pos} accuracyM={v.accuracyM} heading={v.headingDeg} getHeading={getHeading} trackUp={trackUp} follow={follow} onUserMove={() => setFollow(false)} scale track={v.trackMap} reserves={reserves} reserveLevels={reserveLevels} closure={closure} animals={animals} sightings={sightings} trails={trails} onAnimalTap={setPicked} needle={needle} />
       <div className="statusbar" data-testid="status">
         {/* GPS-status visas bara när den är för dålig för att spela. */}
