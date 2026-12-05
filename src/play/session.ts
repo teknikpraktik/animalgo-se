@@ -536,9 +536,9 @@ export class WalkSession {
       this.log("reserve_level", { id: r.id, from: was, to: now, areaM2: Math.round(r.areaM2) });
       if (now < 2) { this.notify("walk.levelUp", { level: now }); continue; }
       const rings = r.rings.map((ring) => ring.map(([lon, lat]) => ({ lat, lon })));
-      const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, now === 3 ? ["very_rare"] : ["rare"]);
+      const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, now >= 4 ? ["very_rare"] : ["rare"]);
       if (pick) {
-        const res: Resident = { id: `l${hash32(p.id, r.id, now).toString(36)}`, species: pick.species, home: pick.home, reserveId: r.id, since: t, reason: now === 3 ? "level3" : "level2" };
+        const res: Resident = { id: `l${hash32(p.id, r.id, now).toString(36)}`, species: pick.species, home: pick.home, reserveId: r.id, since: t, reason: `level${now as 2 | 3 | 4 | 5}` };
         added.push(res);
         this.residents = [...this.residents, res];
         this.notify("walk.levelSpecies", { species: res.species, level: now });

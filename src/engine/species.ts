@@ -36,7 +36,7 @@ export interface Species {
     /** Bara i höglänt terräng (fjällen och de högre delarna av norra Dalarna och Värmland), se `geo/regions.ts`. */
     upland?: boolean;
     /** Lägsta reservatsnivå där arten kan finnas (fas 2.3). */
-    minLevel?: 0 | 1 | 2 | 3;
+    minLevel?: 0 | 1 | 2 | 3 | 4 | 5;
   };
   escape: Escape;
   /** Upptäcktsradie i gångtempo (m); multipliceras med tempofaktorn. */
@@ -144,21 +144,21 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     id: "lynx", rarity: "very_rare", escape: "run",
     habitat: { forest: 1, edge: 0.4, wetland: 0.2 },
     active: { dusk: 1, night: 0.6, dawn: 0.6, day: 0.1 },
-    needs: { minLevel: 3 },
+    needs: { minLevel: 4 },
     detectionM: 60, photoM: 35, skittish: 0.8, walkMps: 0.8, fleeMps: 8, heightM: 0.65, lifetimeS: L.rare,
   },
   wolf: {
     id: "wolf", rarity: "very_rare", escape: "run",
     habitat: { forest: 1, edge: 0.3, wetland: 0.3 },
     active: { dusk: 1, night: 0.6, dawn: 0.7, day: 0.1 },
-    needs: { minLevel: 3 },
+    needs: { minLevel: 4 },
     detectionM: 80, photoM: 45, skittish: 0.8, walkMps: 1.2, fleeMps: 9, heightM: 0.8, lifetimeS: L.very_rare,
   },
   brown_bear: {
     id: "brown_bear", rarity: "very_rare", escape: "run",
     habitat: { forest: 1, wetland: 0.4, edge: 0.3 },
     active: { day: 1, dusk: 1, dawn: 0.6, night: 0.1 },
-    needs: { minLevel: 3 },
+    needs: { minLevel: 5 },
     detectionM: 60, photoM: 45, skittish: 0.4, walkMps: 0.8, fleeMps: 6, heightM: 1.1, lifetimeS: L.very_rare,
   },
   white_tailed_eagle: {
@@ -224,7 +224,7 @@ export interface WeightContext {
   water: WaterContext;
   phase: DayPhase;
   /** Reservatsnivå på platsen (0 utanför reservat). */
-  level: 0 | 1 | 2 | 3;
+  level: 0 | 1 | 2 | 3 | 4 | 5;
   /** Platsen ligger i höglänt terräng (`geo/regions.ts`). */
   upland?: boolean;
   /** Klassvikter för nivån (fas 2.3); standard RARITY_WEIGHT. */

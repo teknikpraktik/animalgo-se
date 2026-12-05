@@ -25,7 +25,7 @@ try {
   check("Hur funkar det? visar stegen", (await page.locator('[data-testid="howto-steps"] li').count()) === 6);
   await page.screenshot({ path: `${OUT}/01-howto.png` });
   const prog = await page.getByTestId("howto-progress").innerText().catch(() => "");
-  check("Hjälpen förklarar samlingen och reservaten, utan poäng och titlar", /16 arter/.test(prog) && /20 ha/.test(prog) && !/poäng|Mästerranger|Nykomling/i.test(prog), prog.split("\n").slice(0, 3).join(" · "));
+  check("Hjälpen förklarar samlingen och reservaten, utan poäng och titlar", /16 arter/.test(prog) && /100 ha/.test(prog) && /50 ha/.test(prog) && !/poäng|Mästerranger|Nykomling/i.test(prog), prog.split("\n").slice(0, 3).join(" · "));
   await page.getByTestId("howto-progress").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${OUT}/01b-howto-progress.png` });
   await page.getByText("Nu kör vi", { exact: true }).click();

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { useT } from "./i18n";
+import { useWalkView } from "./SessionProvider";
 
 /**
  * Gemensam dialog. Täcker hela skärmen (backdrop), respekterar safe areas och scrollar innehållet inuti dialogen, så
@@ -40,14 +41,20 @@ export function CloseButton({ onClick, href, disabled, label }: { onClick?: () =
   return <button className="xbtn" onClick={onClick} disabled={disabled} aria-label={label}>✕</button>;
 }
 
-/** Sidhuvud: tillbaka (till startsidan, eller `href`) och rubriken. */
-export function PageHeader({ title, href = "/" }: { title: string; href?: string }) {
+/**
+ * Sidhuvud: tillbaka och rubriken. Utan `href` leder tillbaka till kartan när en promenad pågår och annars till startsidan (Per: karta och
+ * fältdagbok är de två huvudlägena under en promenad; förut kom man till startsidan från fältdagboken).
+ */
+export function PageHeader({ title, href }: { title: string; href?: string }) {
   const t = useT();
+  const v = useWalkView();
+  const toMap = href === undefined && v?.stage === "walking";
+  const to = href ?? (toMap ? "/walk" : "/");
   // A small back chevron before the title (44 px to tap, but only the chevron shows): the page's title is what the eye should land on.
   return (
     <div className="topbar">
       {/* In-app navigation (not a page load), so the session survives. */}
-      <Link className="pageback" href={href} aria-label={t("common.back")}><span aria-hidden="true">‹</span></Link>
+      <Link className="pageback" href={to} aria-label={toMap ? t("common.backToMap") : t("common.back")} data-testid="page-back"><span aria-hidden="true">‹</span></Link>
       <h1 style={{ flex: 1 }}>{title}</h1>
     </div>
   );

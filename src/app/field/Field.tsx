@@ -83,7 +83,7 @@ export function Field() {
 
   return (
     <main className="page">
-      <PageHeader title={t("field.title")} />
+      <PageHeader title={t("field.title")} href="/settings" />
       <div className="pagebody">
         <p className="muted">{t("field.intro")}</p>
         <Link className="btn small" href="/field/camera">{t("spike.title")}</Link>
