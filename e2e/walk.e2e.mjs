@@ -126,6 +126,7 @@ try {
     const btnBg = await page.getByTestId("camera-btn").evaluate((b) => [getComputedStyle(b).backgroundColor, b.disabled]);
     check("kameraknappen är ljusgrön och aktiv", btnBg[0] === "rgb(169, 236, 116)" && btnBg[1] === false, btnBg.join(" "));
     await page.waitForSelector('[data-testid="camera-btn"][data-why="ready"]', { timeout: 5000 });
+    check("kameraknappen avslöjar inte arten (Per)", (await page.getByTestId("camera-btn").innerText()).trim() === "Kamera", await page.getByTestId("camera-btn").innerText());
     // Telefonen riktas mot djuret (kompass = bäringen).
     const bearing = (Math.atan2((target.lon - p.longitude) * Math.cos((p.latitude * Math.PI) / 180), target.lat - p.latitude) * 180) / Math.PI;
     const aim = () => page.evaluate((yaw) => {
@@ -161,6 +162,9 @@ try {
     check("efter fotot går djuret iväg", !me || me.state === "leave" || me.state === "gone", me?.state ?? "borta");
     check("kameraknappen gäller inte längre det fotograferade djuret", after.photoTarget?.id !== target.id);
     // Att djuret sedan försvinner prövas i enhetstestet (world.test.ts); här blandas simulerad och verklig tid.
+    // Arten är en hemlighet (Per): också när arten är fotograferad visas andra djur som frågetecken på kartan.
+    const marks = await page.evaluate(() => [...document.querySelectorAll('[data-testid="animal"]')].filter((m) => m.dataset.caught !== "1").map((m) => m.dataset.known + (m.querySelector(".qring") ? "?" : "")));
+    check("alla djur som inte är fotograferade visas som frågetecken", marks.every((x) => x === "0?"), marks.join(","));
     const col = await page.evaluate(() => window.__tiptoe.getView().collection);
     check("samlingen: 1 art, 1 individ, 1 foto", col.species.length === 1 && col.individuals === 1 && col.photos === 1, JSON.stringify(col));
   }
