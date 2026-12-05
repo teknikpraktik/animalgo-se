@@ -279,11 +279,12 @@ export class WorldEngine {
       if (a.state === "leave") { this.leaveStep(a, dt, t, ev); continue; }
       // Oro: växer med närhet och spelarens tempo, avtar annars. GPS-brus påverkar inte tempot (det kommer från rörelsesensorn).
       const R = sp.detectionM * TEMPO_FACTOR[input.tempo];
-      if (player && input.posOk && d < R) a.alarm += BEHAVIOR.alarmRate * (1 - d / R) * BEHAVIOR.tempoAlarm[input.tempo] * (0.5 + sp.skittish) * EASE[sp.rarity].alarm * dt;
-      else a.alarm = Math.max(0, a.alarm - BEHAVIOR.alarmDecay * dt);
+      // Står spelaren still lugnar sig djuret, också på nära håll (smyg, stanna, smyg: så kommer man nära sällsynta djur).
+      if (player && input.posOk && d < R && input.tempo !== "still") a.alarm += BEHAVIOR.alarmRate * (1 - d / R) * BEHAVIOR.tempoAlarm[input.tempo] * (0.5 + sp.skittish) * EASE[sp.rarity].alarm * dt;
+      else a.alarm = Math.max(0, a.alarm - BEHAVIOR.alarmDecay * (player && input.posOk && d < R ? BEHAVIOR.stillCalmFrac : 1) * dt);
       if (a.alarm >= 1 && player) { this.startFlee(a, player, t, input.tempo, d, ev); continue; }
       // Skygghet (Per): för nära eller oroligt går djuret lugnt undan, bort från spelaren, i stället för att stå still.
-      const tooClose = !!player && input.posOk && d < Math.max(BEHAVIOR.comfortMinM, sp.detectionM * BEHAVIOR.comfortFrac);
+      const tooClose = !!player && input.posOk && d < Math.min(BEHAVIOR.comfortMaxM, Math.max(BEHAVIOR.comfortMinM, sp.detectionM * BEHAVIOR.comfortFrac));
       if (a.alarm >= BEHAVIOR.alertAt) {
         if (a.state !== "alert") { a.state = "alert"; a.disturbed = true; a.roam = undefined; ev.push({ type: "alert", id: a.id, tMs: t }); }
       } else if (a.state === "alert") { a.state = "graze"; ev.push({ type: "calm", id: a.id, tMs: t }); }

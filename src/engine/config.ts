@@ -73,10 +73,14 @@ export const BEHAVIOR = {
    */
   comfortFrac: 0.5,
   comfortMinM: 12,
+  /** Högst så här långt (m): alltid innanför fotoavståndet, så att djuret går att fotografera innan det börjar gå undan. */
+  comfortMaxM: 20,
   retreatFrac: 0.55,
   retreatMinMps: 0.5,
   /** Vaksamt men inte för nära: går undan med `alertWalkFrac` × artens lägsta gångfart (långsammare än man smyger). */
   alertWalkFrac: 1.2,
+  /** Spelaren står still nära djuret: oron avtar med denna andel av den vanliga takten (2026-12-05, med fotoavståndet 30 m). */
+  stillCalmFrac: 0.5,
   roamM: [5, 18] as [number, number],
   roamPauseS: [2, 7] as [number, number],
   /** Efter ett foto går djuret iväg (så här långt, m) och tonar bort (Per). */
@@ -84,11 +88,11 @@ export const BEHAVIOR = {
 } as const;
 
 /**
- * Fotografering (Per, 2026-12-04): kameran kan användas inom `rangeM` från djuret, oavsett om spelaren står still. Kommer djuret längre bort än
+ * Fotografering (Per, 2026-12-04; 30 m från 2026-12-05, förut 40 m): kameran kan användas inom `rangeM` från djuret, oavsett om spelaren står still. Kommer djuret längre bort än
  * `rangeM + closeExtraM` medan kameran är öppen stängs den. Samma avstånd för alla arter; stjärnorna för avståndet räknas mot det.
  */
 export const PHOTO = {
-  rangeM: 40,
+  rangeM: 30,
   closeExtraM: 5,
 } as const;
 

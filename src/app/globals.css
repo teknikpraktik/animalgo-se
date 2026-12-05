@@ -182,7 +182,6 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .toast.good { background: #3f5a2be6; }
 .toast.subtle { opacity: .8; font-size: 14px; }
 .tempo.t-still { color: var(--good); } .tempo.t-sneak { color: var(--ink); } .tempo.t-walk { color: var(--muted); } .tempo.t-run { color: var(--warn); }
-.btn.camera { min-height: 56px; font-size: 17px; }
 .modal .photo { width: 100%; max-height: 48vh; object-fit: contain; background: #000; border-radius: 10px; display: block; margin-bottom: 10px; }
 .result-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .chip.good { color: var(--good); }
@@ -314,20 +313,18 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .amark[data-caught="1"][data-state=flee] .caught { opacity: .45; }
 .amark[data-caught="1"][data-state=gone] .caught { opacity: 0; }
 
-/* Mätare (fälttest 2): på kameraknappen fylls den medan man står still. */
-.btn.camera { position: relative; overflow: hidden; }
-.btn.camera > span:not(.meter) { position: relative; }
-.btn.camera .meter { position: absolute; inset: 0; border-radius: inherit; background: transparent; }
-.btn.camera .meter i { display: block; height: 100%; width: 0; background: #ffffff38; }
-.meter i.run { animation-name: meterfill; animation-timing-function: linear; animation-fill-mode: forwards; }
-.meter i.full { width: 100%; }
-@keyframes meterfill { from { width: 0; } to { width: 100%; } }
-.btn.camera.ready { animation: camready .6s ease-out 1; }
-@keyframes camready { 0% { transform: scale(1); } 40% { transform: scale(1.06); box-shadow: 0 0 0 6px #ffffff40; } 100% { transform: scale(1); } }
-/* Kameraknappen är ljusgrön så fort ett djur är nära nog (Per): tydlig att trycka på. Mätaren fylls i mörkare grönt. */
-.btn.camera, .btn.camera:disabled { background: #a9ec74; color: #17260d; border-color: transparent; opacity: 1; box-shadow: 0 2px 10px #0005; }
-.btn.camera .meter i { background: #4f9a2c66; }
-.btn.camera .count { font-size: 22px; font-weight: 800; letter-spacing: .12em; }
+/*
+ * Kameraknappen (Per, 2026-12-05): en rund knapp med en kamerasymbol i stället för den ljusgröna textknappen. Mörkt glas med en ring i
+ * accentfärgen, som pulserar lugnt när ett djur är inom räckhåll. GPS för svag: dämpad, med texten under.
+ */
+.btn.camera { position: relative; width: 76px; height: 76px; min-height: 76px; padding: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #1a1e17e6; color: var(--ink); border: 3px solid var(--accent); box-shadow: 0 4px 14px #0007, 0 0 0 0 #f2b25c66; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.btn.camera svg { width: 36px; height: 36px; }
+.btn.camera.ready { animation: campulse 2.2s ease-out infinite; }
+.btn.camera:active { transform: scale(.94); background: #2a3024f0; }
+.btn.camera:disabled { opacity: .55; border-color: var(--muted); animation: none; }
+.btn.camera .camlabel { position: absolute; top: 100%; margin-top: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink); text-shadow: 0 1px 3px #000c; }
+@keyframes campulse { 0% { box-shadow: 0 4px 14px #0007, 0 0 0 0 #f2b25c80; } 70% { box-shadow: 0 4px 14px #0007, 0 0 0 14px #f2b25c00; } 100% { box-shadow: 0 4px 14px #0007, 0 0 0 0 #f2b25c00; } }
 
 /* Fältdagboken: reservatskartan och listan (fälttest 2). */
 .fbmap { --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); position: relative; height: 52vh; min-height: 280px; border-radius: var(--radius); overflow: hidden; margin: 8px 0 12px; }

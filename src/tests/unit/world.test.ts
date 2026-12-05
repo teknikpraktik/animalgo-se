@@ -177,7 +177,7 @@ describe("motorn: budget, upptäckt och flykt", () => {
     for (const x of ev) if (x.type === "appear") expect(x.distM).toBeGreaterThanOrEqual(60);
   });
   /** Ett djur rakt fram, och spelaren som går mot det (det kan gå undan) i ett visst tempo tills det är `stopAt` m bort. */
-  const approach = (tempo: "sneak" | "walk" | "run", species: SpeciesId = "lynx", stopAt = 30) => {
+  const approach = (tempo: "sneak" | "walk" | "run", species: SpeciesId = "lynx", stopAt = 30, pause = 0) => {
     const s = newEngineState(T0);
     const e = new WorldEngine(s, env);
     const home = simPoint(500, -500);
@@ -186,13 +186,14 @@ describe("motorn: budget, upptäckt och flykt", () => {
     let t = T0;
     const speed = tempo === "sneak" ? 0.6 : tempo === "walk" ? 1.3 : 3;
     let me = simPoint(500, -590);
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 600; i++) {
       const a = s.active[0], d = haversineM(me, a.pos);
       if (d <= stopAt) break;
-      const k = Math.min(1, speed / d);
-      me = { lat: me.lat + (a.pos.lat - me.lat) * k, lon: me.lon + (a.pos.lon - me.lon) * k };
+      // Med `pause`: stå still `pause` s efter var femte sekund (smyg, stanna, smyg).
+      const still = pause > 0 && i % (5 + pause) >= 5;
+      if (!still) { const k = Math.min(1, speed / d); me = { lat: me.lat + (a.pos.lat - me.lat) * k, lon: me.lon + (a.pos.lon - me.lon) * k }; }
       t += 1000;
-      e.step({ tMs: t, pos: me, tempo, posOk: true, tempoFromMotion: true });
+      e.step({ tMs: t, pos: me, tempo: still ? "still" : tempo, posOk: true, tempoFromMotion: true });
       if (s.active[0].state === "flee" || s.active[0].state === "gone") return { fledAt: haversineM(me, s.active[0].pos), e, t, me };
     }
     return { fledAt: null, e, t, me, can: e.canPhotograph(s.active[0], me) };
@@ -202,8 +203,8 @@ describe("motorn: budget, upptäckt och flykt", () => {
     expect(r.fledAt).not.toBeNull();
     expect(r.fledAt!).toBeGreaterThan(PHOTO.rangeM * 0.5);
   });
-  it("smyg fram till ett lodjur, till fotoavståndet: fotot går att ta, utan att stå still (Per)", () => {
-    const r = approach("sneak", "lynx", PHOTO.rangeM - 2);
+  it("smyg fram till ett lodjur med korta stopp (smyg, stanna, smyg): fotot går att ta", () => {
+    const r = approach("sneak", "lynx", PHOTO.rangeM - 2, 5);
     expect(r.fledAt).toBeNull();
     expect(r.can).toBe(true);
   });
