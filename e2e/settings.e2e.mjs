@@ -81,6 +81,12 @@ try {
     await page.waitForFunction((n) => (document.querySelector('[data-testid="profile-chip"]')?.getAttribute("aria-label") ?? "").includes(n), name, { timeout: 3000 }).catch(() => { ok = false; });
   }
   check("profilväljaren byter profil flera gånger i rad", ok);
+  // Ett tryck utanför dialogrutan stänger den (Per).
+  await page.getByTestId("profile-chip").click();
+  await page.getByTestId("modal-backdrop").waitFor();
+  await page.mouse.click(195, 60);
+  await page.waitForTimeout(300);
+  check("tryck utanför dialogrutan stänger den", (await page.getByTestId("modal-backdrop").count()) === 0);
 } catch (e) {
   check("oväntat fel", false, String(e).split("\n").slice(0, 6).join(" ")); await page.screenshot({ path: `${OUT}/err.png` }).catch(() => undefined);
 } finally {

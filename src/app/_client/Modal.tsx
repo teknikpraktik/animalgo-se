@@ -18,7 +18,8 @@ export function Modal({ title, onClose, children, actions, tone }: { title: stri
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
+    // Ett tryck utanför rutan stänger den, om den får stängas (Per). Obligatoriska beslut (utan onClose) stängs bara med knapparna.
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined} data-testid="modal-backdrop">
       <div className={`modal${tone ? ` ${tone}` : ""}`}>
         <div className="modal-head">
           <h2>{title}</h2>
