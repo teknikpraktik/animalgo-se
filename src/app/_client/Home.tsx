@@ -173,7 +173,7 @@ export function Home() {
             </tbody></table>
             <p>{t("howto.progress.levels")}</p>
             <table><tbody>
-              {([1, 2, 3] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
+              {([1, 2, 3, 4, 5] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
             </tbody></table>
           </div>
         </Modal>

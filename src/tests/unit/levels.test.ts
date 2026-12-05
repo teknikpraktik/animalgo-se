@@ -18,11 +18,12 @@ function square(id: string, x: number, y: number, side: number): Reserve {
   return { id, rings: [ring], areaM2: side * side, createdAt: 0, updatedAt: 0 };
 }
 
-describe("reservatsnivåer (spec: 0 < 1 ha, 1: 1–5, 2: 5–20, 3: > 20 ha)", () => {
+describe("reservatsnivåer (Per 2026-12-05: 1: 2 ha, 2: 8, 3: 25, 4: 50, 5: 100 ha)", () => {
   it("nivå efter areal och vad som saknas till nästa", () => {
-    expect([9_999, 10_000, 49_999, 50_000, 199_999, 200_000].map(levelForArea)).toEqual([0, 1, 1, 2, 2, 3]);
-    expect(toNextLevelM2(30_000)).toBe(20_000);
-    expect(toNextLevelM2(250_000)).toBeNull();
+    expect([19_999, 20_000, 79_999, 80_000, 249_999, 250_000, 499_999, 500_000, 999_999, 1_000_000, 5_000_000].map(levelForArea)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(toNextLevelM2(30_000)).toBe(50_000);
+    expect(toNextLevelM2(600_000)).toBe(400_000);
+    expect(toNextLevelM2(1_200_000)).toBeNull();
   });
   it("nivån gäller i reservatet och 100 m runt det, inte längre bort", () => {
     const idx = new LevelIndex([square("a", -800, -800, 300)]); // 9 ha ⇒ nivå 2
@@ -34,18 +35,30 @@ describe("reservatsnivåer (spec: 0 < 1 ha, 1: 1–5, 2: 5–20, 3: > 20 ha)", (
 });
 
 describe("reservatsdjur: nivån styr sällsynthet", () => {
-  const big = new LevelIndex([square("big", -950, -950, 900)]); // 81 ha ⇒ nivå 3
+  const big = new LevelIndex([square("big", -950, -950, 900)]); // 81 ha ⇒ nivå 4
   const days = Array.from({ length: 12 }, (_, k) => windowOf(Date.UTC(2026, 10, 1 + k, 15, 0, 0))); // skymning
   const cells = [] as ReturnType<typeof cellOf>[];
   for (let x = -900; x <= -100; x += 250) for (let y = -900; y <= -100; y += 250) cells.push(cellOf(simPoint(x, y)));
   const rareShare = (cs: { species: keyof typeof SPECIES }[]) => cs.filter((c) => ["rare", "very_rare"].includes(SPECIES[c.species].rarity)).length / Math.max(1, cs.length);
-  it("i ett nivå 3-reservat är sällsynta och mycket sällsynta arter mycket vanligare än i basvärlden", () => {
+  it("i ett nivå 4-reservat är sällsynta och mycket sällsynta arter mycket vanligare än i basvärlden", () => {
     const base = days.flatMap((w) => cells.flatMap((c) => candidates(c, w, env)));
     const res = days.flatMap((w) => cells.flatMap((c) => reserveCandidates(c, w, env, "p1", big)));
     expect(res.length).toBeGreaterThan(50);
     expect(rareShare(res)).toBeGreaterThan(rareShare(base) * 3);
     expect(res.some((c) => SPECIES[c.species].rarity === "very_rare")).toBe(true);
     expect(base.some((c) => SPECIES[c.species].rarity === "very_rare")).toBe(false);
+  });
+  it("de mycket sällsynta arterna kräver 50 ha (lodjur, varg) eller 100 ha (björn), inte 25 ha (Per)", () => {
+    const l3 = new LevelIndex([square("l3", -950, -950, 520)]); // 27 ha ⇒ nivå 3
+    const l4 = new LevelIndex([square("l4", -950, -950, 900)]); // 81 ha ⇒ nivå 4
+    const l5 = new LevelIndex([square("l5", -1000, -1000, 1050)]); // 110 ha ⇒ nivå 5
+    const of = (idx: LevelIndex) => new Set(days.flatMap((w) => cells.flatMap((c) => reserveCandidates(c, w, env, "p1", idx))).map((c) => c.species));
+    const s3 = of(l3), s4 = of(l4), s5 = of(l5);
+    expect([...s3].some((sp) => SPECIES[sp].rarity === "very_rare")).toBe(false);
+    expect(s4.has("brown_bear")).toBe(false);
+    expect(s4.has("lynx") || s4.has("wolf")).toBe(true);
+    expect(SPECIES.brown_bear.needs?.minLevel).toBe(5);
+    expect(s5.has("lynx") || s5.has("wolf") || s5.has("brown_bear")).toBe(true);
   });
   it("reservatsdjur är per profil, basdjuren är samma för alla", () => {
     const c = cells[0], w = days[0];
@@ -93,9 +106,9 @@ describe("inflyttning och nivåhöjning i sessionen", () => {
       for (let k = 0; k < 12; k++) { t += 1000; fix(pts[pts.length - 1][0], pts[pts.length - 1][1]); }
       await new Promise((r) => setTimeout(r, 30));
     };
-    // Slinga 250 × 250 m i skogen (6,25 ha ⇒ nivå 2 direkt).
+    // Slinga 300 × 300 m i skogen (9 ha ⇒ nivå 2 direkt).
     fix(-900, -400);
-    await walk([[-900, -400], [-900, -150], [-650, -150], [-650, -400], [-900, -400]]);
+    await walk([[-900, -400], [-900, -100], [-600, -100], [-600, -400], [-900, -400]]);
     const v = s.getView();
     expect(v.reserves).toHaveLength(1);
     expect(notices.some((n) => n.endsWith("walk.movedIn"))).toBe(true);

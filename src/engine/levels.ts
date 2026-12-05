@@ -6,29 +6,37 @@ import type { Rarity } from "./species";
  * Reservatsnivåer (spec: Reservat → Reservatsnivåer). Nivån bestäms av reservatets totala areal och gäller inne i reservatet och i en zon runt
  * det. Nivån påverkar sällsynthet, inte antal möten.
  */
-export type Level = 0 | 1 | 2 | 3;
+export type Level = 0 | 1 | 2 | 3 | 4 | 5;
+/** Högsta nivån. */
+export const MAX_LEVEL = 5;
 export const LEVELS = {
-  /** Undre gräns (m²) för nivå 1, 2 och 3. */
-  minAreaM2: [10_000, 50_000, 200_000] as const,
+  /**
+   * Undre gräns (m²) för nivå 1–5. Per 2026-12-05: 20 ha var för lite som högsta nivå. Gränserna är höjda (förut 1, 5 och 20 ha), och
+   * två nivåer är tillagda, 50 och 100 ha, för att man ska behöva gå längre. De mycket sällsynta arterna kräver nivå 4 eller 5.
+   */
+  minAreaM2: [20_000, 80_000, 250_000, 500_000, 1_000_000] as const,
   zoneM: 100,
   /** Klassvikter per nivå. Nivå 0 = utan reservat (samma som RARITY_WEIGHT). */
   rarity: [
     { common: 1, uncommon: 0.3, rare: 0.04, very_rare: 0 },
     { common: 1, uncommon: 0.6, rare: 0.06, very_rare: 0 },
     { common: 1, uncommon: 0.7, rare: 0.25, very_rare: 0 },
+    { common: 1, uncommon: 0.7, rare: 0.3, very_rare: 0 },
     { common: 1, uncommon: 0.7, rare: 0.3, very_rare: 0.08 },
+    { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0.12 },
   ] as Record<Rarity, number>[],
 } as const;
 
 export function levelForArea(m2: number): Level {
-  const [a, b, c] = LEVELS.minAreaM2;
-  return m2 >= c ? 3 : m2 >= b ? 2 : m2 >= a ? 1 : 0;
+  let l = 0;
+  for (const min of LEVELS.minAreaM2) if (m2 >= min) l++;
+  return l as Level;
 }
 
-/** Areal (m²) som saknas till nästa nivå, eller null på nivå 3. */
+/** Areal (m²) som saknas till nästa nivå, eller null på högsta nivån. */
 export function toNextLevelM2(m2: number): number | null {
   const l = levelForArea(m2);
-  return l >= 3 ? null : (LEVELS.minAreaM2 as readonly number[])[l] - m2;
+  return l >= MAX_LEVEL ? null : (LEVELS.minAreaM2 as readonly number[])[l] - m2;
 }
 
 interface Indexed { r: Reserve; level: Level; s: number; n: number; w: number; e: number; rings: LatLon[][] }

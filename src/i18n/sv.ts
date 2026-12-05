@@ -10,6 +10,7 @@ export const sv = {
   "fieldbook.found": "{found} av {total} arter fotograferade",
 
   "common.close": "Stäng",
+  "common.backToMap": "Tillbaka till kartan",
   "common.back": "Tillbaka",
   "common.cancel": "Avbryt",
   "common.ok": "OK",
@@ -240,7 +241,9 @@ export const sv = {
   "walk.observation": "{species} observerad {dir}, cirka {m} m bort",
   "walk.levelHint.1": "ovanliga arter oftare",
   "walk.levelHint.2": "sällsynta arter kan slå sig ner",
-  "walk.levelHint.3": "mycket sällsynta arter",
+  "walk.levelHint.3": "sällsynta arter oftare",
+  "walk.levelHint.4": "lodjur och varg kan dyka upp",
+  "walk.levelHint.5": "också björn",
   "dir.N": "norrut",
   "dir.NE": "åt nordost",
   "dir.E": "österut",

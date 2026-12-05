@@ -65,8 +65,12 @@ try {
   await page.getByTestId("player-Ranger").waitFor();
   check("inställningarna byter inte spelare mitt i en promenad", (await page.getByTestId("player-Ranger").innerText()).includes("Spelar nu"));
   await page.screenshot({ path: `${OUT}/02-settings.png`, fullPage: true });
-  // Till startsidan med tillbakapilen (en omladdning av startsidan under en promenad leder direkt till kartan).
+  // Under en promenad leder tillbakapilen till kartan (Per); därifrån till startsidan via menyn.
   await page.locator(".pageback").click();
+  await page.waitForURL("**/walk/");
+  check("tillbaka från inställningarna leder till kartan under en promenad", true);
+  await page.getByTestId("menu").click();
+  await page.getByTestId("menu-home").click();
   await page.getByTestId("profile-chip").click();
   await page.getByRole("button", { name: "Alva", exact: true }).click();
   await page.waitForFunction(() => /(Profil|Profile): Alva/.test(document.querySelector('[data-testid="profile-chip"]')?.getAttribute("aria-label") ?? ""), null, { timeout: 5000 }).catch(() => undefined);

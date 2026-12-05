@@ -179,7 +179,14 @@ try {
   check("ljud av/på finns i menyn som brytare", await page.getByTestId("sound").isVisible() && (await page.getByTestId("sound").getAttribute("role")) === "switch");
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/07-menu.png` });
-  await page.getByTestId("menu").click();
+  // Karta och fältdagbok är de två huvudlägena (Per): från menyn till fältdagboken, och tillbaka leder till kartan, inte startsidan.
+  await page.getByRole("menuitem", { name: "Fältdagbok" }).click();
+  await page.waitForURL("**/fieldbook/");
+  check("tillbaka från fältdagboken heter \"Tillbaka till kartan\" under en promenad", (await page.getByTestId("page-back").getAttribute("aria-label")) === "Tillbaka till kartan");
+  await page.getByTestId("page-back").click();
+  await page.waitForURL("**/walk/", { timeout: 5000 }).catch(() => undefined);
+  check("tillbaka från fältdagboken leder till kartan", page.url().endsWith("/walk/") && (await view()).stage === "walking", page.url());
+  await page.waitForSelector('[data-testid="map"][data-loaded="true"]', { timeout: 20000 });
   const before = await view();
 
   // Omstart: appen öppnas igen på startsidan. En promenad som är igång öppnas direkt (ingen paus), med reservat, spår och arter kvar.

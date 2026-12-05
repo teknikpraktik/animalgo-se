@@ -141,9 +141,9 @@ export default function GameMap(props: GameMapProps) {
       map.addLayer({ id: "acc", type: "fill", source: "acc", paint: { "fill-color": "#2f7fd8", "fill-opacity": 0.1 } });
       map.addSource("reserves", { type: "geojson", data: fc() });
       // Reservatet: ett ljust, klargrönt genomskinligt lager som syns tydligt också över skogens grönt (fälttest 1), med ljus kant.
-      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], 3, "#ffd84a", 2, "#8fe85a", 1, "#a6f06c", "#b4f57c"], "fill-opacity": 0.5 } });
+      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], 5, "#ffb347", 4, "#ffc94a", 3, "#ffd84a", 2, "#8fe85a", 1, "#a6f06c", "#b4f57c"], "fill-opacity": 0.5 } });
       map.addLayer({ id: "reserves-glow", type: "line", source: "reserves", paint: { "line-color": "#f3ffe6", "line-width": 6, "line-opacity": 0.8 } });
-      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], 3, "#b8860b", "#2e9a1e"], "line-width": ["match", ["get", "level"], 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
+      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], 5, "#a0522d", 4, "#b8860b", 3, "#b8860b", "#2e9a1e"], "line-width": ["match", ["get", "level"], 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
       map.addSource("closure", { type: "geojson", data: fc() });
       map.addLayer({ id: "closure", type: "fill", source: "closure", paint: { "fill-color": "#d9ffb8", "fill-opacity": 0 } });
       map.addSource("animal-prints", { type: "geojson", data: fc() });

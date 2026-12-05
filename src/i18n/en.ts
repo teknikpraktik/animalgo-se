@@ -9,6 +9,7 @@ export const en: Record<MessageKey, string> = {
   "fieldbook.found": "{found} of {total} species photographed",
 
   "common.close": "Close",
+  "common.backToMap": "Back to the map",
   "common.back": "Back",
   "common.cancel": "Cancel",
   "common.ok": "OK",
@@ -239,7 +240,9 @@ export const en: Record<MessageKey, string> = {
   "walk.observation": "{species} sighted to the {dir}, about {m} m away",
   "walk.levelHint.1": "uncommon species more often",
   "walk.levelHint.2": "rare species can settle",
-  "walk.levelHint.3": "very rare species",
+  "walk.levelHint.3": "rare species more often",
+  "walk.levelHint.4": "lynx and wolf can appear",
+  "walk.levelHint.5": "bear as well",
   "dir.N": "north",
   "dir.NE": "northeast",
   "dir.E": "east",

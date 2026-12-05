@@ -165,7 +165,7 @@ export interface Resident {
   home: LatLon;
   reserveId: string;
   since: number;
-  reason: "moved_in" | "level2" | "level3";
+  reason: "moved_in" | "level2" | "level3" | "level4" | "level5";
 }
 
 /** Den inflyttades kandidat i ett fönster: samma individ, ny tomgångsbana per fönster. */
