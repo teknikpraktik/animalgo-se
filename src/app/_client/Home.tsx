@@ -37,12 +37,11 @@ const Icon = {
   paw: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="15.6" rx="4.6" ry="3.9" /><ellipse cx="6.4" cy="9.4" rx="1.9" ry="2.4" /><ellipse cx="10" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="14" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="17.6" cy="9.4" rx="1.9" ry="2.4" /></g></svg>,
   tree: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 6.5 10.5h3L5.5 16h5v4.5h3V16h5l-4-5.5h3Z" fill="currentColor" /></svg>,
   compass: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.9" /><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1Z" fill="currentColor" /></svg>,
-  book: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 5.2c2.9-1 5.8-.6 8.5 1.1v13c-2.7-1.7-5.6-2.1-8.5-1.1Zm17 0c-2.9-1-5.8-.6-8.5 1.1v13c2.7-1.7 5.6-2.1 8.5-1.1Z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" /></svg>,
 };
 
 /**
  * Startskärmen (fälttest 2, ny startsida): toppfält med spelare, hjälp och inställningar; logotypen och "Hur vild är du?"; två kort för
- * artsamlingen och reservatsytan; Ge dig ut; Fältdagbok. Inga poäng: upptäckten är belöningen.
+ * artsamlingen och reservatsytan; Nu kör vi!; Mina djur. Inga poäng: upptäckten är belöningen.
  */
 export function Home() {
   const t = useT();
@@ -145,7 +144,7 @@ export function Home() {
         ) : (
           <button className="btn primary homego" onClick={start} disabled={!ctx} data-testid="home-start">{Icon.compass}{t("home.startWalk")}</button>
         )}
-        <Link className="btn homebook" href="/fieldbook" data-testid="home-fieldbook">{Icon.book}{t("home.fieldbook")}</Link>
+        <Link className="btn homebook" href="/fieldbook" data-testid="home-fieldbook">{Icon.paw}{t("home.fieldbook")}</Link>
       </section>
       {stale && v?.walk && (
         <Modal title={t("home.staleTitle", { when: new Date(v.lastActiveAtMs ?? v.walk.startedAt).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) })} actions={<>

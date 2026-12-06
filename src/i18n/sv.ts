@@ -6,7 +6,7 @@ import { BRAND } from "@/config/brand";
 export const sv = {
   "app.name": BRAND.name,
   "home.manageProfiles": "Hantera spelare",
-  "howto.progress.collection": "Varje ny art och varje ny individ du fotograferar räknas i fältdagboken. Det finns {total} arter att upptäcka och många individer av varje art. Fotograferar du samma individ igen sparas bilden, men den räknas bara en gång. Färgen visar hur sällsynt arten är:",
+  "howto.progress.collection": "Varje ny art och varje ny individ du fotograferar räknas i Mina djur. Det finns {total} arter att upptäcka och många individer av varje art. Fotograferar du samma individ igen sparas bilden, men den räknas bara en gång. Färgen visar hur sällsynt arten är:",
   "fieldbook.found": "{found} av {total} arter fotograferade",
 
   "common.close": "Stäng",
@@ -17,8 +17,8 @@ export const sv = {
   "common.update": "Uppdatera",
   "common.updateAvailable": `En ny version av ${BRAND.prose.sv} finns.`,
 
-  "home.startWalk": "Ge dig ut",
-  "home.fieldbook": "Fältdagbok",
+  "home.startWalk": "Nu kör vi!",
+  "home.fieldbook": "Mina djur",
   "home.comingSoon": "Kommer snart",
 
   "map.locating": "Söker position …",
@@ -78,7 +78,7 @@ export const sv = {
 
 
 
-  "walk.start": "Ge dig ut",
+  "walk.start": "Nu kör vi!",
   "walk.end": "Avsluta",
   "walk.endConfirm": "Avsluta promenaden?",
   "walk.endBody": "Spåret och reservaten sparas. Djuren som är kvar försvinner.",
@@ -93,7 +93,7 @@ export const sv = {
   "menu.homeHint": "Promenaden fortsätter i bakgrunden",
   "howto.link": "Hur funkar det?",
   "howto.title": "Så spelar du",
-  "howto.ok": "Nu kör vi",
+  "howto.ok": "Okej!",
   "howto.walk.title": "Gå ut",
   "howto.walk.body": "Starta en promenad. Kartan visar var du är, och djuren finns runt omkring dig i verkligheten.",
   "howto.tracks.title": "Följ spåren",
@@ -101,7 +101,7 @@ export const sv = {
   "howto.sneak.title": "Smyg närmare",
   "howto.sneak.body": "Gå långsamt mot djuret. Går du för fort blir det oroligt och springer iväg, men vanliga djur stannar oftast en bit bort: följ spåren och försök igen.",
   "howto.photo.title": "Fotografera",
-  "howto.photo.body": "När du är inom 30 m från ett djur visas kameraknappen. Tryck på den, så öppnas kameran. Håll upp telefonen mot djuret, zooma med reglaget till höger om du vill, och ta bilden. Kommer djuret längre bort stängs kameran. Kommer djuret med på bilden hamnar det i din samling, och sedan går det sin väg. Alla bilder sparas i fältdagboken.",
+  "howto.photo.body": "När du är inom 30 m från ett djur visas kameraknappen. Tryck på den, så öppnas kameran. Håll upp telefonen mot djuret, zooma med reglaget till höger om du vill, och ta bilden. Kommer djuret längre bort stängs kameran. Kommer djuret med på bilden hamnar det i din samling, och sedan går det sin väg. Alla bilder sparas i Mina djur.",
   "howto.reserve.title": "Skapa reservat",
   "howto.reserve.body": "Gå en sluten slinga, till exempel runt ett kvarter. Området blir ditt reservat, och större reservat lockar ovanligare djur.",
   "howto.safety.title": "Säkerhet",
@@ -275,7 +275,7 @@ export const sv = {
   "fieldbook.latestSighting": "Senaste fyndet",
   "home.individuals.one": "{n} individ",
   "home.individuals.other": "{n} individer",
-  "fieldbook.title": "Fältdagbok",
+  "fieldbook.title": "Mina djur",
   "fieldbook.tabAnimals": "Djur",
   "fieldbook.tabReserves": "Reservat",
   "fieldbook.noReserves": "Inga reservat än. Gå en slinga och kom tillbaka till ungefär samma ställe som du började, så blir ytan innanför ditt reservat.",
@@ -314,7 +314,7 @@ export const sv = {
   "settings.create": "Skapa",
   "settings.newName": "Namn",
   "settings.diagnostics": "Fälttest",
-  "home.statSpeciesAria": "Fotograferade arter: {found} av {total}, {individuals}. Öppna fältdagboken",
+  "home.statSpeciesAria": "Fotograferade arter: {found} av {total}, {individuals}. Öppna Mina djur",
   "home.statReserveAria": "Dina reservat: {ha} hektar sammanlagt. Du har promenerat {km} km. Visa reservaten",
   "home.walked": "{km} km promenerat",
   "home.statSpecies": "Fotograferade arter",
@@ -328,7 +328,7 @@ export const sv = {
   "home.settings": "Inställningar",
 
   "backup.title": "Säkerhetskopia",
-  "backup.warning": "Allt sparas bara i den här telefonen. Rensar du webbläsardata eller tar bort appen försvinner reservat, foton och fältdagbok. Exportera regelbundet.",
+  "backup.warning": "Allt sparas bara i den här telefonen. Rensar du webbläsardata eller tar bort appen försvinner reservat, foton och allt i Mina djur. Exportera regelbundet.",
   "backup.storage": "Lagring: {used} av {quota}",
   "backup.persisted": "Beständig lagring: {state}",
   "backup.lastExport": "Senast exporterad: {date}",

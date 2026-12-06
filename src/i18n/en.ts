@@ -5,7 +5,7 @@ import type { MessageKey } from "./sv";
 export const en: Record<MessageKey, string> = {
   "app.name": BRAND.name,
   "home.manageProfiles": "Manage players",
-  "howto.progress.collection": "Every new species and every new individual you photograph counts in the field journal. There are {total} species to discover and many individuals of each. If you photograph the same individual again the picture is saved, but it only counts once. The colour shows how rare the species is:",
+  "howto.progress.collection": "Every new species and every new individual you photograph counts in My Animals. There are {total} species to discover and many individuals of each. If you photograph the same individual again the picture is saved, but it only counts once. The colour shows how rare the species is:",
   "fieldbook.found": "{found} of {total} species photographed",
 
   "common.close": "Close",
@@ -16,8 +16,8 @@ export const en: Record<MessageKey, string> = {
   "common.update": "Update",
   "common.updateAvailable": `A new version of ${BRAND.prose.en} is available.`,
 
-  "home.startWalk": "Explore",
-  "home.fieldbook": "Field journal",
+  "home.startWalk": "Let’s Go!",
+  "home.fieldbook": "My Animals",
   "home.comingSoon": "Coming soon",
 
   "map.locating": "Finding your position …",
@@ -77,7 +77,7 @@ export const en: Record<MessageKey, string> = {
 
 
 
-  "walk.start": "Explore",
+  "walk.start": "Let’s Go!",
   "walk.end": "End",
   "walk.endConfirm": "End the walk?",
   "walk.endBody": "Your track and reserves are saved. The animals still around will leave.",
@@ -92,7 +92,7 @@ export const en: Record<MessageKey, string> = {
   "menu.homeHint": "The walk continues in the background",
   "howto.link": "How does it work?",
   "howto.title": "How to play",
-  "howto.ok": "Let's go",
+  "howto.ok": "Got it!",
   "howto.walk.title": "Go outside",
   "howto.walk.body": "Start a walk. The map shows where you are, and the animals are around you in the real world.",
   "howto.tracks.title": "Follow the tracks",
@@ -100,7 +100,7 @@ export const en: Record<MessageKey, string> = {
   "howto.sneak.title": "Sneak closer",
   "howto.sneak.body": "Walk slowly towards the animal. If you move too fast it gets nervous and runs off, but common animals usually stop a little way off: follow the tracks and try again.",
   "howto.photo.title": "Take the photo",
-  "howto.photo.body": "When you are within 30 m of an animal, the camera button appears. Tap it to open the camera. Hold the phone up towards the animal, zoom with the slider on the right if you like, and take the photo. If the animal moves further away, the camera closes. If the animal is in the picture it joins your collection, and then it walks away. Every photo is saved in the field journal.",
+  "howto.photo.body": "When you are within 30 m of an animal, the camera button appears. Tap it to open the camera. Hold the phone up towards the animal, zoom with the slider on the right if you like, and take the photo. If the animal moves further away, the camera closes. If the animal is in the picture it joins your collection, and then it walks away. Every photo is saved in My Animals.",
   "howto.reserve.title": "Create reserves",
   "howto.reserve.body": "Walk a closed loop, for example around a block. The area becomes your reserve, and bigger reserves attract rarer animals.",
   "howto.safety.title": "Safety",
@@ -274,7 +274,7 @@ export const en: Record<MessageKey, string> = {
   "fieldbook.latestSighting": "Latest sighting",
   "home.individuals.one": "{n} individual",
   "home.individuals.other": "{n} individuals",
-  "fieldbook.title": "Field journal",
+  "fieldbook.title": "My Animals",
   "fieldbook.tabAnimals": "Animals",
   "fieldbook.tabReserves": "Reserves",
   "fieldbook.noReserves": "No reserves yet. Walk a loop and come back to roughly where you started, and the area inside becomes your reserve.",
@@ -313,7 +313,7 @@ export const en: Record<MessageKey, string> = {
   "settings.create": "Create",
   "settings.newName": "Name",
   "settings.diagnostics": "Field test",
-  "home.statSpeciesAria": "Species photographed: {found} of {total}, {individuals}. Open the field journal",
+  "home.statSpeciesAria": "Species photographed: {found} of {total}, {individuals}. Open My Animals",
   "home.statReserveAria": "Your reserves: {ha} hectares in total. You have walked {km} km. Show your reserves",
   "home.walked": "{km} km walked",
   "home.statSpecies": "Species photographed",
@@ -327,7 +327,7 @@ export const en: Record<MessageKey, string> = {
   "home.settings": "Settings",
 
   "backup.title": "Backup",
-  "backup.warning": "Everything is stored only on this phone. If you clear browser data or remove the app, your reserves, photos and field journal are lost. Export regularly.",
+  "backup.warning": "Everything is stored only on this phone. If you clear browser data or remove the app, your reserves, photos and everything in My Animals are lost. Export regularly.",
   "backup.storage": "Storage: {used} of {quota}",
   "backup.persisted": "Persistent storage: {state}",
   "backup.lastExport": "Last exported: {date}",

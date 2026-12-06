@@ -7,7 +7,7 @@ try {
   await page.goto(base + "/");
   await page.getByTestId("home-start").waitFor({ timeout: 10000 });
   await page.waitForFunction(() => !document.querySelector('[data-testid="home-start"]')?.hasAttribute("disabled"), null, { timeout: 10000 });
-  check("startsidan visar Ge dig ut", (await page.getByTestId("home-start").innerText()).includes("Ge dig ut"));
+  check("startsidan visar Nu kör vi!", (await page.getByTestId("home-start").innerText()).includes("Nu kör vi!"));
   check("startsidan har ingen tagline (Per)", (await page.locator(".homehead .tagline").count()) === 0);
   check("uppmaning att installera före första promenaden", await page.getByTestId("install").isVisible());
   // Varumärket Animal Go: logotyp (versaler), webbläsartitel, iOS-titel, manifest; logotypen klipps inte.
@@ -28,8 +28,8 @@ try {
   check("Hjälpen förklarar samlingen och reservaten, utan poäng och titlar", /16 arter/.test(prog) && /100 ha/.test(prog) && /50 ha/.test(prog) && !/poäng|Mästerranger|Nykomling/i.test(prog), prog.split("\n").slice(0, 3).join(" · "));
   await page.getByTestId("howto-progress").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${OUT}/01b-howto-progress.png` });
-  await page.getByText("Nu kör vi", { exact: true }).click();
-  check("startsidan har två knappar (Ge dig ut, Fältdagbok), hjälp och inställningar uppe till höger, ingen fälttestknapp", (await page.locator(".homebottom > .btn").count()) === 2 && (await page.locator(".hometop-icons .iconlink").count()) === 2 && (await page.getByText("Fälttest").count()) === 0);
+  await page.getByText("Okej!", { exact: true }).click();
+  check("startsidan har två knappar (Nu kör vi!, Mina djur), hjälp och inställningar uppe till höger, ingen fälttestknapp", (await page.locator(".homebottom > .btn").count()) === 2 && (await page.locator(".hometop-icons .iconlink").count()) === 2 && (await page.getByText("Fälttest").count()) === 0);
   check("startsidan visar inga poäng eller titlar", !/poäng|Nykomling|Spårare/i.test(await page.locator("main").innerText()));
   await page.waitForFunction(() => !document.querySelector('[data-testid="home-start"]')?.hasAttribute("disabled"), null, { timeout: 10000 });
   await page.getByTestId("home-start").click();
