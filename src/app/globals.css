@@ -421,3 +421,29 @@ p.good { color: var(--good); margin: 0; }
 .btn.primary:disabled { background: #ffffff1f; color: var(--muted); opacity: 1; }
 /* Efter ett foto går djuret iväg och tonas bort långsamt (Per). */
 .amark[data-state=leave] .adot { opacity: .25; transition: opacity 8s linear, transform .3s; }
+/* Mina reservat (Per 2026-12-06): nivåstegen, storlekarna i skala och raderna. */
+.homerow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.homerow .btn.homebook { padding-left: 8px; padding-right: 8px; gap: 8px; white-space: nowrap; }
+.chip.chiplink { color: var(--ink); text-decoration: none; border: 1px solid #ffffff2e; }
+.reshead h3 { font-size: var(--fs-h2); margin: 0 0 2px; }
+.reshead p { margin: 2px 0; }
+.small { font-size: var(--fs-sm); }
+.ladder { margin: 14px 4px 4px; }
+.ladder-track { position: relative; height: 10px; border-radius: 5px; background: #ffffff2b; margin: 0 10% 0 0; }
+.ladder-track i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #a6f06c, #8fe85a 40%, #ffd84a 60%, #ffb347); }
+.ladder-me { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--ink); border: 3px solid var(--accent); box-shadow: 0 1px 4px #0008; }
+.ladder-steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(5, 1fr); margin-right: 10%; }
+.ladder-steps li { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--muted); font-size: 12px; text-align: right; }
+.ladder-steps li b { display: grid; place-items: center; width: 26px; height: 26px; margin-right: -13px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); font-size: 14px; background: #1f231ccc; }
+.ladder-steps li span { margin-right: -13px; white-space: nowrap; }
+.ladder-steps li.on b { background: var(--c); color: #1f231c; }
+.ladder-steps li.on { color: var(--ink); }
+.sizes { margin: 0; padding: 12px; border-radius: var(--radius); background: var(--card); }
+.sizes svg { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+.sizes figcaption { display: flex; justify-content: center; gap: 18px; margin-top: 8px; font-size: var(--fs-sm); color: var(--muted); }
+.sizes .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.sizes .sw.me { background: var(--accent); opacity: .8; }
+.sizes .sw.pitch { background: #3f8f3a; border: 1px solid #fff; }
+.resrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.reslevel { padding: 2px 8px; border-radius: 999px; border: 1.5px solid var(--c); color: var(--c); font-size: 12px; font-weight: 700; }
+.fbreserve .homecard-bar { margin-top: 6px; }

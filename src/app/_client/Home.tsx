@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { MAX_LEVEL, levelForArea } from "@/engine/levels";
+import { ladderPos } from "../reserves/Reserves";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ALL_SPECIES, SPECIES } from "@/engine/species";
 import { plural } from "@/i18n";
@@ -86,7 +88,10 @@ export function Home() {
   const individuals = v?.collection.individuals ?? 0;
   const individualsText = t(`home.individuals.${plural(individuals)}`, { n: individuals });
   const total = ALL_SPECIES.length;
-  const haNum = (v?.totalAreaM2 ?? 0) / 10_000;
+  // Varje reservat räknas för sig (Per 2026-12-06): kortet visar det största reservatet, inte summan.
+  const bigM2 = Math.max(0, ...(v?.reserves ?? []).map((r) => r.areaM2));
+  const bigLevel = levelForArea(bigM2);
+  const haNum = bigM2 / 10_000;
   // Stora reservat i hela hektar, så att värdet ryms på en rad i kortet.
   const ha = haNum.toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: haNum >= 100 ? 0 : 1 });
   const km = (totalWalkedM(v ?? { walkedM: 0, walk: null }) / 1000).toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -127,12 +132,12 @@ export function Home() {
               <span className="homecard-sub" aria-hidden="true" data-testid="stat-individuals">{individualsText}</span>
               <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
             </Link>
-            <Link className="homecard" href="/fieldbook#reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha, km })}>
+            <Link className="homecard" href="/reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha, km, level: bigLevel })}>
               <span className="homecard-icon" aria-hidden="true">{Icon.tree}</span>
               <b aria-hidden="true">{ha} ha</b>
               <span className="homecard-label" aria-hidden="true">{t("home.statReserve")}</span>
               <span className="homecard-sub" aria-hidden="true" data-testid="stat-walked">{t("home.walked", { km })}</span>
-              <span className="homecard-bar spacer" aria-hidden="true" />
+              <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${(ladderPos(bigM2) / MAX_LEVEL) * 100}%` }} /></span>
             </Link>
           </div>
         )}
@@ -144,7 +149,10 @@ export function Home() {
         ) : (
           <button className="btn primary homego" onClick={start} disabled={!ctx} data-testid="home-start">{Icon.compass}{t("home.startWalk")}</button>
         )}
-        <Link className="btn homebook" href="/fieldbook" data-testid="home-fieldbook">{Icon.paw}{t("home.fieldbook")}</Link>
+        <div className="homerow">
+          <Link className="btn homebook" href="/fieldbook" data-testid="home-fieldbook">{Icon.paw}{t("home.fieldbook")}</Link>
+          <Link className="btn homebook" href="/reserves" data-testid="home-reserves">{Icon.tree}{t("home.reserves")}</Link>
+        </div>
       </section>
       {stale && v?.walk && (
         <Modal title={t("home.staleTitle", { when: new Date(v.lastActiveAtMs ?? v.walk.startedAt).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) })} actions={<>

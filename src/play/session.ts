@@ -82,7 +82,7 @@ export interface WalkView {
   /** Kort meddelande till spelaren (inflyttning, ny nivå, observation). `id` ändras för varje nytt. */
   notice: { id: number; key: NoticeKey; vars: Record<string, string | number> } | null;
   /** Reservatet spelaren står i: nivå och vad som krävs för nästa (spec: kartan visar nivån och nästa mål). */
-  levelInfo: { level: Level; areaM2: number; toNextM2: number | null } | null;
+  levelInfo: { id: string; level: Level; areaM2: number; toNextM2: number | null } | null;
   /** Annonserade observationer (ungefärlig plats). */
   sightings: { id: string; species: SpeciesId; lat: number; lon: number; untilMs: number }[];
   /** Spår mot djur som ännu inte syns. */
@@ -449,7 +449,7 @@ export class WalkSession {
       if (pos && this.env) this.setAmbience(ambienceFor(this.env.habitat(pos), this.env.waterDistM(pos, 61, 2000)));
     }
     const inRes = pos ? this.engine.levels.reserveAt(pos) : null;
-    const levelInfo = inRes ? { level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
+    const levelInfo = inRes ? { id: inRes.id, level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
     const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}) }));
