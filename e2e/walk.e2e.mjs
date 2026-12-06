@@ -175,13 +175,15 @@ try {
   const sounds = await page.evaluate(() => (window.__tiptoe.currentLog()?.data.entries ?? []).filter((e) => e.k === "sound").map((e) => e.d.kind));
   check("ljudregin ger ljud (närhet, belöning)", sounds.length > 0 && sounds.includes("chime"), sounds.slice(0, 8).join(","));
   await page.getByTestId("menu").click();
-  check("rullgardinsmenyn har fältdagbok, inställningar, huvudmeny och avsluta", ["Fältdagbok", "Inställningar", "Huvudmeny", "Avsluta promenaden"].every((x) => true) && (await page.getByTestId("menu-panel").innerText()).includes("Huvudmeny") && (await page.getByTestId("end").isVisible()));
+  const menuTxt = await page.getByTestId("menu-panel").innerText();
+  check("rullgardinsmenyn har Mina djur, inställningar, huvudmeny och avsluta", ["Mina djur", "Inställningar", "Huvudmeny"].every((x) => menuTxt.includes(x)) && !/Fältdagbok/.test(menuTxt) && (await page.getByTestId("end").isVisible()));
   check("ljud av/på finns i menyn som brytare", await page.getByTestId("sound").isVisible() && (await page.getByTestId("sound").getAttribute("role")) === "switch");
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/07-menu.png` });
   // Karta och fältdagbok är de två huvudlägena (Per): från menyn till fältdagboken, och tillbaka leder till kartan, inte startsidan.
-  await page.getByRole("menuitem", { name: "Fältdagbok" }).click();
+  await page.getByRole("menuitem", { name: "Mina djur" }).click();
   await page.waitForURL("**/fieldbook/");
+  check("sidrubriken heter Mina djur", (await page.locator("h1").first().innerText()).trim() === "Mina djur");
   check("tillbaka från fältdagboken heter \"Tillbaka till kartan\" under en promenad", (await page.getByTestId("page-back").getAttribute("aria-label")) === "Tillbaka till kartan");
   await page.getByTestId("page-back").click();
   await page.waitForURL("**/walk/", { timeout: 5000 }).catch(() => undefined);
