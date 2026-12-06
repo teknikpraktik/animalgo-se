@@ -176,7 +176,7 @@ try {
   check("ljudregin ger ljud (närhet, belöning)", sounds.length > 0 && sounds.includes("chime"), sounds.slice(0, 8).join(","));
   await page.getByTestId("menu").click();
   const menuTxt = await page.getByTestId("menu-panel").innerText();
-  check("rullgardinsmenyn har Mina djur, inställningar, huvudmeny och avsluta", ["Mina djur", "Inställningar", "Huvudmeny"].every((x) => menuTxt.includes(x)) && !/Fältdagbok/.test(menuTxt) && (await page.getByTestId("end").isVisible()));
+  check("rullgardinsmenyn har Mina djur, inställningar, huvudmeny och avsluta", ["Mina djur", "Mina reservat", "Inställningar", "Huvudmeny"].every((x) => menuTxt.includes(x)) && !/Fältdagbok/.test(menuTxt) && (await page.getByTestId("end").isVisible()));
   check("ljud av/på finns i menyn som brytare", await page.getByTestId("sound").isVisible() && (await page.getByTestId("sound").getAttribute("role")) === "switch");
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/07-menu.png` });
@@ -188,6 +188,24 @@ try {
   await page.getByTestId("page-back").click();
   await page.waitForURL("**/walk/", { timeout: 5000 }).catch(() => undefined);
   check("tillbaka från fältdagboken leder till kartan", page.url().endsWith("/walk/") && (await view()).stage === "walking", page.url());
+  await page.waitForSelector('[data-testid="map"][data-loaded="true"]', { timeout: 20000 });
+  // Mina reservat (Per): ytan på kartan visar reservatets egen storlek och leder till Mina reservat med nivåstegen.
+  const chipTxt = await page.getByTestId("area").innerText();
+  check("kartans yta visar reservatets storlek", /^1,\d ha$/.test(chipTxt.trim()), chipTxt);
+  await page.getByTestId("area").click();
+  await page.waitForURL(/\/reserves\/#r=/, { timeout: 5000 }).catch(() => undefined);
+  await page.getByTestId("level-ladder").waitFor({ timeout: 5000 });
+  const resHead = await page.getByTestId("reserves-head").innerText();
+  check("ett tryck på ytan öppnar Mina reservat med reservatets storlek och nivåstegen", (await page.locator("h1").first().innerText()).trim() === "Mina reservat" && resHead.includes(chipTxt.trim()) && (await page.locator('[data-testid^="ladder-step-"]').count()) === 5, resHead.replace(/\n/g, " "));
+  check("under 2 ha: ingen nivå än, och det som saknas till nivå 1 visas", /Ingen nivå än/.test(resHead) && /0,\d ha kvar till nivå 1/.test(resHead), resHead.replace(/\n/g, " "));
+  check("storlekarna i skala med ditt reservat och en fotbollsplan", (await page.getByTestId("size-me").count()) === 1 && /fotbollsplan/.test(await page.getByTestId("size-squares").innerText()));
+  await page.locator('[data-testid="reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
+  check("Mina reservat visar reservaten på en karta och i en lista", (await page.getByTestId("reserve-row").count()) === 1);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/06b-reserves.png`, fullPage: true });
+  await page.getByTestId("page-back").click();
+  await page.waitForURL("**/walk/", { timeout: 5000 }).catch(() => undefined);
+  check("tillbaka från Mina reservat leder till kartan", page.url().endsWith("/walk/"), page.url());
   await page.waitForSelector('[data-testid="map"][data-loaded="true"]', { timeout: 20000 });
   const before = await view();
 
@@ -211,7 +229,7 @@ try {
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
-  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/16\s+Fotograferade arter\s+1 individ\b/.test(stats) && /ha\s+Dina reservat/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
+  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/16\s+Fotograferade arter\s+1 individ\b/.test(stats) && /ha\s+Största reservatet/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
@@ -232,15 +250,12 @@ try {
   await page.locator(".modal .photo").waitFor({ timeout: 5000 });
   check("fotot öppnas i stort format", true);
   await page.screenshot({ path: `${OUT}/06-fieldbook.png` });
-  // Reservaten i fältdagboken: en karta (zoomad till det största) och en lista.
+  // Gamla länkar till fältdagbokens reservatsflik leder till Mina reservat.
   await page.keyboard.press("Escape").catch(() => undefined);
-  await page.goto(base + "/fieldbook/");
-  await page.getByTestId("fb-tab-reserves").click();
-  await page.locator('[data-testid="fb-reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
-  const nRes = await page.getByTestId("fb-reserve").count();
-  check("fältdagboken visar reservaten på en karta och i en lista", nRes >= 1, `${nRes} reservat`);
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: `${OUT}/06b-fieldbook-reserves.png` });
+  await page.goto(base + "/");
+  await page.goto(base + "/fieldbook/#reserves");
+  await page.waitForURL("**/reserves/", { timeout: 5000 }).catch(() => undefined);
+  check("/fieldbook#reserves leder till Mina reservat", page.url().endsWith("/reserves/"), page.url());
   // Fälttestsidan: diagnostik och promenadens logg.
   await page.goto(base + "/field/");
   await page.getByTestId("log").first().waitFor({ timeout: 5000 });

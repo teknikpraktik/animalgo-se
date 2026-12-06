@@ -29,7 +29,7 @@ try {
   await page.getByTestId("howto-progress").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${OUT}/01b-howto-progress.png` });
   await page.getByText("Okej!", { exact: true }).click();
-  check("startsidan har två knappar (Nu kör vi!, Mina djur), hjälp och inställningar uppe till höger, ingen fälttestknapp", (await page.locator(".homebottom > .btn").count()) === 2 && (await page.locator(".hometop-icons .iconlink").count()) === 2 && (await page.getByText("Fälttest").count()) === 0);
+  check("startsidan har knapparna Nu kör vi!, Mina djur och Mina reservat, hjälp och inställningar uppe till höger, ingen fälttestknapp", (await page.locator(".homebottom > .btn").count()) === 1 && (await page.locator(".homerow > .btn").count()) === 2 && (await page.locator(".hometop-icons .iconlink").count()) === 2 && (await page.getByText("Fälttest").count()) === 0);
   check("startsidan visar inga poäng eller titlar", !/poäng|Nykomling|Spårare/i.test(await page.locator("main").innerText()));
   await page.waitForFunction(() => !document.querySelector('[data-testid="home-start"]')?.hasAttribute("disabled"), null, { timeout: 10000 });
   await page.getByTestId("home-start").click();

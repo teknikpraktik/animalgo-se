@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
-import { levelForArea } from "@/engine/levels";
-import type { Reserve } from "@/geo/reserves/reserves";
+import { useRouter } from "next/navigation";
 import { fieldBook, type SpeciesEntry } from "@/engine/progress";
 import { SPECIES } from "@/engine/species";
 import { Repo, type Observation } from "@/storage/repo";
@@ -14,47 +12,6 @@ import { plural } from "@/i18n";
 import { useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { asciiFileName } from "@/config/brand";
-
-const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
-const fmtHa = (m2: number) => (m2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: m2 < 100_000 ? 1 : 0 });
-/** Ett reservats utbredning [väst, syd, öst, nord] (yttre ringen). */
-const bboxOf = (r: Reserve): [number, number, number, number] => {
-  let w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
-  for (const [lon, lat] of r.rings[0] ?? []) { w = Math.min(w, lon); e = Math.max(e, lon); so = Math.min(so, lat); n = Math.max(n, lat); }
-  return [w, so, e, n];
-};
-
-/**
- * Fältdagbokens reservatsdel (fälttest 2): alla profilens reservat på en karta som går att zooma och dra, och en lista. Kartan zoomar först
- * till det största reservatet; ett tryck i listan zoomar till det reservatet.
- */
-function ReservesTab({ reserves, totalM2 }: { reserves: Reserve[]; totalM2: number }) {
-  const t = useT();
-  const sorted = useMemo(() => [...reserves].sort((a, b) => b.areaM2 - a.areaM2), [reserves]);
-  const [sel, setSel] = useState<string | null>(null);
-  const cur = sorted.find((r) => r.id === sel) ?? sorted[0] ?? null;
-  const fitTo = useMemo(() => (cur ? { id: cur.id, bbox: bboxOf(cur) } : null), [cur]);
-  const rings = useMemo(() => sorted.map((r) => r.rings), [sorted]);
-  const levels = useMemo(() => sorted.map((r) => levelForArea(r.areaM2)), [sorted]);
-  if (!sorted.length) return <p className="muted" data-testid="fb-reserves-empty">{t("fieldbook.noReserves")}</p>;
-  return (
-    <>
-      <p className="muted">{t("fieldbook.reservesSummary", { n: sorted.length, ha: fmtHa(totalM2) })}</p>
-      <div className="fbmap" data-testid="fb-reserves-map">
-        <GameMap player={null} reserves={rings} reserveLevels={levels} fitTo={fitTo} zoom={14} scale />
-      </div>
-      <div className="fbreserves">
-        {sorted.map((r, i) => (
-          <button key={r.id} className={`fbreserve ${cur?.id === r.id ? "on" : ""}`} onClick={() => setSel(r.id)} data-testid="fb-reserve">
-            <b>{t("fieldbook.reserveName", { n: i + 1 })}</b>
-            <span>{fmtHa(r.areaM2)} ha · {t("fieldbook.reserveLevel", { level: levelForArea(r.areaM2) })}</span>
-            <span className="muted">{new Date(r.createdAt).toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" })}</span>
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
 
 /** Ett foto ur IndexedDB som objekt-URL (släpps när komponenten försvinner). */
 function usePhotoUrl(repo: Repo | null, id: string | null): { url: string; blob: Blob } | null {
@@ -85,9 +42,9 @@ export function FieldBookPage() {
   const [obs, setObs] = useState<Observation[]>([]);
   const [manifest, setManifest] = useState<AnimalManifest | null>(null);
   const [open, setOpen] = useState<SpeciesEntry | null>(null);
-  const [tab, setTab] = useState<"animals" | "reserves">("animals");
-  // Startsidans reservatskort länkar hit med #reserves.
-  useEffect(() => { if (window.location.hash === "#reserves") setTab("reserves"); }, []);
+  const router = useRouter();
+  // Reservaten har en egen sida, Mina reservat (Per 2026-12-06). Gamla länkar med #reserves leder dit.
+  useEffect(() => { if (window.location.hash === "#reserves") router.replace("/reserves"); }, [router]);
   const [photo, setPhoto] = useState<string | null>(null);
   const big = usePhotoUrl(repo, photo);
   const profileId = v?.profile?.id;
@@ -105,13 +62,8 @@ export function FieldBookPage() {
           {fb.speciesFound >= fb.total ? <p className="muted">{t("fieldbook.allFound")}</p>
             : fb.speciesFound === fb.total - 1 && !fb.entries.find((e) => e.species === "reindeer")?.found ? <p className="muted">{t("fieldbook.bonusLeft")}</p> : null}
         </div>
-        <div className="segmented" role="tablist" aria-label={t("fieldbook.title")}>
-          <button role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => { setTab("animals"); if (window.location.hash) history.replaceState(null, "", window.location.pathname); }} data-testid="fb-tab-animals">{t("fieldbook.tabAnimals")}</button>
-          <button role="tab" aria-selected={tab === "reserves"} className={tab === "reserves" ? "on" : ""} onClick={() => setTab("reserves")} data-testid="fb-tab-reserves">{t("fieldbook.tabReserves")}</button>
-        </div>
-        {tab === "reserves" && <ReservesTab reserves={v?.reserves ?? []} totalM2={v?.totalAreaM2 ?? 0} />}
-        {tab === "animals" && fb.speciesFound === 0 && <p className="muted">{t("fieldbook.empty")}</p>}
-        {tab === "animals" && <div className="fbgrid">
+        {fb.speciesFound === 0 && <p className="muted">{t("fieldbook.empty")}</p>}
+        <div className="fbgrid">
           {fb.entries.map((e) => {
             const img = manifest?.species[e.species]?.views.side.calm.src;
             return (
@@ -123,7 +75,7 @@ export function FieldBookPage() {
               </button>
             );
           })}
-        </div>}
+        </div>
       </div>
       {open && !photo && (
         <Modal title={t(`species.${open.species}`)} onClose={() => setOpen(null)} actions={<button className="btn" onClick={() => setOpen(null)}>{t("common.close")}</button>}>

@@ -123,6 +123,10 @@ export function Walk() {
   useEffect(() => { if (!hint) return; const h = setTimeout(() => setHint(null), 7000); return () => clearTimeout(h); }, [hint]);
   const reserves = useMemo(() => (v?.reserves ?? []).map((r) => r.rings), [v?.reserves]);
   const reserveLevels = useMemo(() => (v?.reserves ?? []).map((r) => levelForArea(r.areaM2)), [v?.reserves]);
+  const areaRes = useMemo(() => {
+    const rs = v?.reserves ?? [];
+    return rs.find((r) => r.id === v?.levelInfo?.id) ?? rs.reduce<(typeof rs)[number] | null>((a, r) => (!a || r.areaM2 > a.areaM2 ? r : a), null);
+  }, [v?.reserves, v?.levelInfo?.id]);
   const trails = useMemo(() => (v?.trails ?? []).map((x) => ({ id: x.id, rarity: SPECIES[x.species].rarity, points: x.points })), [v?.trails]);
   const sightings = useMemo(() => (v?.sightings ?? []).map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, label: t(`species.${x.species}`) })), [v?.sightings, t]);
   // Meddelanden från sessionen (inflyttning, ny nivå, observation).
@@ -197,7 +201,12 @@ export function Walk() {
         {/* GPS-status visas bara när den är för dålig för att spela. */}
         {v.stage === "walking" && (v.quality === "poor" || v.quality === "unavailable") && <span className={`gps q-${v.quality}`} data-testid="gps-warn">{t(`gps.quality.${v.quality}`)}</span>}
         <span className="spacer" />
-        {v.totalAreaM2 > 0 && <span className="chip" data-testid="area">{t("walk.area", { ha: fmtHa(v.totalAreaM2) })}</span>}
+        {areaRes && (
+          // Reservatet man står i, annars det största (Per 2026-12-06: varje reservat räknas för sig). Ett tryck öppnar Mina reservat.
+          <Link className="chip chiplink" href={`/reserves#r=${encodeURIComponent(areaRes.id)}`} data-testid="area" aria-label={t("walk.areaAria", { ha: fmtHa(areaRes.areaM2), level: levelForArea(areaRes.areaM2) })}>
+            {levelForArea(areaRes.areaM2) > 0 ? t("walk.areaLevel", { ha: fmtHa(areaRes.areaM2), level: levelForArea(areaRes.areaM2) }) : t("walk.area", { ha: fmtHa(areaRes.areaM2) })}
+          </Link>
+        )}
         <button className={`iconbtn ${menu ? "open" : ""}`} onClick={() => setMenu((x) => !x)} aria-label={t("walk.menu")} aria-expanded={menu} aria-haspopup="menu" data-testid="menu"><span className="burger" /></button>
       </div>
       {v.gpsError && <div className="toast" role="alert">{t(`gps.error.${v.gpsError}`)}</div>}
@@ -254,6 +263,7 @@ export function Walk() {
             </button>
             <div className="dd-sep" />
             <Link className="dd-row" role="menuitem" href="/fieldbook">{t("home.fieldbook")}<span className="chev" aria-hidden="true">›</span></Link>
+            <Link className="dd-row" role="menuitem" href="/reserves" data-testid="menu-reserves">{t("home.reserves")}<span className="chev" aria-hidden="true">›</span></Link>
             <Link className="dd-row" role="menuitem" href="/settings">{t("home.settings")}<span className="chev" aria-hidden="true">›</span></Link>
             <Link className="dd-row" role="menuitem" href="/" data-testid="menu-home"><span>{t("menu.home")}<small>{t("menu.homeHint")}</small></span><span className="chev" aria-hidden="true">›</span></Link>
             {v.stage === "walking" && (
