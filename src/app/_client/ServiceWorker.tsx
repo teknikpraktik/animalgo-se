@@ -19,7 +19,7 @@ export function ServiceWorker() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     let reloading = false;
-    // Tiptoe: ladda bara om vid byte från en tidigare version. Vid första installationen tar workern kontroll (clients.claim) utan att
+    // Animal Go: ladda bara om vid byte från en tidigare version. Vid första installationen tar workern kontroll (clients.claim) utan att
     // något behöver laddas om; en omladdning där skulle t.ex. stänga en öppen kamera.
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloading) { reloading = true; location.reload(); } });

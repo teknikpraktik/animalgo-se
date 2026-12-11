@@ -87,7 +87,7 @@ describe("observationer", () => {
 
 describe("inflyttning och nivåhöjning i sessionen", () => {
   it("en sluten slinga får ett inflyttat djur direkt; ett reservat som når nivå 2 får en sällsynt invånare som finns kvar efter omstart", async () => {
-    const db = await openDb(indexedDB, "tiptoe-test-levels");
+    const db = await openDb(indexedDB, "animal-go-test-levels");
     const repo = new Repo(db);
     let t = Date.UTC(2026, 10, 3, 14, 30, 0);
     const notices: string[] = [];
@@ -122,7 +122,7 @@ describe("inflyttning och nivåhöjning i sessionen", () => {
     expect(s.getView().levelInfo?.level).toBe(2);
     // Omstart: de inflyttade finns kvar.
     db.close();
-    const db2 = await openDb(indexedDB, "tiptoe-test-levels");
+    const db2 = await openDb(indexedDB, "animal-go-test-levels");
     expect((await new Repo(db2).residents(v.profile!.id)).map((r) => r.id)).toEqual(residents.map((r) => r.id));
     db2.close();
     void WORLD;

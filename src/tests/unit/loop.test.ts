@@ -37,7 +37,7 @@ describe("artsamlingen (inga poäng)", () => {
 
 describe("lagringslagret", () => {
   it("profil, spår i bitar, reservat och observationer överlever att databasen stängs och öppnas igen", async () => {
-    let db = await openDb(indexedDB, "tiptoe-test-repo");
+    let db = await openDb(indexedDB, "animal-go-test-repo");
     let repo = new Repo(db);
     const p = await repo.ensureProfile("sv", 1);
     expect((await repo.ensureProfile("en", 2)).id).toBe(p.id);
@@ -48,7 +48,7 @@ describe("lagringslagret", () => {
     const o: Observation = { id: "o1", profileId: p.id, walkId: "w1", animalId: "a", species: "roe_deer", photoId: "ph", stars: 2, distM: 20, tMs: 5, lat: 59, lon: 13 };
     await repo.addObservation(o);
     db.close();
-    db = await openDb(indexedDB, "tiptoe-test-repo");
+    db = await openDb(indexedDB, "animal-go-test-repo");
     repo = new Repo(db);
     expect((await repo.activeWalk(p.id))?.id).toBe("w1");
     expect(await repo.track(p.id, "w1")).toEqual(pts);

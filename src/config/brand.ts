@@ -1,8 +1,8 @@
 /**
- * Produktens publika namn och varumärkestexter, på ett ställe. Animal Go hette tidigare SPÅR och före det Tiptoe (arbetsnamn).
+ * Produktens publika namn och varumärkestexter, på ett ställe.
  *
- * Skrivregler: Animal Go i löpande text på båda språken; logotypen visar namnet i versaler (CSS). Interna identifierare (databasnamn, lagringsnycklar, exportformat, världsnyckel, cachenamn, paketnamn) heter
- * fortfarande "tiptoe" och ska INTE bytas: de skyddar spelarnas sparade data och den delade världen.
+ * Skrivregler: Animal Go i löpande text på båda språken; logotypen visar namnet i versaler (CSS). Interna identifierare (databasnamn, lagringsnycklar, exportformat, världsnyckel, cachenamn, paketnamn)
+ * använder "animal-go". Databasnamnet, lagringsnycklarna, exportformatet och världsnyckeln bär spelarnas data och den delade världen: byt dem inte när det väl finns spelare.
  */
 export const BRAND = {
   /** Logotyp, appnamn, ikonnamn på hemskärmen. */

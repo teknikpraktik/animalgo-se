@@ -7,19 +7,19 @@ import { setup, START } from "./lib.mjs";
 const OUT = process.env.E2E_OUT ?? "e2e/out/walk";
 // Webbläsarens egen platsbevakning stängs av: all GPS kommer via injektionen med den simulerade klockan (annars blandas två klockor).
 const { base, ctx, page, check, done } = await setup({ out: OUT, init: () => {
-  try { localStorage.setItem("tiptoe.debug", "on"); } catch {}
+  try { localStorage.setItem("animal-go.debug", "on"); } catch {}
   try { navigator.geolocation.watchPosition = () => 0; navigator.geolocation.clearWatch = () => undefined; } catch {}
 } });
 
 // Fast simulerad starttid (dagtid i juni): samma tidsfönster och djur vid varje körning, så att testet är reproducerbart.
 const T0 = Date.UTC(2026, 5, 1, 8, 0, 0);
-const clock = () => page.evaluate((t) => { window.__simT = t; window.__tiptoe.useClock(() => window.__simT); }, T0);
+const clock = () => page.evaluate((t) => { window.__simT = t; window.__animalGo.useClock(() => window.__simT); }, T0);
 /** Ett steg: flytta simulerad tid `ms` framåt och mata en fix. */
 const fix = (p, ms = 1000) => page.evaluate(([p, ms]) => {
   window.__simT += ms;
-  window.__tiptoe.injectGps({ type: "fix", receivedAtMs: window.__simT, fix: { latitude: p.latitude, longitude: p.longitude, accuracyM: 5, timestampMs: window.__simT, speedMps: null, headingDeg: null } });
+  window.__animalGo.injectGps({ type: "fix", receivedAtMs: window.__simT, fix: { latitude: p.latitude, longitude: p.longitude, accuracyM: 5, timestampMs: window.__simT, speedMps: null, headingDeg: null } });
 }, [p, ms]);
-const view = () => page.evaluate(() => { const v = window.__tiptoe.getView(); return { stage: v.stage, reserves: v.reserves.length, area: v.totalAreaM2, animals: v.animals, photoTarget: v.photoTarget, species: v.collection.species.length, track: v.track.length, env: v.env, pos: v.pos }; });
+const view = () => page.evaluate(() => { const v = window.__animalGo.getView(); return { stage: v.stage, reserves: v.reserves.length, area: v.totalAreaM2, animals: v.animals, photoTarget: v.photoTarget, species: v.collection.species.length, track: v.track.length, env: v.env, pos: v.pos }; });
 async function walkLine(from, bearing, dist, speed = 1.3) {
   let p = from;
   for (let d = 0; d < dist; d += speed) { p = destPoint(p, speed, bearing); await fix(p); }
@@ -28,7 +28,7 @@ async function walkLine(from, bearing, dist, speed = 1.3) {
 
 try {
   await page.goto(base + "/");
-  await page.waitForFunction(() => !!window.__tiptoe, null, { timeout: 10000 });
+  await page.waitForFunction(() => !!window.__animalGo, null, { timeout: 10000 });
   await page.getByTestId("home-start").click();
   // Webbläsarläge (inte installerad): varningen visas, spela ändå.
   await page.getByTestId("play-anyway").click({ timeout: 5000 });
@@ -76,7 +76,7 @@ try {
   await page.waitForTimeout(500);
   {
     // Spåret där man gått ritas på kartan och slutar vid spelaren.
-    const tr = await page.evaluate(() => { const v = window.__tiptoe.getView(); return { n: v.track.length, pos: v.pos }; });
+    const tr = await page.evaluate(() => { const v = window.__animalGo.getView(); return { n: v.track.length, pos: v.pos }; });
     check("spåret bakom spelaren finns (minst 50 punkter)", tr.n >= 50, `${tr.n} punkter`);
   }
   let v = await view();
@@ -113,7 +113,7 @@ try {
   if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer redan inom 30 m, utan att stå still (Per)", d > 6 && d <= 30, `${Math.round(d)} m`); }
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
-    check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("tiptoe.hint.animal"))) === "1");
+    check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("animal-go.hint.animal"))) === "1");
     await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).click({ force: true });
     const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
     check("tryck på djuret visar ett kort (okänt djur, avstånd)", /Okänt/.test(card) && /m bort/.test(card), card.replace(/\n/g, " · "));
@@ -169,10 +169,10 @@ try {
     // Arten är en hemlighet (Per): också när arten är fotograferad visas andra djur som frågetecken på kartan.
     const marks = await page.evaluate(() => [...document.querySelectorAll('[data-testid="animal"]')].filter((m) => m.dataset.caught !== "1").map((m) => m.dataset.known + (m.querySelector(".qring") ? "?" : "")));
     check("alla djur som inte är fotograferade visas som frågetecken", marks.every((x) => x === "0?"), marks.join(","));
-    const col = await page.evaluate(() => window.__tiptoe.getView().collection);
+    const col = await page.evaluate(() => window.__animalGo.getView().collection);
     check("samlingen: 1 art, 1 individ, 1 foto", col.species.length === 1 && col.individuals === 1 && col.photos === 1, JSON.stringify(col));
   }
-  const sounds = await page.evaluate(() => (window.__tiptoe.currentLog()?.data.entries ?? []).filter((e) => e.k === "sound").map((e) => e.d.kind));
+  const sounds = await page.evaluate(() => (window.__animalGo.currentLog()?.data.entries ?? []).filter((e) => e.k === "sound").map((e) => e.d.kind));
   check("ljudregin ger ljud (närhet, belöning)", sounds.length > 0 && sounds.includes("chime"), sounds.slice(0, 8).join(","));
   await page.getByTestId("menu").click();
   const menuTxt = await page.getByTestId("menu-panel").innerText();
@@ -216,7 +216,7 @@ try {
   check("efter långt uppehåll: frågan Fortsätt/Avsluta visas", (await page.getByTestId("stale-continue").count()) === 1 && (await page.getByTestId("stale-end").count()) === 1);
   await page.getByTestId("stale-continue").click().catch(() => undefined);
   await page.waitForURL("**/walk/", { timeout: 10000 }).catch(() => undefined);
-  await page.waitForFunction(() => window.__tiptoe?.getView().stage === "walking", null, { timeout: 10000 }).catch(() => undefined);
+  await page.waitForFunction(() => window.__animalGo?.getView().stage === "walking", null, { timeout: 10000 }).catch(() => undefined);
   const after = await view();
   check("Fortsätt öppnar promenaden och den är igång direkt (ingen paus)", page.url().endsWith("/walk/") && after.stage === "walking", `${page.url()} ${after.stage}`);
   check("efter omstart: reservat, spår och arter finns kvar", after.reserves === before.reserves && after.track === before.track && after.species === before.species, `reservat ${after.reserves}, spår ${after.track}, arter ${after.species}`);
@@ -267,7 +267,7 @@ try {
 
   // Export → rensa → import (spec fas 2: återställer en profil med foton exakt).
   const snapshot = () => page.evaluate(async () => {
-    const db = await new Promise((ok, fail) => { const r = indexedDB.open("tiptoe"); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
+    const db = await new Promise((ok, fail) => { const r = indexedDB.open("animal-go"); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
     const all = (store) => new Promise((ok) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => ok(r.result); });
     const keys = (store) => new Promise((ok) => { const r = db.transaction(store).objectStore(store).getAllKeys(); r.onsuccess = () => ok(r.result); });
     const photos = await all("photos");
@@ -290,7 +290,7 @@ try {
   // Rensa: hela databasen bort (som att rensa webbläsardata).
   // Från en sida utan appen (samma origin), så att appens omladdning när databasen försvinner inte stör testet.
   await page.goto(base + "/version.json");
-  await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("tiptoe"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
+  await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("animal-go"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor({ timeout: 10000 });
   check("efter rensning är allt borta", /0\/16\s+Fotograferade arter\s+0 individer\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));

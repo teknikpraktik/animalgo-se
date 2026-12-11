@@ -1,6 +1,6 @@
 // Origin: teknikpraktik/solosurvival@033a121 src/play/idb.ts
 /** Minimal IndexedDB-omslutning (inga beroenden). En databas, flera objektlager med string-nycklar. */
-export const DB_NAME = "tiptoe";
+export const DB_NAME = "animal-go";
 export const DB_VERSION = 1;
 /** Lager enligt specen (Profiler, språk och lagring → Lagring). v1: första schemat. */
 export const STORES = ["profiles", "walks", "reserves", "observations", "photos", "world", "tiles", "meta"] as const;
@@ -29,7 +29,7 @@ const req = <T>(r: IDBRequest<T>): Promise<T> =>
     r.onerror = () => rej(r.error);
   });
 
-/** `onClosed`: anropas när anslutningen stängs för att databasen raderas eller uppgraderas utifrån (Tiptoe: appen laddar då om). */
+/** `onClosed`: anropas när anslutningen stängs för att databasen raderas eller uppgraderas utifrån (appen laddar då om). */
 export function openDb(factory: IDBFactory = indexedDB, name = DB_NAME, onClosed?: () => void): Promise<Db> {
   return new Promise((resolve, reject) => {
     const open = factory.open(name, DB_VERSION);

@@ -117,7 +117,7 @@ export function Walk() {
   useEffect(() => {
     const key = hasAnimal ? "animal" : hasTrail ? "trail" : null;
     if (!key || hint) return;
-    try { if (localStorage.getItem(`tiptoe.hint.${key}`)) return; localStorage.setItem(`tiptoe.hint.${key}`, "1"); } catch { return; }
+    try { if (localStorage.getItem(`animal-go.hint.${key}`)) return; localStorage.setItem(`animal-go.hint.${key}`, "1"); } catch { return; }
     setHint(t(`hint.${key}`));
   }, [hasTrail, hasAnimal, hint, t]);
   useEffect(() => { if (!hint) return; const h = setTimeout(() => setHint(null), 7000); return () => clearTimeout(h); }, [hint]);

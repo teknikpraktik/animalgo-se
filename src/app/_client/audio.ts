@@ -7,7 +7,7 @@ import { playCue } from "@/audio/synth";
 import { BACKGROUND_SAMPLES, sampleUrl, type SampleId } from "@/audio/samples";
 import { ALL_SPECIES } from "@/engine/species";
 
-const KEY = "tiptoe.sound";
+const KEY = "animal-go.sound";
 
 export function soundEnabled(): boolean { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } }
 

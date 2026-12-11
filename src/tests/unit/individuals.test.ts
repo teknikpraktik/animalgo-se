@@ -59,7 +59,7 @@ describe("individsamling: art, individ, foto", () => {
 
 describe("individsamling: lagring per profil, omstart, export och import", () => {
   it("per profil, beständigt mellan databasöppningar, oförändrat efter export och import, inga dubbletter", async () => {
-    const name = "tiptoe-test-individuals";
+    const name = "animal-go-test-individuals";
     let db = await openDb(indexedDB, name);
     let repo = new Repo(db);
     const a = await repo.ensureProfile("sv", 1);

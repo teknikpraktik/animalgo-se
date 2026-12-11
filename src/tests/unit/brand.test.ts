@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { BRAND } from "@/config/brand";
 import { sv } from "@/i18n/sv";
 import { en } from "@/i18n/en";
@@ -7,7 +8,9 @@ import { DB_NAME } from "@/storage/idb";
 import { EXPORT_FORMAT } from "@/storage/transfer";
 import { WORLD } from "@/engine/config";
 
-const OLD = /tiptoe|wild encounters/i;
+/** Det gamla arbetsnamnet. Byggs ihop så att den här filen inte träffar sig själv. */
+const OLD_ID = new RegExp("tip" + "toe", "i");
+const OLD = new RegExp(`${OLD_ID.source}|wild encounters`, "i");
 /** Det tidigare produktnamnet (versalt; "spår" i betydelsen djurspår är tillåtet). */
 const PREV = /SPÅR|\bSpår\b(?!e)/;
 
@@ -36,17 +39,33 @@ describe("varumärket Animal Go", () => {
   });
 });
 
-describe("persistenta identifierare är oförändrade (spelarnas data och den delade världen)", () => {
-  it("databas, exportformat och världsnyckel heter som före namnbytet", () => {
-    expect(DB_NAME).toBe("tiptoe");
-    expect(EXPORT_FORMAT).toBe("tiptoe-profile");
-    expect(WORLD.key).toBe("tiptoe-world-v1");
+describe("persistenta identifierare (spelarnas data och den delade världen)", () => {
+  it("databas, exportformat och världsnyckel", () => {
+    expect(DB_NAME).toBe("animal-go");
+    expect(EXPORT_FORMAT).toBe("animal-go-profile");
+    expect(WORLD.key).toBe("animal-go-world-v1");
   });
   it("lagringsnycklarna för språk, ljud, felsökning och tips", () => {
-    expect(readFileSync("src/app/_client/i18n.tsx", "utf8")).toContain('"tiptoe.lang"');
-    expect(readFileSync("src/app/_client/audio.ts", "utf8")).toContain('"tiptoe.sound"');
-    expect(readFileSync("src/app/_client/SessionProvider.tsx", "utf8")).toContain('"tiptoe.debug"');
-    expect(readFileSync("src/app/walk/Walk.tsx", "utf8")).toContain("`tiptoe.hint.${key}`");
+    expect(readFileSync("src/app/_client/i18n.tsx", "utf8")).toContain('"animal-go.lang"');
+    expect(readFileSync("src/app/_client/audio.ts", "utf8")).toContain('"animal-go.sound"');
+    expect(readFileSync("src/app/_client/SessionProvider.tsx", "utf8")).toContain('"animal-go.debug"');
+    expect(readFileSync("src/app/walk/Walk.tsx", "utf8")).toContain("`animal-go.hint.${key}`");
+  });
+});
+
+describe("det gamla arbetsnamnet", () => {
+  it("finns inte kvar i koden, de publika filerna, e2e eller paketet", () => {
+    const seen: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|tsx|mjs|js|css|json|webmanifest|yml)$/.test(e.name) && OLD_ID.test(readFileSync(p, "utf8"))) seen.push(p);
+      }
+    };
+    for (const d of ["src", "public", "e2e", ".github"]) walk(d);
+    for (const f of ["package.json", "package-lock.json"]) if (OLD_ID.test(readFileSync(f, "utf8"))) seen.push(f);
+    expect(seen).toEqual([]);
   });
 });
 

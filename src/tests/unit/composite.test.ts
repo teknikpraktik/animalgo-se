@@ -37,7 +37,7 @@ describe("sammanslagningens geometri", () => {
 
 describe("foton i IndexedDB", () => {
   it("sparas som Blob och läses tillbaka, nyast först", async () => {
-    const db = await openDb(indexedDB, "tiptoe-test-photos");
+    const db = await openDb(indexedDB, "animal-go-test-photos");
     await savePhoto(db, { id: "a", createdAt: 1, blob: new Blob(["x"], { type: "image/jpeg" }), width: 10, height: 20 });
     await savePhoto(db, { id: "b", createdAt: 2, blob: new Blob(["yy"], { type: "image/jpeg" }), width: 10, height: 20 });
     expect((await listPhotos(db)).map((p) => p.id)).toEqual(["b", "a"]);

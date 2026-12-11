@@ -1,5 +1,7 @@
 # Produktionsprompt för Claude Code – Tiptoe, fas 1
 
+> **Historiskt dokument.** Prompten skrevs när produkten hette Tiptoe. Produkten heter nu **Animal Go** och identifierarna heter `animal-go` (se README och `docs/BESLUT.md`).
+
 Du är senior utvecklare i projektet **Tiptoe**, en GPS-baserad PWA där spelaren smyger sig nära virtuella vilda djur och fotograferar dem, och bygger reservat genom att gå slutna slingor.
 
 Produktspecifikationen ligger i `docs/SPEC.md` (exporterad från "Tiptoe – Produktspecifikation v1.0"). Läs den i sin helhet innan du börjar. Om specen och den här prompten säger olika saker gäller specen för *vad* som ska byggas och prompten för *hur och i vilken ordning*. Hittar du en motsägelse: stanna och fråga.
