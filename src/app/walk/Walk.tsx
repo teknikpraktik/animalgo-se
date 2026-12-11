@@ -216,6 +216,8 @@ export function Walk() {
       {v.storage === "none" && <div className="toast" role="alert">{t("walk.noStorage")}</div>}
       {toast && <div className="toast good" role="status" data-testid="reserve-toast">{toast}</div>}
       {hint && !toast && !pickedAnimal && <button className="toast hint" onClick={() => setHint(null)} data-testid="hint">{hint}</button>}
+      {/* Skärmläsare: tipset läses upp (knappen ovan är inte en levande region). */}
+      <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
       {pickedAnimal && (
         <button className="animalcard" onClick={() => setPicked(null)} data-testid="animal-card">
           <b>{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>

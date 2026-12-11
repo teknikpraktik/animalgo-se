@@ -31,7 +31,7 @@
   --accent-ink: #2b2112;
   --good: #9cc56b;
   --warn: #e6b34a;
-  --bad: #e07a5f;
+  --bad: #ea8d74;
   --radius: 14px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -77,9 +77,9 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1px solid #ffffff22; border-radius: 999px; background: var(--card); color: var(--ink); font: var(--fw-semibold) var(--fs-base)/1.2 var(--font-ui); text-decoration: none; cursor: pointer; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn.ghost { background: transparent; }
-.btn.small { min-height: 40px; padding: 0 14px; font-size: 14px; background: #1f231ccc; backdrop-filter: blur(6px); }
+.btn.small { min-height: 44px; padding: 0 14px; font-size: 14px; background: #1f231ccc; backdrop-filter: blur(6px); }
 .btn:disabled { opacity: 0.45; cursor: default; }
-.xbtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #1f231ccc; color: var(--ink); font-size: 18px; text-decoration: none; cursor: pointer; }
+.xbtn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #1f231ccc; color: var(--ink); font-size: 18px; text-decoration: none; cursor: pointer; }
 .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
 
 /* Start */
@@ -104,7 +104,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 /* Attributionen ligger i en egen rad längst ner, under kartan, så att den aldrig skymmer något. */
 .attrib { position: absolute; left: 0; right: 0; bottom: 0; height: var(--attrib-total); padding: 2px 8px var(--attrib-pad); box-sizing: border-box; font-size: 9px; line-height: 13px; color: #6b6151; text-decoration: none; background: #efe6d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; z-index: 3; }
 .statusbar { position: absolute; top: calc(22px + var(--safe-top)); left: 10px; right: 10px; display: flex; align-items: center; gap: 10px; z-index: 9; }
-.gps { padding: 6px 10px; border-radius: 999px; font-size: 13px; background: #1f231ccc; }
+.gps { padding: 6px 10px; border-radius: 999px; font-size: 14px; background: #1f231ccc; }
 .gps.q-ok { color: var(--good); } .gps.q-fair { color: var(--ink); } .gps.q-weak { color: var(--warn); } .gps.q-poor, .gps.q-unavailable { color: var(--bad); }
 /* Nedersta raden: skalstock (vänster), knapparna (mitten) och kompassknappen (höger) på samma mittlinje, 48 px hög, strax ovanför
    attributionen. Får knapparna inte plats bredvid varandra läggs den extra raden ovanför (wrap-reverse); Avsluta stannar nere. */
@@ -143,7 +143,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .result .photo { width: 100%; border-radius: 10px; display: block; }
 .mono { font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; color: var(--muted); max-height: 40vh; overflow: auto; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.chip { padding: 5px 10px; border-radius: 999px; background: #1f231ccc; font-size: 12px; }
+.chip { padding: 5px 10px; border-radius: 999px; background: #1f231ccc; font-size: 14px; }
 .chip.warn { color: var(--warn); }
 
 /* Kameravy (överlägg på samma route) */
@@ -197,10 +197,10 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .amark[data-state=gone][data-escape=dive] .adot { transform: scale(1.8); opacity: 0; }
 .sighting { position: relative; width: 44px; height: 44px; pointer-events: none; }
 .sighting .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed #f2d36b; animation: spulse 2.4s infinite; }
-.sighting .slabel { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: #f2d36b; background: #1f231ccc; padding: 1px 6px; border-radius: 6px; }
+.sighting .slabel { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 14px; color: #f2d36b; background: #1f231ccc; padding: 1px 6px; border-radius: 6px; }
 @keyframes spulse { 50% { transform: scale(1.25); opacity: .55; } }
 /* Frys-momentet: förvarning och blick. */
-.chip.sound { border: 0; color: var(--ink); cursor: pointer; font: inherit; font-size: 12px; }
+.chip.sound { border: 0; color: var(--ink); cursor: pointer; font: inherit; font-size: 14px; }
 
 /* Fältdagbok */
 .fbhead h3 { margin-bottom: 4px; color: var(--accent); }
@@ -212,7 +212,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .fbcell.missing { cursor: default; opacity: .8; }
 /* Kanten i djurets metallfärg (brons, silver, guld), också för arter man inte hittat än: man ser vad som är värt mest. */
 .fbcell.r-common { border: 2px solid #a8612a; } .fbcell.r-uncommon { border: 2px solid #8d9aa6; } .fbcell.r-rare { border: 2px solid #8d9aa6; } .fbcell.r-very_rare { border: 2px solid #d9a316; box-shadow: 0 0 10px #ffd84a66; }
-.fbname { font-size: 13px; text-align: center; }
+.fbname { font-size: 14px; text-align: center; }
 .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .thumb { aspect-ratio: 3 / 4; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: #000; cursor: pointer; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -251,7 +251,7 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .btn.danger { color: var(--bad); }
 
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #00000040; }
-.segmented button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.segmented button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .segmented button.on { background: var(--accent); color: var(--accent-ink); }
 .switch { flex: none; width: 50px; height: 30px; border-radius: 15px; background: #ffffff2a; position: relative; transition: background .2s; }
 .switch span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
@@ -271,11 +271,11 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .dropdown { position: absolute; top: calc(22px + var(--safe-top) + 50px); right: 10px; z-index: 8; width: min(290px, calc(100% - 20px)); padding: 6px; border-radius: 16px; background: #1f231cf2; box-shadow: 0 10px 30px #0008; display: flex; flex-direction: column; animation: ddin .14s ease-out; transform-origin: top right; }
 @keyframes ddin { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 .dd-section { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.dd-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.segmented.small button { min-height: 34px; font-size: 14px; }
+.dd-label { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.segmented.small button { min-height: 44px; font-size: 14px; }
 .dd-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; text-align: left; text-decoration: none; cursor: pointer; }
 .dd-row:active, .dd-row:hover { background: #ffffff12; }
-.dd-row small { display: block; font-size: 12px; color: var(--muted); }
+.dd-row small { display: block; font-size: 14px; color: var(--muted); }
 .dd-row .chev { font-size: 22px; color: var(--muted); }
 .dd-row.danger { color: #ff9a8a; font-weight: 600; }
 .dd-sep { height: 1px; margin: 4px 8px; background: #ffffff1a; }
@@ -289,7 +289,7 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .summary div { display: flex; flex-direction: column; align-items: center; padding: 12px 4px; border-radius: 12px; background: #ffffff0d; }
 .summary b { font-size: 20px; }
-.summary span { font-size: 12px; color: var(--muted); }
+.summary span { font-size: 14px; color: var(--muted); }
 
 /* Okänt djur (arten inte fotograferad än): en rund ring med frågetecken, färgad efter sällsynthet. Tassen visas när arten är känd. */
 .amark .qring { display: none; }
@@ -323,7 +323,7 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .btn.camera.ready { animation: campulse 2.2s ease-out infinite; }
 .btn.camera:active { transform: scale(.94); background: #2a3024f0; }
 .btn.camera:disabled { opacity: .55; border-color: var(--muted); animation: none; }
-.btn.camera .camlabel { position: absolute; top: 100%; margin-top: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink); text-shadow: 0 1px 3px #000c; }
+.btn.camera .camlabel { position: absolute; top: 100%; margin-top: 4px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--ink); text-shadow: 0 1px 3px #000c; }
 @keyframes campulse { 0% { box-shadow: 0 4px 14px #0007, 0 0 0 0 #f2b25c80; } 70% { box-shadow: 0 4px 14px #0007, 0 0 0 14px #f2b25c00; } 100% { box-shadow: 0 4px 14px #0007, 0 0 0 0 #f2b25c00; } }
 
 /* Fältdagboken: reservatskartan och listan (fälttest 2). */
@@ -369,7 +369,7 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .homecard-icon svg { width: 18px; height: 18px; }
 .homecard b { font-size: var(--fs-stat); font-weight: var(--fw-bold); line-height: var(--lh-tight); margin-top: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .homecard-label { font-size: var(--fs-sm); line-height: var(--lh-snug); color: #c9bfa6; text-wrap: balance; margin-bottom: 6px; }
-.homecard-sub { font-size: var(--fs-sm); line-height: var(--lh-snug); color: #a99f88; margin: -4px 0 6px; font-variant-numeric: tabular-nums; }
+.homecard-sub { font-size: var(--fs-sm); line-height: var(--lh-snug); color: #b3a991; margin: -4px 0 6px; font-variant-numeric: tabular-nums; }
 .homecard-bar { display: block; height: 4px; margin-top: auto; border-radius: 2px; background: #ffffff3d; overflow: hidden; }
 .homecard-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 .btn.homego { min-height: 58px; border-radius: var(--radius); font-size: var(--fs-md); font-weight: var(--fw-bold); gap: 10px; }
@@ -411,7 +411,7 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .playerlist li.open .playerrow { border-color: var(--accent); }
 .playerrow .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .playerrow .pname { flex: 1; display: flex; flex-direction: column; font-weight: 600; }
-.playerrow .pname small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.playerrow .pname small { font-weight: 400; color: var(--muted); font-size: 14px; }
 .playerrow .chev { color: var(--muted); font-size: 20px; }
 .playerlist .subcard { margin-top: 6px; }
 .subcard h4 { margin: 0 0 4px; }
@@ -433,7 +433,7 @@ p.good { color: var(--good); margin: 0; }
 .ladder-track i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #a6f06c, #8fe85a 40%, #ffd84a 60%, #ffb347); }
 .ladder-me { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--ink); border: 3px solid var(--accent); box-shadow: 0 1px 4px #0008; }
 .ladder-steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(5, 1fr); margin-right: 10%; }
-.ladder-steps li { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--muted); font-size: 12px; text-align: right; }
+.ladder-steps li { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--muted); font-size: 14px; text-align: right; }
 .ladder-steps li b { display: grid; place-items: center; width: 26px; height: 26px; margin-right: -13px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); font-size: 14px; background: #1f231ccc; }
 .ladder-steps li span { margin-right: -13px; white-space: nowrap; }
 .ladder-steps li.on b { background: var(--c); color: #1f231c; }
@@ -445,5 +445,17 @@ p.good { color: var(--good); margin: 0; }
 .sizes .sw.me { background: var(--accent); opacity: .8; }
 .sizes .sw.pitch { background: #3f8f3a; border: 1px solid #fff; }
 .resrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.reslevel { padding: 2px 8px; border-radius: 999px; border: 1.5px solid var(--c); color: var(--c); font-size: 12px; font-weight: 700; }
+.reslevel { padding: 2px 8px; border-radius: 999px; border: 1.5px solid var(--c); color: var(--c); font-size: 14px; font-weight: 700; }
 .fbreserve .homecard-bar { margin-top: 6px; }
+
+/* --- Tillgänglighet (plan fas 3, 1B) --- */
+/* Större tryckyta utan att det synliga ändras: djuren på kartan, ytchippet och små runda knappar får en osynlig marginal (minst 44 × 44). */
+.amark::after, .chip.chiplink::after { content: ""; position: absolute; inset: -7px; }
+.chip.chiplink { position: relative; }
+.chip.chiplink::after { inset: -10px -4px; }
+/* Reducerad rörelse (telefonens inställning): inga pulser, glidningar eller glitter; tillstånd visas med en stilla markering i stället. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 120ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  .amark[data-state=alert] .adot, .amark[data-known="0"][data-state=alert] .qring { transform: scale(1.18); }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
