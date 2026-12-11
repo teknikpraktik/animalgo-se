@@ -406,8 +406,8 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .pm-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: pmflash 140ms ease-out; pointer-events: none; }
 .pmoment.still .pm-flash { display: none; }
 @keyframes pmflash { from { opacity: .85; } to { opacity: 0; } }
-.pm-label { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); display: grid; place-items: center; min-width: 64px; min-height: 64px; padding: 10px 22px; border-radius: 999px; background: #0009; color: var(--ink); font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--fw-bold); transition: box-shadow 360ms ease; }
-.pm-label > span { grid-area: 1 / 1; transition: opacity 360ms ease; white-space: nowrap; }
+.pm-label { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); display: grid; place-items: center; min-width: 64px; min-height: 64px; padding: 10px 22px; border-radius: 999px; background: #0009; color: var(--ink); font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--fw-bold); transition: box-shadow 250ms ease; }
+.pm-label > span { grid-area: 1 / 1; transition: opacity 250ms ease; white-space: nowrap; }
 .pm-name { opacity: 0; }
 .pm-label.named .pm-q { opacity: 0; }
 .pm-label.named .pm-name { opacity: 1; }

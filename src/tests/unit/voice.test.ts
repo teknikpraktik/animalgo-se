@@ -41,7 +41,19 @@ describe("röstens manus", () => {
     const { en } = await import("@/i18n/en");
     for (const id of [...VOICE_INTRO, ...Object.values(VOICE_HELP).flat()]) for (const dict of [sv, en] as Record<string, string>[]) {
       expect(dict[`voice.${id}`], id).toBeTruthy();
-      expect(dict[`voice.${id}`]!.length, id).toBeLessThan(110); // korta repliker
+      expect(dict[`voice.${id}`]!.length, id).toBeLessThanOrEqual(60); // korta repliker
     }
+  });
+  it("artnamnet läses med rätt artikel (\"En räv!\", \"Ett rådjur!\")", async () => {
+    const { ALL_SPECIES } = await import("@/engine/species");
+    const { NOUNS } = await import("@/i18n/nouns");
+    const { sv } = await import("@/i18n/sv");
+    const { speciesLine } = await import("@/audio/voice");
+    for (const sp of ALL_SPECIES) {
+      const line = (sv as Record<string, string>)[`voice.${speciesLine(sp)}`];
+      expect(line, sp).toMatch(NOUNS.sv[sp].neuter ? /^Ett [a-zåäö]+!$/ : /^En [a-zåäö]+!$/);
+    }
+    expect((sv as Record<string, string>)["voice.name_red_fox"]).toBe("En räv!");
+    expect((sv as Record<string, string>)["voice.name_roe_deer"]).toBe("Ett rådjur!");
   });
 });

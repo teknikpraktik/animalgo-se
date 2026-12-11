@@ -33,7 +33,7 @@ self.addEventListener("message", (event) => {
 });
 
 const isStatic = (url) =>
-  url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/maplibre/") || url.pathname.startsWith("/animals/") || url.pathname.startsWith("/sounds/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/backgrounds/") || url.pathname === "/manifest.webmanifest";
+  url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/maplibre/") || url.pathname.startsWith("/animals/") || url.pathname.startsWith("/sounds/") || url.pathname.startsWith("/voice/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/backgrounds/") || url.pathname === "/manifest.webmanifest";
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
