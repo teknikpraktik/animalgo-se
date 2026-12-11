@@ -147,7 +147,13 @@ try {
     check("kameravyn öppnas på samma sida", page.url().endsWith("/walk/"));
     await page.screenshot({ path: `${OUT}/03-camera.png` });
     await page.getByTestId("shutter").click();
+    // Fotoögonblicket (plan fas 3, 1E): frågetecknet tonas över i artens namn med en ljusring (ny art), sedan resultatrutan.
+    const pm = page.locator(".pm-label.named.ring .pm-name");
+    const named = await pm.waitFor({ timeout: 3000 }).then(() => pm.innerText()).catch(() => "");
+    await page.screenshot({ path: `${OUT}/04-moment.png` });
+    check("fotoögonblicket visar artens namn med ljusring före resultatrutan", named.length > 1 && !(await page.getByTestId("result-ok").isVisible()), named);
     await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
+    check("fotoögonblicket är borta när resultatrutan visas", !(await page.getByTestId("photo-moment").isVisible()));
     const res = await page.locator(".modal").innerText().catch(() => "");
     check("första fotot: Ny art! och \"Din/Ditt första fotograferade …\", utan betyg och poäng", /Ny art!/.test(res) && /(Din|Ditt) första fotograferade \S+\./.test(res) && !/★|poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });

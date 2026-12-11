@@ -19,6 +19,10 @@ import { shareOrDownload } from "../_client/share";
 import { audio } from "../_client/audio";
 import { NOUNS } from "@/i18n/nouns";
 import { cameraPose, displayHeading } from "@/camera/pose";
+import { PHOTO_MOMENT, photoMoment } from "@/play/photoMoment";
+import { modeOf } from "@/config/modes";
+import { hasVoice } from "@/audio/voice";
+import { reducedMotion } from "../_client/motion";
 
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
@@ -62,6 +66,8 @@ export function Walk() {
   const [camera, setCamera] = useState<{ id: string; orientation: OrientationStatus } | null>(null);
   const [target, setTarget] = useState<CameraTarget | null>(null);
   const [result, setResult] = useState<{ r: PhotoResult | null; url: string; blob: Blob; missed: boolean } | null>(null);
+  /** Fotoögonblicket mellan avtryckaren och resultatrutan; `r` är odefinierad medan fotot sparas. */
+  const [moment, setMoment] = useState<{ url: string; r: PhotoResult | null | undefined; named: boolean } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const lastClosure = useRef<number | null>(null);
   const [manifest, setManifest] = useState<AnimalManifest | null>(null);
@@ -185,13 +191,28 @@ export function Walk() {
   if (!ctx || !v || v.stage === "loading") return <main className="mapshell"><div className="toast">{t("map.locating")}</div></main>;
   const s = ctx.session;
 
+  // Fotoögonblicket (plan fas 3, 1E): fotot fryses med en kort blixt, frågetecknet tonas över i artens namn, sedan resultatrutan.
+  // Högst ett ljud efter avtryckaren, när namnet visas (aldrig samtidigt med avtryckaren).
   const onShot = async (shot: ShotResult) => {
     audio.play({ kind: "shutter", pan: 0, gain: 0.7 });
     const id = camera?.id;
     setCamera(null);
     if (!id) return;
+    const t0 = performance.now(), url = URL.createObjectURL(shot.blob);
+    setMoment({ url, r: undefined, named: false });
     const r = await s.photo(id, shot);
-    setResult({ r, url: URL.createObjectURL(shot.blob), blob: shot.blob, missed: !r || !r.inFrame });
+    const plan = photoMoment(r, modeOf(v.profile), hasVoice(lang));
+    const elapsed = performance.now() - t0;
+    const nameIn = Math.max(0, PHOTO_MOMENT.nameAtMs - elapsed);
+    setMoment((m) => m && { ...m, r });
+    setTimeout(() => {
+      setMoment((m) => m && { ...m, named: plan.reveal });
+      if (plan.sound === "signature") audio.play({ kind: "chime", pan: 0, gain: 0.7 });
+      // plan.sound === "name": artnamnet läses upp när rösten finns (1F).
+      if (plan.vibrate) navigator.vibrate?.(PHOTO_MOMENT.vibrateMs);
+    }, nameIn);
+    const done = plan.reveal ? Math.max(PHOTO_MOMENT.totalMs - elapsed, nameIn + PHOTO_MOMENT.minNameMs) : Math.max(0, PHOTO_MOMENT.totalMs - elapsed);
+    setTimeout(() => { setMoment(null); setResult({ r, url, blob: shot.blob, missed: !r || !r.inFrame }); }, done);
   };
 
   return (
@@ -308,6 +329,20 @@ export function Walk() {
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)}
           onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; }} />
       )}
+      {moment && (() => {
+        const ring = !!moment.r && (moment.r.newSpecies || !!moment.r.newVariant);
+        return (
+          <div className={`pmoment ${reducedMotion() ? "still" : ""}`} data-testid="photo-moment" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={moment.url} alt="" />
+            <div className="pm-flash" />
+            <div className={`pm-label ${moment.named ? "named" : ""} ${moment.named && ring ? "ring" : ""}`}>
+              <span className="pm-q">?</span>
+              {moment.r && <span className="pm-name">{t(`species.${moment.r.species}`)}</span>}
+            </div>
+          </div>
+        );
+      })()}
       {result && (
         <Modal title={result.r && !result.missed && result.r.discovery ? (result.r.discovery === "known" ? t(NOUNS[lang][result.r.species].neuter ? "result.discovery.knownNeuter" : "result.discovery.known", { species: t(`species.${result.r.species}`) }) : t(`result.discovery.${result.r.discovery}`)) : t("result.title")} onClose={() => { URL.revokeObjectURL(result.url); setResult(null); }} actions={<>
           <button className="btn primary" onClick={() => { URL.revokeObjectURL(result.url); setResult(null); }} data-testid="result-ok">{t("result.continue")}</button>

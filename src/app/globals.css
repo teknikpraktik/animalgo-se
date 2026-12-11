@@ -399,6 +399,18 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 /* Fältdagbok: antal individer under artnamnet och fakta i detaljvyn. */
 .fbcell .fbcount { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 .fbdetail-img { display: block; width: 100%; max-height: 160px; object-fit: contain; margin: 0 auto 6px; }
+/* Fotoögonblicket (plan fas 3, 1E): blixt, frysning, frågetecknet tonas över i artens namn. */
+.pmoment { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; }
+.pmoment img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pm-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: pmflash 140ms ease-out; pointer-events: none; }
+.pmoment.still .pm-flash { display: none; }
+@keyframes pmflash { from { opacity: .85; } to { opacity: 0; } }
+.pm-label { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); display: grid; place-items: center; min-width: 64px; min-height: 64px; padding: 10px 22px; border-radius: 999px; background: #0009; color: var(--ink); font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--fw-bold); transition: box-shadow 360ms ease; }
+.pm-label > span { grid-area: 1 / 1; transition: opacity 360ms ease; white-space: nowrap; }
+.pm-name { opacity: 0; }
+.pm-label.named .pm-q { opacity: 0; }
+.pm-label.named .pm-name { opacity: 1; }
+.pm-label.ring { box-shadow: 0 0 0 2px #fff8e8d0, 0 0 22px #fff8e870; }
 .fbvariants { display: flex; justify-content: center; gap: 10px; margin: 4px 0; }
 .fbvariants img { height: 72px; max-width: 45%; object-fit: contain; }
 .fbfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0 12px; }
