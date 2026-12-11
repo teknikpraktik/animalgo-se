@@ -605,8 +605,8 @@
       "aspect": 1.028
      },
      "alert": {
-      "src": "/animals/capercaillie/quarter-stand.webp",
-      "aspect": 1.028
+      "src": "/animals/capercaillie/side-stand.webp",
+      "aspect": 1.168
      },
      "rest": {
       "src": "/animals/capercaillie/quarter-lie.webp",
@@ -731,8 +731,8 @@
       "aspect": 0.941
      },
      "alert": {
-      "src": "/animals/lynx/quarter-lie.webp",
-      "aspect": 1.467
+      "src": "/animals/lynx/front-stand-flip.webp",
+      "aspect": 0.684
      },
      "rest": {
       "src": "/animals/lynx/front-lie.webp",

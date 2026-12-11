@@ -83,7 +83,7 @@ function SizeSquares({ m2 }: { m2: number }) {
         {m2 > 0 && <rect x={0} y={100 - me} width={me} height={me} fill="var(--accent)" fillOpacity={0.5} stroke="var(--accent)" strokeWidth={0.6} data-testid="size-me" />}
         {MINS.map((min, i) => {
           const n = i + 1, s = side(min);
-          return <text key={n} x={s - 1.6} y={100 - s + 5.6} textAnchor="end" fill={LEVEL_COLOR[n]} stroke="#1f231c" strokeWidth={0.5} paintOrder="stroke" fontSize={n === 1 ? 4.2 : 5.2} fontWeight={700}>{n}</text>;
+          return <text key={n} x={s - 1.6} y={100 - s + 5.6} textAnchor="end" fill={LEVEL_COLOR[n]} stroke="#1f231c" strokeWidth={0.5} paintOrder="stroke" fontSize={n === 1 ? 4.5 : 5.2} fontWeight={700}>{n}</text>;
         })}
         <g transform={`translate(${side(MINS[0]) + 2} ${100 - 1.6 - PITCH_M[1] * u})`}>
           <rect width={PITCH_M[0] * u} height={PITCH_M[1] * u} fill="#3f8f3a" stroke="#fff" strokeWidth={0.35} />

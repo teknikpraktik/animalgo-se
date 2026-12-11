@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { fieldBook, type SpeciesEntry } from "@/engine/progress";
 import { SPECIES } from "@/engine/species";
 import { Repo, type Observation } from "@/storage/repo";
-import { animalManifest, type AnimalManifest } from "../_client/animalImages";
+import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal, PageHeader } from "../_client/Modal";
 import { useLang, useT } from "../_client/i18n";
 import { plural } from "@/i18n";
@@ -91,6 +91,13 @@ export function FieldBookPage() {
             {/* Senaste fyndet visas bara när det är en annan dag än det första. */}
             {open.lastMs != null && open.firstMs != null && fmtDate(open.lastMs) !== fmtDate(open.firstMs) && <div><dt>{t("fieldbook.latestSighting")}</dt><dd>{fmtDate(open.lastMs)}</dd></div>}
           </dl>
+          {/* Varianter man fotograferat visas med egna bilder när de finns (plan fas 3, 1D); utan bilder bara med namn, som förut. */}
+          {(() => {
+            const base = manifest?.species[open.species]?.views.side.calm.src;
+            const imgs = open.variants.map((x) => ({ x, src: animalImages(manifest, open.species, x)?.side.calm.src })).filter((i) => i.src && i.src !== base);
+            // eslint-disable-next-line @next/next/no-img-element
+            return imgs.length > 0 && <div className="fbvariants">{imgs.map((i) => <img key={i.x} src={i.src} alt={t(`variant.${i.x}` as "variant.dark")} data-testid={`fb-variant-${i.x}`} />)}</div>;
+          })()}
           {open.variants.length > 0 && <p className="rare-text">{t("fieldbook.variants", { list: open.variants.map((x) => t(`variant.${x}` as "variant.dark")).join(", ") })}</p>}
           {open.photoIds.length ? <div className="thumbs">{open.photoIds.map((id) => <Thumb key={id} repo={repo} id={id} onOpen={() => setPhoto(id)} />)}</div> : <p className="muted">{t("fieldbook.noPhotos")}</p>}
         </Modal>

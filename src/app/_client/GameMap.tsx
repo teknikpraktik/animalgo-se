@@ -14,6 +14,7 @@ import { MEDAL, MEDAL_COLOR, type Medal } from "@/config/medals";
 import type { Rarity } from "@/engine/species";
 import { bearingDeg } from "@/geo/geometry";
 import { MAP_TEXTURES } from "./mapTextures";
+import { reducedMotion } from "./motion";
 
 const fc = (features: GeoJSON.Feature[] = []): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features });
 const line = (pts: LatLon[], props: Record<string, unknown> = {}): GeoJSON.Feature => ({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: pts.map((p) => [p.lon, p.lat]) } });
@@ -192,7 +193,7 @@ export default function GameMap(props: GameMapProps) {
     const map = mapRef.current, f = props.fitTo;
     if (!loaded || !map || !f) return;
     const [w, so, e, n] = f.bbox;
-    map.fitBounds([[w, so], [e, n]], { padding: 40, maxZoom: 17, duration: 600 });
+    map.fitBounds([[w, so], [e, n]], { padding: 40, maxZoom: 17, duration: reducedMotion() ? 0 : 600 });
   }, [loaded, props.fitTo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!loaded) return;
@@ -226,11 +227,12 @@ export default function GameMap(props: GameMapProps) {
     if (!loaded || !map || !closure) return;
     src("closure", fc(polys(closure.pieces)));
     let raf = 0;
-    const t0 = performance.now();
+    const t0 = performance.now(), still = reducedMotion();
     const anim = (now: number) => {
       const k = (now - t0) / 3200;
       if (k >= 1) { map.setPaintProperty("closure", "fill-opacity", 0); return; }
-      map.setPaintProperty("closure", "fill-opacity", Math.abs(Math.sin(Math.min(1, k) * 2 * Math.PI)) * 0.7);
+      // Reducerad rörelse: ytan lyser upp en gång och tonar bort, i stället för att blinka två gånger.
+      map.setPaintProperty("closure", "fill-opacity", (still ? 1 - k : Math.abs(Math.sin(Math.min(1, k) * 2 * Math.PI))) * 0.7);
       raf = requestAnimationFrame(anim);
     };
     raf = requestAnimationFrame(anim);
@@ -297,7 +299,7 @@ export default function GameMap(props: GameMapProps) {
   const followProp = useRef(follow);
   useEffect(() => {
     // Följ slås på igen: tillbaka till promenadens zoomnivå (autozoom).
-    if (follow && !followProp.current) { manual.current = false; const m = mapRef.current; if (m) m.easeTo({ zoom: props.zoom ?? 16, duration: 400 }); }
+    if (follow && !followProp.current) { manual.current = false; const m = mapRef.current; if (m) m.easeTo({ zoom: props.zoom ?? 16, duration: reducedMotion() ? 0 : 400 }); }
     followProp.current = follow;
   }, [follow]);
   useEffect(() => {
