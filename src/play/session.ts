@@ -53,7 +53,7 @@ export interface SessionDeps {
 }
 
 /** `caught`: individen är redan fotograferad av profilen. Den kan fotograferas igen men räknas bara en gång i samlingen. */
-export interface AnimalView { id: string; species: SpeciesId; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; caught?: boolean }
+export interface AnimalView { id: string; species: SpeciesId; variant?: string; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; caught?: boolean }
 
 export interface ClosureView { id: number; ha: number; kind: "new" | "grew"; pieces: [number, number][][][]; atMs: number }
 
@@ -452,7 +452,7 @@ export class WalkSession {
     const levelInfo = inRes ? { id: inRes.id, level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
-    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}) }));
+    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}) }));
     // Kameran kan användas inom PHOTO.rangeM från djuret (Per, 2026-12-04: inte längre stå still). Ett djur på väg bort efter ett foto räknas inte.
     let photoTarget: WalkView["photoTarget"] = null;
     for (const a of animals) {
@@ -593,10 +593,10 @@ export class WalkSession {
 
   // ---------- foto ----------
   /** Kameran för ett djur: bäring, avstånd och tillstånd just nu. */
-  cameraTarget(animalId: string): { bearingDeg: number; distM: number; headingDeg: number; species: SpeciesId; state: Animal["state"] } | null {
+  cameraTarget(animalId: string): { bearingDeg: number; distM: number; headingDeg: number; species: SpeciesId; variant?: string; state: Animal["state"] } | null {
     const a = this.engine?.s.active.find((x) => x.id === animalId), pos = this.view.pos;
     if (!a || !pos) return null;
-    return { bearingDeg: bearingDeg(pos, a.pos), distM: haversineM(pos, a.pos), headingDeg: a.headingDeg, species: a.species, state: a.state };
+    return { bearingDeg: bearingDeg(pos, a.pos), distM: haversineM(pos, a.pos), headingDeg: a.headingDeg, species: a.species, ...(a.variant ? { variant: a.variant } : {}), state: a.state };
   }
 
   /** Kameran öppnas för ett djur (ny kamerasession för lätena i kameran). */

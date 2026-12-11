@@ -399,6 +399,8 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 /* Fältdagbok: antal individer under artnamnet och fakta i detaljvyn. */
 .fbcell .fbcount { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 .fbdetail-img { display: block; width: 100%; max-height: 160px; object-fit: contain; margin: 0 auto 6px; }
+.fbvariants { display: flex; justify-content: center; gap: 10px; margin: 4px 0; }
+.fbvariants img { height: 72px; max-width: 45%; object-fit: contain; }
 .fbfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 8px 0 12px; }
 .fbfacts dt { font-size: var(--fs-sm); color: var(--muted); }
 .fbfacts dd { margin: 0; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }

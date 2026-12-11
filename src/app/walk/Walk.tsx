@@ -9,7 +9,7 @@ import { SPECIES, type SpeciesId } from "@/engine/species";
 import type { PhotoResult, WalkSummary } from "@/play/session";
 import { useRouter } from "next/navigation";
 import { CameraView, prepareCameraView, type CameraTarget, type ShotResult } from "../_client/CameraView";
-import { animalManifest, type AnimalManifest } from "../_client/animalImages";
+import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal } from "../_client/Modal";
 import { useLang, useT } from "../_client/i18n";
 import type { OrientationStatus } from "../_client/orientationSource";
@@ -97,7 +97,7 @@ export function Walk() {
         return;
       }
       const sp = SPECIES[c.species];
-      const images = manifest?.species[c.species]?.views;
+      const images = animalImages(manifest, c.species, c.variant); // en variant ritas med egna bilder (fas 3, 1D)
       if (!images) return;
       // Bilden följer djurets tillstånd; ett vaksamt djur vänder sig mot spelaren (plan fas 3, 1C, bara visuellt).
       setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: displayHeading(c.state, c.headingDeg, c.bearingDeg), heightM: sp.heightM, photoDistM: PHOTO.rangeM, pose: cameraPose(c.state), images });
@@ -112,7 +112,7 @@ export function Walk() {
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   // Arten är alltid en hemlighet på kartan (Per, 2026-12-05): ett frågetecken, aldrig artnamnet, också för arter man fotograferat förut.
   // Den syns först i kameran. Undantaget är en individ man redan fotograferat (grön ring med bilden).
-  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, ...(a.caught ? { caught: true, img: manifest?.species[a.species]?.views.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: t("animal.unknown"), m: Math.round(a.distM) }) })), [v?.animals, t, manifest]);
+  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, ...(a.caught ? { caught: true, img: animalImages(manifest, a.species, a.variant)?.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: t("animal.unknown"), m: Math.round(a.distM) }) })), [v?.animals, t, manifest]);
   // Tryck på ett djur: ett kort med vad det är, hur långt bort och vad det gör. Stängs efter 6 s, vid tryck eller när djuret är borta.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedAnimal = picked ? v?.animals.find((a) => a.id === picked && a.state !== "gone") ?? null : null;
