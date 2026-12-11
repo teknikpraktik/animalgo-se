@@ -4,6 +4,8 @@ GPS-baserat mobilspel (PWA) där spelaren utforskar verkliga omgivningar, upptä
 
 *Animal Go hette tidigare SPÅR och utvecklades först under arbetsnamnet Tiptoe.* Sedan 2026-12-11 heter även koden, lagringen och paketet `animal-go` (se [Namn och identifierare](#namn-och-identifierare)).
 
+Produktion: <https://animalgo-se.vercel.app> (Vercel-projektet `animalgo-se`, deployas från `main`). Repo: `teknikpraktik/animalgo-se`.
+
 - Produktspecifikation: [`docs/SPEC.md`](docs/SPEC.md)
 - Arbetsinstruktion för fas 1: [`docs/PROMPT-FAS1.md`](docs/PROMPT-FAS1.md)
 - Beslut efter fas 1: [`docs/BESLUT.md`](docs/BESLUT.md)
@@ -42,5 +44,6 @@ Produktens namn och texter finns i `src/config/brand.ts` (Animal Go; logotypen v
 | Cachenamn `animal-go-static-*`, `animal-go-pages-*` | `public/sw.js` | Bara filcacher |
 | `window.__animalGo` | felsökning och e2e | Internt |
 | Paketnamnet `animal-go`, CI-jobbet | `package.json`, `.github/workflows/ci.yml` | |
+| Repo `teknikpraktik/animalgo-se`, Vercel-projektet `animalgo-se` | GitHub, Vercel | Gamla repoadresser (`tiptoe`, `animalgo`, `animal-go`) skickas vidare av GitHub. `animal-go.vercel.app` var upptagen |
 
 De fyra första bär spelarnas data eller den delade världen. När det finns spelare byts de bara med en testad migrering. `src/tests/unit/brand.test.ts` kontrollerar att det gamla arbetsnamnet inte finns kvar i koden.
