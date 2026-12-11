@@ -179,6 +179,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .amark[data-state=gone] .adot { opacity: 0; }
 @keyframes apulse { 50% { transform: scale(1.2); } }
 .center { text-align: center; }
+.intro-offer .intro-actions { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
 .toast.good { background: #3f5a2be6; }
 .toast.subtle { opacity: .8; font-size: 14px; }
 .tempo.t-still { color: var(--good); } .tempo.t-sneak { color: var(--ink); } .tempo.t-walk { color: var(--muted); } .tempo.t-run { color: var(--warn); }

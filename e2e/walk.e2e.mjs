@@ -102,7 +102,8 @@ try {
       v = await view();
       const cur = v.animals.find((x) => x.id === a.id);
       if (!cur || cur.state === "flee" || cur.state === "gone") break;
-      if (v.photoTarget?.ready) { target = cur; break; }
+      // Kameraknappen gäller fotomålet, som kan vara ett annat djur än det vi smyger mot (beror på världens tidsfönster).
+      if (v.photoTarget?.ready) { target = v.animals.find((x) => x.id === v.photoTarget.id) ?? cur; break; }
       const dLat = cur.lat - p.latitude, dLon = cur.lon - p.longitude;
       const dist = Math.hypot(dLat * 111320, dLon * 111320 * Math.cos((p.latitude * Math.PI) / 180));
       if (dist > 6) { const k = 0.6 / dist; /* smyg (GPS-fart 0,6 m/s), sedan stanna */ p = { latitude: p.latitude + dLat * k, longitude: p.longitude + dLon * k }; }
@@ -146,12 +147,21 @@ try {
     for (let i = 0; i < 60; i++) { await aim(); await fix(p, 100); await page.waitForTimeout(50); }
     check("kameravyn öppnas på samma sida", page.url().endsWith("/walk/"));
     await page.screenshot({ path: `${OUT}/03-camera.png` });
-    await page.getByTestId("shutter").click();
     // Fotoögonblicket (plan fas 3, 1E): frågetecknet tonas över i artens namn med en ljusring (ny art), sedan resultatrutan.
-    const pm = page.locator(".pm-label.named.ring .pm-name");
-    const named = await pm.waitFor({ timeout: 3000 }).then(() => pm.innerText()).catch(() => "");
-    await page.screenshot({ path: `${OUT}/04-moment.png` });
-    check("fotoögonblicket visar artens namn med ljusring före resultatrutan", named.length > 1 && !(await page.getByTestId("result-ok").isVisible()), named);
+    // Bevakas i sidan (varje bildruta), eftersom namnet kan visas kort om sparandet dröjer.
+    const seen = page.evaluate(() => new Promise((ok) => {
+      const t0 = performance.now();
+      const look = () => {
+        const n = document.querySelector(".pm-label.named.ring .pm-name");
+        if (n) return ok({ named: n.textContent, early: !!document.querySelector('[data-testid="result-ok"]') });
+        if (performance.now() - t0 > 5000) return ok({ named: "", early: !!document.querySelector('[data-testid="result-ok"]') });
+        requestAnimationFrame(look);
+      };
+      look();
+    }));
+    await page.getByTestId("shutter").click();
+    const { named, early } = await seen;
+    check("fotoögonblicket visar artens namn med ljusring före resultatrutan", named.length > 1 && !early, `${named} early=${early}`);
     await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
     check("fotoögonblicket är borta när resultatrutan visas", !(await page.getByTestId("photo-moment").isVisible()));
     const res = await page.locator(".modal").innerText().catch(() => "");

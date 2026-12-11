@@ -15,6 +15,11 @@ export function soundEnabled(): boolean { try { return localStorage.getItem(KEY)
 class AudioPlayer {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** Djurläten och effekter går via `fx`, som sänks medan rösten talar (plan fas 3, 1F). */
+  private fx: GainNode | null = null;
+  /** Röstrepliker: avkodade buffertar per URL. */
+  private voices = new Map<string, AudioBuffer>();
+  private voiceEndsAt = 0;
   private listeners = new Set<() => void>();
   /** Inspelade läten: avkodade buffertar, och de som håller på att laddas. */
   private samples = new Map<SampleId, AudioBuffer>();
@@ -42,6 +47,8 @@ class AudioPlayer {
         this.master = this.ctx.createGain();
         this.master.gain.value = 0.8;
         this.master.connect(this.ctx.destination);
+        this.fx = this.ctx.createGain();
+        this.fx.connect(this.master);
       }
       void this.ctx.resume().catch(() => undefined);
       this.preload();
@@ -75,7 +82,7 @@ class AudioPlayer {
     src.buffer = buf;
     g.gain.value = gain;
     src.connect(g);
-    if (typeof ctx.createStereoPanner === "function") { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(this.master!); } else g.connect(this.master!);
+    if (typeof ctx.createStereoPanner === "function") { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(this.fx!); } else g.connect(this.fx!);
     src.start(ctx.currentTime + 0.02);
   }
 
@@ -84,7 +91,45 @@ class AudioPlayer {
     if (!this.ctx || !this.master || this.ctx.state !== "running") { if (this.ctx) void this.ctx.resume().catch(() => undefined); return "locked"; }
     const buf = c.sample ? this.samples.get(c.sample) : undefined;
     if (buf) this.playSample(buf, c.pan, c.gain);
-    else { if (c.sample) void this.load(c.sample); playCue(this.ctx, this.master, c); }
+    else { if (c.sample) void this.load(c.sample); playCue(this.ctx, this.fx ?? this.master, c); }
+    return "played";
+  }
+
+  /** Talar rösten just nu? */
+  get speaking(): boolean { return !!this.ctx && this.ctx.currentTime < this.voiceEndsAt; }
+
+  /**
+   * En röstreplik (förinspelad fil). Följer ljudinställningen och telefonens tysta läge som övriga ljud. Djurläten sänks medan rösten
+   * talar. Ingen kö: talar rösten redan blir det inget. Resultatet säger om repliken hördes (textningen visas oavsett).
+   */
+  async voice(url: string): Promise<"played" | "muted" | "locked" | "busy" | "failed"> {
+    if (!this.enabled) return "muted";
+    const ctx = this.ctx;
+    if (!ctx || !this.master || !this.fx || ctx.state !== "running") { if (ctx) void ctx.resume().catch(() => undefined); return "locked"; }
+    if (this.speaking) return "busy";
+    let buf = this.voices.get(url);
+    if (!buf) {
+      try {
+        const r = await fetch(url);
+        if (!r.ok) return "failed";
+        const data = await r.arrayBuffer();
+        buf = await new Promise<AudioBuffer>((ok, fail) => { void ctx.decodeAudioData(data, ok, fail)?.catch?.(fail); });
+        this.voices.set(url, buf);
+      } catch { return "failed"; }
+    }
+    if (this.speaking) return "busy";
+    const t0 = ctx.currentTime + 0.05, t1 = t0 + buf.duration;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(this.master);
+    src.start(t0);
+    this.voiceEndsAt = t1;
+    const g = this.fx.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(g.value, ctx.currentTime);
+    g.linearRampToValueAtTime(0.3, t0);
+    g.setValueAtTime(0.3, t1);
+    g.linearRampToValueAtTime(1, t1 + 0.4);
     return "played";
   }
 }

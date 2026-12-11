@@ -603,10 +603,10 @@ export class WalkSession {
   cameraOpened(): void { this.sound.cameraOpened(); }
 
   /** Djuret i kameran kan låta (plan fas 3, 1C): anpassat efter art och situation, se SoundDirector.cameraCall. */
-  cameraCall(animalId: string, inFrameMs: number): void {
+  cameraCall(animalId: string, inFrameMs: number, quiet = false): void {
     const a = this.engine?.s.active.find((x) => x.id === animalId);
     if (!a || !this.d.onSound) return;
-    const c = this.sound.cameraCall({ tMs: this.now(), id: a.id, species: a.species, state: a.state, inFrameMs });
+    const c = this.sound.cameraCall({ tMs: this.now(), id: a.id, species: a.species, state: a.state, inFrameMs, quiet });
     if (c) this.playSound(c);
   }
 

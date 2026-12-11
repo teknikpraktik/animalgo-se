@@ -33,3 +33,15 @@ describe("barn- och vuxenläge", () => {
     expect(modeOf({ kind: "child" })).toBe(MODES.child);
   });
 });
+
+describe("röstens manus", () => {
+  it("varje introduktions- och hjälpreplik har text (textning) på alla språk; artnamnen är artens namn", async () => {
+    const { VOICE_HELP, VOICE_INTRO } = await import("@/audio/voice");
+    const { sv } = await import("@/i18n/sv");
+    const { en } = await import("@/i18n/en");
+    for (const id of [...VOICE_INTRO, ...Object.values(VOICE_HELP).flat()]) for (const dict of [sv, en] as Record<string, string>[]) {
+      expect(dict[`voice.${id}`], id).toBeTruthy();
+      expect(dict[`voice.${id}`]!.length, id).toBeLessThan(110); // korta repliker
+    }
+  });
+});

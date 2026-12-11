@@ -21,8 +21,10 @@ import { NOUNS } from "@/i18n/nouns";
 import { cameraPose, displayHeading } from "@/camera/pose";
 import { PHOTO_MOMENT, photoMoment } from "@/play/photoMoment";
 import { modeOf } from "@/config/modes";
-import { hasVoice } from "@/audio/voice";
 import { reducedMotion } from "../_client/motion";
+import { useVoiceGuide } from "../_client/useVoiceGuide";
+import type { HelpSituation } from "@/audio/voice";
+import type { MessageKey } from "@/i18n";
 
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
@@ -64,6 +66,8 @@ export function Walk() {
   }, [ctx, v?.stage]);
   const needle = useRef<HTMLSpanElement>(null);
   const [camera, setCamera] = useState<{ id: string; orientation: OrientationStatus } | null>(null);
+  /** Röstguidningens situationshjälp (sätts nedan; en ref så att tidigare effekter kan anropa den). */
+  const helpRef = useRef<(s: HelpSituation) => void>(() => undefined);
   const [target, setTarget] = useState<CameraTarget | null>(null);
   const [result, setResult] = useState<{ r: PhotoResult | null; url: string; blob: Blob; missed: boolean } | null>(null);
   /** Fotoögonblicket mellan avtryckaren och resultatrutan; `r` är odefinierad medan fotot sparas. */
@@ -91,6 +95,13 @@ export function Walk() {
   /** När djuret kom i kamerans bild (null = inte i bild). Styr lätet i kameran. */
   const inFrameSince = useRef<number | null>(null);
   useEffect(() => { inFrameSince.current = null; if (camera && ctx) ctx.session.cameraOpened(); }, [camera, ctx]);
+  /** Djuret har inte synts i kameran på en stund: situationshjälp (röstguidningen). */
+  const outOfFrame = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const watchFrame = useCallback((inFrame: boolean) => {
+    if (outOfFrame.current) clearTimeout(outOfFrame.current);
+    outOfFrame.current = inFrame ? null : setTimeout(() => helpRef.current("out_of_frame"), 3000);
+  }, []);
+  useEffect(() => { if (!camera) return; watchFrame(false); return () => { if (outOfFrame.current) clearTimeout(outOfFrame.current); }; }, [camera, watchFrame]);
   useEffect(() => {
     if (!camera || !ctx) return;
     const upd = () => {
@@ -99,6 +110,7 @@ export function Walk() {
         ctx.session.logEvent("camera_lost", { id: camera.id, state: c?.state ?? "missing", distM: c ? Math.round(c.distM) : null });
         setCamera(null);
         setToast(t("camera.lost"));
+        helpRef.current("camera_lost");
         setTimeout(() => setToast(null), 4000);
         return;
       }
@@ -107,7 +119,7 @@ export function Walk() {
       if (!images) return;
       // Bilden följer djurets tillstånd; ett vaksamt djur vänder sig mot spelaren (plan fas 3, 1C, bara visuellt).
       setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: displayHeading(c.state, c.headingDeg, c.bearingDeg), heightM: sp.heightM, photoDistM: PHOTO.rangeM, pose: cameraPose(c.state), images });
-      if (inFrameSince.current != null) ctx.session.cameraCall(camera.id, Date.now() - inFrameSince.current);
+      if (inFrameSince.current != null) ctx.session.cameraCall(camera.id, Date.now() - inFrameSince.current, audio.speaking);
     };
     upd();
     const h = setInterval(upd, 250);
@@ -126,12 +138,32 @@ export function Walk() {
   // Tips första gången spår och djur syns (en gång per telefon).
   const [hint, setHint] = useState<string | null>(null);
   const hasTrail = (v?.trails.length ?? 0) > 0, hasAnimal = (v?.animals.length ?? 0) > 0;
+  // Röstguidningen (plan fas 3, 1F): bara när språket har röst. Det som sägs visas i tipsrutan.
+  const voice = useVoiceGuide({ profile: v?.profile ?? null, lang, walkId: v?.walk?.id ?? null, caption: setHint, text: (id) => t(id as MessageKey) });
+  const help = voice.help;
+  helpRef.current = help;
+  useEffect(() => { if (hasTrail) help("trail"); }, [hasTrail, help]);
+  useEffect(() => { if (hasAnimal) help("animal"); }, [hasAnimal, help]);
+  const ready = !!v?.photoTarget?.ready;
+  useEffect(() => { if (ready) help("camera_ready"); }, [ready, help]);
+  // Ett djur blir vaksamt eller flyr.
+  const states = useRef(new Map<string, string>());
+  useEffect(() => {
+    const prev = states.current, next = new Map<string, string>();
+    for (const a of v?.animals ?? []) {
+      next.set(a.id, a.state);
+      const was = prev.get(a.id);
+      if (was && was !== a.state && (a.state === "alert" || a.state === "flee")) help(a.state);
+    }
+    states.current = next;
+  }, [v?.animals, help]);
   useEffect(() => {
     const key = hasAnimal ? "animal" : hasTrail ? "trail" : null;
-    if (!key || hint) return;
+    // Med röstguidning (barnläget) sköter rösten tipsen om spår och djur.
+    if (!key || hint || voice.guiding) return;
     try { if (localStorage.getItem(`animal-go.hint.${key}`)) return; localStorage.setItem(`animal-go.hint.${key}`, "1"); } catch { return; }
     setHint(t(`hint.${key}`));
-  }, [hasTrail, hasAnimal, hint, t]);
+  }, [hasTrail, hasAnimal, hint, t, voice.guiding]);
   useEffect(() => { if (!hint) return; const h = setTimeout(() => setHint(null), 7000); return () => clearTimeout(h); }, [hint]);
   const reserves = useMemo(() => (v?.reserves ?? []).map((r) => r.rings), [v?.reserves]);
   const reserveLevels = useMemo(() => (v?.reserves ?? []).map((r) => levelForArea(r.areaM2)), [v?.reserves]);
@@ -199,20 +231,26 @@ export function Walk() {
     setCamera(null);
     if (!id) return;
     const t0 = performance.now(), url = URL.createObjectURL(shot.blob);
+    voice.busy.current = true;
     setMoment({ url, r: undefined, named: false });
     const r = await s.photo(id, shot);
-    const plan = photoMoment(r, modeOf(v.profile), hasVoice(lang));
+    const plan = photoMoment(r, modeOf(v.profile), voice.active);
     const elapsed = performance.now() - t0;
     const nameIn = Math.max(0, PHOTO_MOMENT.nameAtMs - elapsed);
     setMoment((m) => m && { ...m, r });
     setTimeout(() => {
       setMoment((m) => m && { ...m, named: plan.reveal });
       if (plan.sound === "signature") audio.play({ kind: "chime", pan: 0, gain: 0.7 });
-      // plan.sound === "name": artnamnet läses upp när rösten finns (1F).
+      if (plan.sound === "name" && r) voice.speakName(r.species);
       if (plan.vibrate) navigator.vibrate?.(PHOTO_MOMENT.vibrateMs);
     }, nameIn);
     const done = plan.reveal ? Math.max(PHOTO_MOMENT.totalMs - elapsed, nameIn + PHOTO_MOMENT.minNameMs) : Math.max(0, PHOTO_MOMENT.totalMs - elapsed);
-    setTimeout(() => { setMoment(null); setResult({ r, url, blob: shot.blob, missed: !r || !r.inFrame }); }, done);
+    setTimeout(() => {
+      voice.busy.current = false;
+      setMoment(null);
+      setResult({ r, url, blob: shot.blob, missed: !r || !r.inFrame });
+      if (!r || !r.inFrame) help("missed");
+    }, done);
   };
 
   return (
@@ -260,6 +298,16 @@ export function Walk() {
         <button className={`compassbtn ${follow ? "on" : ""}`} onClick={() => { if (trackUp) void mapCompass.requestPermission(); setFollow(true); }} aria-pressed={follow} aria-label={t("map.follow")} data-testid="follow">
           <span ref={needle} className="needle"><span className="n" /><span className="s" /></span>
         </button>
+      )}
+      {/* Introduktionen med röst erbjuds en gång per profil (plan fas 3, 1F), bara när språket har röst. */}
+      {v.stage === "idle" && voice.introOffer && (
+        <div className="toast hint intro-offer" data-testid="intro-offer">
+          <span>{t("voice.introOffer")}</span>
+          <span className="intro-actions">
+            <button className="btn small" onClick={() => { audio.unlock(); void voice.playIntro(); }} data-testid="intro-listen">{t("voice.introListen")}</button>
+            <button className="btn small" onClick={voice.skipIntro} data-testid="intro-skip">{t("voice.introSkip")}</button>
+          </span>
+        </div>
       )}
       <div className="controls">
         {v.stage === "idle" && <button className="btn primary" onClick={() => { audio.unlock(); void mapCompass.requestPermission(); void s.start(); }} data-testid="start">{t("walk.start")}</button>}
@@ -327,7 +375,7 @@ export function Walk() {
         <CameraView target={target} orientation={camera.orientation} canShoot={!!v.photoTarget?.ready && v.photoTarget.id === camera.id}
           blockedReason={v.photoTarget?.id === camera.id && v.photoTarget.ready ? null : t("walk.gpsTooWeak")}
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)}
-          onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; }} />
+          onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; watchFrame(inFrame); }} />
       )}
       {moment && (() => {
         const ring = !!moment.r && (moment.r.newSpecies || !!moment.r.newVariant);
