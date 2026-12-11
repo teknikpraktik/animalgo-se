@@ -63,7 +63,38 @@
    },
    "license": "Levererad av Per 2026-11-21 (AI-genererad). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
    "placeholder": false,
-   "source": "sheet 3×2: sida, trekvart, framifrån × stående, liggande"
+   "source": "sheet 3×2: sida, trekvart, framifrån × stående, liggande",
+   "variants": {
+    "black": {
+     "poses": {
+      "side-stand": {
+       "src": "/animals/squirrel/black/side-stand.webp",
+       "aspect": 1.183
+      },
+      "quarter-stand": {
+       "src": "/animals/squirrel/black/quarter-stand.webp",
+       "aspect": 0.989
+      },
+      "front-stand": {
+       "src": "/animals/squirrel/black/front-stand.webp",
+       "aspect": 0.559
+      },
+      "side-lie": {
+       "src": "/animals/squirrel/black/side-lie.webp",
+       "aspect": 0.981
+      },
+      "quarter-lie": {
+       "src": "/animals/squirrel/black/quarter-lie.webp",
+       "aspect": 0.902
+      },
+      "front-lie": {
+       "src": "/animals/squirrel/black/front-lie.webp",
+       "aspect": 0.618
+      }
+     },
+     "license": "AI-redigerad 2026-12-11 (ElevenLabs, Seedream 5.5) ur artens egna bilder: endast pälsfärgen ändrad. Licensvillkor för kommersiellt bruk ska dokumenteras här."
+    }
+   }
   },
   "hare": {
    "views": {
