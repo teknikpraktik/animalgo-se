@@ -11,14 +11,17 @@ export const PHOTO_MOMENT = {
   /** Blixten (ms). */
   flashMs: 140,
   /** Namnet tonas in från (ms) … */
-  nameAtMs: 280,
+  nameAtMs: 200,
   /** … under (ms). */
-  nameFadeMs: 360,
-  /** Om sparandet dröjer: så länge (ms) namnet visas innan resultatrutan. */
-  minNameMs: 300,
+  nameFadeMs: 250,
+  /** Namnet visas alltid minst så här länge (ms) från att det börjar tonas in; sparandet påverkar det inte (namnet visas före sparandet). */
+  minNameMs: 600,
   /** Vibrationen vid ny art eller variant (ms). */
   vibrateMs: [40, 60, 40] as number[],
 } as const;
+
+/** När fotoögonblicket slutar (ms från avtryckaren): namnet hinner alltid visas minNameMs. Resultatrutan väntar dessutom på sparandet. */
+export const momentEndsMs = (reveal: boolean) => (reveal ? Math.max(PHOTO_MOMENT.totalMs, PHOTO_MOMENT.nameAtMs + PHOTO_MOMENT.minNameMs) : PHOTO_MOMENT.totalMs);
 
 export interface PhotoOutcome { inFrame: boolean; newSpecies: boolean; newVariant?: boolean }
 export interface MomentPlan {

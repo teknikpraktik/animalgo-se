@@ -67,6 +67,8 @@ export function CameraView(props: {
   onShot: (r: ShotResult) => void;
   onLog?: (event: string, data?: Record<string, unknown>) => void;
   onMetrics?: (m: CameraMetrics) => void;
+  /** Ett kort meddelande från spelet (röstens textning, tips, ny yta) som annars skulle döljas bakom kameran: visas i kamerans textrad. */
+  message?: string | null;
   /** Djuret kom i bild (true) eller lämnade bilden (false). */
   onFrame?: (inFrame: boolean) => void;
 }) {
@@ -284,7 +286,7 @@ export function CameraView(props: {
             {t(`camera.error.${error}`)}<br /><strong>{t("camera.retry")}</strong>{retries > 0 && <><br /><span className="muted">{t("camera.retryHelp")}</span></>}
           </button>
         : <div className="toast" role="alert">{t(`camera.error.${error}`)}</div>)}
-      {!error && (props.blockedReason || hint) && <div className="cam-hint" role="status">{props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}
+      {!error && (props.message || props.blockedReason || hint) && <div className="cam-hint" role="status" data-testid="cam-hint">{props.message ?? props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}
       <div className="cam-bottom">
         <button className="xbtn" onClick={props.onClose} aria-label={t("camera.close")}>✕</button>
         <button className="shutter" onClick={shoot} disabled={!props.canShoot || !!error || busy} aria-label={t("camera.shutter")} data-testid="shutter" />

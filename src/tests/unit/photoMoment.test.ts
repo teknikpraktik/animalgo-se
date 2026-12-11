@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODES } from "@/config/modes";
-import { PHOTO_MOMENT, photoMoment } from "@/play/photoMoment";
+import { PHOTO_MOMENT, momentEndsMs, photoMoment } from "@/play/photoMoment";
 
 const hit = { inFrame: true, newSpecies: false };
 describe("fotoögonblicket (fas 3, 1E)", () => {
@@ -27,6 +27,11 @@ describe("fotoögonblicket (fas 3, 1E)", () => {
     }
     expect(photoMoment({ ...hit, newSpecies: true }, MODES.adult, true)).toMatchObject({ reveal: true, ring: true, vibrate: true });
     expect(photoMoment(hit, MODES.adult, true)).toMatchObject({ reveal: true, ring: false, vibrate: false });
+  });
+  it("namnet visas minst 0,6 s och är helt synligt minst 0,35 s innan resultatrutan", () => {
+    expect(momentEndsMs(true) - PHOTO_MOMENT.nameAtMs).toBeGreaterThanOrEqual(600);
+    expect(momentEndsMs(true) - PHOTO_MOMENT.nameAtMs - PHOTO_MOMENT.nameFadeMs).toBeGreaterThanOrEqual(350);
+    expect(momentEndsMs(false)).toBe(PHOTO_MOMENT.totalMs);
   });
   it("animationen är högst 0,8 s", () => {
     expect(PHOTO_MOMENT.totalMs).toBeLessThanOrEqual(800);

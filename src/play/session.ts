@@ -119,6 +119,8 @@ export const compassPoint = (deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" 
  * "individual" = ny individ av en art man redan fotograferat, "known" = en individ man fotograferat förut (räknas inte igen).
  * `speciesIndividuals` = antal unika individer av arten efter fotot. `rating` räknas internt men visas inte.
  */
+/** Det fotoögonblicket behöver, innan fotot är sparat. */
+export interface PhotoPreview { inFrame: boolean; newSpecies: boolean; newVariant: boolean; species: SpeciesId }
 export interface PhotoResult { inFrame: boolean; rating: Rating; newSpecies: boolean; discovery: Discovery | null; speciesIndividuals: number; species: SpeciesId; variant?: string; newVariant?: boolean; photoId: string; observation: Observation | null }
 
 const ENV_RADIUS_M = 900;
@@ -614,11 +616,20 @@ export class WalkSession {
   private isCaught(a: { id: string; species: SpeciesId }): boolean { const k = individualKey({ species: a.species, animalId: a.id }); return this.observations.some((o) => o.stars > 0 && individualKey(o) === k); }
 
   /** Ett taget foto: sparat foto och, om djuret kom med i bild, en observation (individen är fotograferad, kanske en ny art). */
-  async photo(animalId: string, shot: { blob: Blob; width: number; height: number; placement: Placement }): Promise<PhotoResult | null> {
+  /**
+   * `onRated` anropas så fort fotot är bedömt, innan det sparas: fotoögonblicket kan visa artens namn direkt, oberoende av hur lång tid
+   * sparandet tar (plan fas 3, komplettering inför fälttest 3).
+   */
+  async photo(animalId: string, shot: { blob: Blob; width: number; height: number; placement: Placement }, onRated?: (r: PhotoPreview) => void): Promise<PhotoResult | null> {
     const a = this.engine?.s.active.find((x) => x.id === animalId), pos = this.view.pos, w = this.view.walk, p = this.view.profile;
     if (!a || !pos || !w || !p) return null;
     const distM = haversineM(pos, a.pos);
     const rating = ratePhoto({ distM, photoM: PHOTO.rangeM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });
+    {
+      const inFrame = rating.stars > 0;
+      const newVariant = inFrame && !!a.variant && !this.observations.some((o) => o.stars > 0 && o.species === a.species && o.variant === a.variant);
+      onRated?.({ inFrame, newSpecies: inFrame && discoveryFor(this.observations, a.species, a.id) === "species", newVariant, species: a.species });
+    }
     const photoId = `ph${this.id()}`;
     await this.d.repo?.savePhoto({ id: photoId, profileId: p.id, createdAt: this.now(), blob: shot.blob, width: shot.width, height: shot.height, meta: { animalId, species: a.species, stars: rating.stars } });
     w.photos++;

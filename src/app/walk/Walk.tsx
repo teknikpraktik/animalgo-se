@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { levelForArea } from "@/engine/levels";
 import { PHOTO } from "@/engine/config";
 import { SPECIES, type SpeciesId } from "@/engine/species";
-import type { PhotoResult, WalkSummary } from "@/play/session";
+import type { PhotoPreview, PhotoResult, WalkSummary } from "@/play/session";
 import { useRouter } from "next/navigation";
 import { CameraView, prepareCameraView, type CameraTarget, type ShotResult } from "../_client/CameraView";
 import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
@@ -19,7 +19,7 @@ import { shareOrDownload } from "../_client/share";
 import { audio } from "../_client/audio";
 import { NOUNS } from "@/i18n/nouns";
 import { cameraPose, displayHeading } from "@/camera/pose";
-import { PHOTO_MOMENT, photoMoment } from "@/play/photoMoment";
+import { PHOTO_MOMENT, momentEndsMs, photoMoment, type MomentPlan } from "@/play/photoMoment";
 import { modeOf } from "@/config/modes";
 import { reducedMotion } from "../_client/motion";
 import { useVoiceGuide } from "../_client/useVoiceGuide";
@@ -71,7 +71,7 @@ export function Walk() {
   const [target, setTarget] = useState<CameraTarget | null>(null);
   const [result, setResult] = useState<{ r: PhotoResult | null; url: string; blob: Blob; missed: boolean } | null>(null);
   /** Fotoögonblicket mellan avtryckaren och resultatrutan; `r` är odefinierad medan fotot sparas. */
-  const [moment, setMoment] = useState<{ url: string; r: PhotoResult | null | undefined; named: boolean } | null>(null);
+  const [moment, setMoment] = useState<{ url: string; r: PhotoPreview | undefined; named: boolean } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const lastClosure = useRef<number | null>(null);
   const [manifest, setManifest] = useState<AnimalManifest | null>(null);
@@ -233,24 +233,27 @@ export function Walk() {
     const t0 = performance.now(), url = URL.createObjectURL(shot.blob);
     voice.busy.current = true;
     setMoment({ url, r: undefined, named: false });
-    const r = await s.photo(id, shot);
-    const plan = photoMoment(r, modeOf(v.profile), voice.active);
-    const elapsed = performance.now() - t0;
-    const nameIn = Math.max(0, PHOTO_MOMENT.nameAtMs - elapsed);
-    setMoment((m) => m && { ...m, r });
-    setTimeout(() => {
-      setMoment((m) => m && { ...m, named: plan.reveal });
-      if (plan.sound === "signature") audio.play({ kind: "chime", pan: 0, gain: 0.7 });
-      if (plan.sound === "name" && r) voice.speakName(r.species);
-      if (plan.vibrate) navigator.vibrate?.(PHOTO_MOMENT.vibrateMs);
-    }, nameIn);
-    const done = plan.reveal ? Math.max(PHOTO_MOMENT.totalMs - elapsed, nameIn + PHOTO_MOMENT.minNameMs) : Math.max(0, PHOTO_MOMENT.totalMs - elapsed);
+    // Namnet visas så fort fotot är bedömt (före sparandet) och står kvar minst minNameMs, hur länge sparandet än tar.
+    let plan: MomentPlan | null = null;
+    const rated = (pre: PhotoPreview) => {
+      plan = photoMoment(pre, modeOf(v.profile), voice.active);
+      const p = plan;
+      setMoment((m) => m && { ...m, r: pre });
+      setTimeout(() => {
+        setMoment((m) => m && { ...m, named: p.reveal });
+        if (p.sound === "signature") audio.play({ kind: "chime", pan: 0, gain: 0.7 });
+        if (p.sound === "name") voice.speakName(pre.species);
+        if (p.vibrate) navigator.vibrate?.(PHOTO_MOMENT.vibrateMs);
+      }, Math.max(0, PHOTO_MOMENT.nameAtMs - (performance.now() - t0)));
+    };
+    const r = await s.photo(id, shot, rated);
+    const reveal = (plan as MomentPlan | null)?.reveal ?? false;
     setTimeout(() => {
       voice.busy.current = false;
       setMoment(null);
       setResult({ r, url, blob: shot.blob, missed: !r || !r.inFrame });
       if (!r || !r.inFrame) help("missed");
-    }, done);
+    }, Math.max(0, momentEndsMs(reveal) - (performance.now() - t0)));
   };
 
   return (
@@ -375,6 +378,7 @@ export function Walk() {
         <CameraView target={target} orientation={camera.orientation} canShoot={!!v.photoTarget?.ready && v.photoTarget.id === camera.id}
           blockedReason={v.photoTarget?.id === camera.id && v.photoTarget.ready ? null : t("walk.gpsTooWeak")}
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)}
+          message={hint ?? toast}
           onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; watchFrame(inFrame); }} />
       )}
       {moment && (() => {
