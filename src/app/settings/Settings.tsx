@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { LANGS, type Lang } from "@/i18n";
+import { hasVoice } from "@/audio/voice";
 import { audio } from "../_client/audio";
 import { Backup } from "./Backup";
 import { PageHeader } from "../_client/Modal";
@@ -17,7 +18,8 @@ export function Settings() {
   const v = useWalkView();
   const soundOn = useSyncExternalStore(audio.subscribe, () => audio.enabled, () => true);
   const [newName, setNewName] = useState("");
-  const [newKind, setNewKind] = useState<"child" | "adult">("child");
+  // Barn eller vuxen väljs aktivt (plan fas 3, 1A): inget är förvalt.
+  const [newKind, setNewKind] = useState<"child" | "adult" | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null);
@@ -25,8 +27,9 @@ export function Settings() {
   const s = ctx.session, p = v.profile;
   // Spelarna hanteras här (skapa, ändra, radera); vem som spelar väljs på startsidan (Per: två fristående funktioner).
   const create = async () => {
+    if (!newKind) return;
     const np = await s.createProfile(newName.trim(), newKind, p.lang);
-    if (np) { setCreated(np.name); setNewName(""); setAdding(false); }
+    if (np) { setCreated(np.name); setNewName(""); setNewKind(null); setAdding(false); }
   };
   return (
     <main className="page">
@@ -75,10 +78,11 @@ export function Settings() {
             <div className="subcard form" data-testid="new-player">
               <h4>{t("settings.newProfile")}</h4>
               <input placeholder={t("settings.newName")} value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={30} data-testid="new-name" autoFocus />
-              <div className="seg">{(["child", "adult"] as const).map((k) => <button key={k} className={`btn small ${newKind === k ? "on" : ""}`} onClick={() => setNewKind(k)}>{t(`settings.kind.${k}`)}</button>)}</div>
+              <div className="seg" role="radiogroup" aria-label={t("settings.kind")}>{(["child", "adult"] as const).map((k) => <button key={k} role="radio" aria-checked={newKind === k} className={`btn small ${newKind === k ? "on" : ""}`} onClick={() => setNewKind(k)} data-testid={`new-kind-${k}`}>{t(`settings.kind.${k}`)}</button>)}</div>
+              {hasVoice(p.lang) && <p className="muted small">{t("settings.kindHint")}</p>}
               <div className="seg">
-                <button className="btn primary small" disabled={!newName.trim()} onClick={() => void create()} data-testid="create-profile">{t("settings.create")}</button>
-                <button className="btn small ghost" onClick={() => { setAdding(false); setNewName(""); }}>{t("common.cancel")}</button>
+                <button className="btn primary small" disabled={!newName.trim() || !newKind} onClick={() => void create()} data-testid="create-profile">{t("settings.create")}</button>
+                <button className="btn small ghost" onClick={() => { setAdding(false); setNewName(""); setNewKind(null); }}>{t("common.cancel")}</button>
               </div>
             </div>
           )}

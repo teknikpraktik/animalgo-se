@@ -13,6 +13,8 @@ try {
   // Hantera spelare (Per): skapa är fristående från att välja vem som spelar.
   await page.getByTestId("add-profile").click();
   await page.getByTestId("new-name").fill("Alva");
+  check("en ny spelare kan inte skapas utan att barn eller vuxen är valt", await page.getByTestId("create-profile").isDisabled());
+  await page.getByTestId("new-kind-child").click();
   await page.getByTestId("create-profile").click();
   await page.getByTestId("player-Alva").waitFor({ timeout: 5000 });
   check("ny spelare skapas och listas, men Ranger spelar fortfarande", (await page.getByTestId("player-Ranger").innerText()).includes("Spelar nu") && !(await page.getByTestId("player-Alva").innerText()).includes("Spelar nu"));

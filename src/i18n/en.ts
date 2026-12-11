@@ -317,6 +317,7 @@ export const en: Record<MessageKey, string> = {
   "settings.name": "Name",
   "settings.kind": "Type",
   "settings.kind.child": "Child",
+  "settings.kindHint": "Child: a voice helps during the walk and says the animal's name when you have photographed it. Adult: no voice.",
   "settings.kind.adult": "Adult",
   "settings.language": "Language",
   "settings.sound": "Sound",

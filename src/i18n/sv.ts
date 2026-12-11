@@ -318,6 +318,7 @@ export const sv = {
   "settings.name": "Namn",
   "settings.kind": "Typ",
   "settings.kind.child": "Barn",
+  "settings.kindHint": "Barn: en röst hjälper till under promenaden och säger djurets namn när du har fotograferat det. Vuxen: utan röst.",
   "settings.kind.adult": "Vuxen",
   "settings.language": "Språk",
   "settings.sound": "Ljud",
