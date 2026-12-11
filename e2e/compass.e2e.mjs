@@ -4,7 +4,7 @@ import { setup } from "./lib.mjs";
 
 const OUT = process.env.E2E_OUT ?? "e2e/out/compass";
 const { base, page, check, done } = await setup({ out: OUT, init: () => {
-  try { localStorage.setItem("tiptoe.debug", "on"); } catch {}
+  try { localStorage.setItem("animal-go.debug", "on"); } catch {}
   window.__granted = false;
   window.DeviceOrientationEvent.requestPermission = async () => {
     if (!navigator.userActivation?.isActive) throw new DOMException("Requires a user gesture", "NotAllowedError");
@@ -24,7 +24,7 @@ const wrap = (d) => Math.abs((((d % 360) + 540) % 360) - 180);
 try {
   // Promenaden startas med ett tryck: behörigheten ges, och kartan vrids efter kompassen.
   await page.goto(base + "/");
-  await page.waitForFunction(() => !!window.__tiptoe, null, { timeout: 10000 });
+  await page.waitForFunction(() => !!window.__animalGo, null, { timeout: 10000 });
   await page.getByTestId("home-start").click();
   await page.getByTestId("play-anyway").click({ timeout: 5000 });
   await page.waitForURL("**/walk/");

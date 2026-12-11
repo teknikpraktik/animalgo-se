@@ -1,5 +1,5 @@
 // Origin: teknikpraktik/solosurvival@033a121 src/tests/unit/tiles.test.ts
-// Tiptoe har inga egna stigtiles (Outbreaks Värmlandsdata kopieras inte). Kvar är testet av bakgrundskartans stil och tile-täckningen.
+// Animal Go har inga egna stigtiles (Outbreaks Värmlandsdata kopieras inte). Kvar är testet av bakgrundskartans stil och tile-täckningen.
 import { describe, expect, it } from "vitest";
 import { MAP_STYLE, marshPattern } from "@/app/_client/mapStyle";
 import { tileRange } from "@/geo/blockers";

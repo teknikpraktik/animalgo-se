@@ -9,7 +9,7 @@ export type GPSFix = {
 };
 
 /**
- * Positionskvalitet som spelet agerar på (Tiptoe-anpassning av Outbreaks nivåer, gränser i `@/config/gps`).
+ * Positionskvalitet som spelet agerar på (Animal Go-anpassning av Outbreaks nivåer, gränser i `@/config/gps`).
  * - ok: bra fix
  * - fair: kameran får användas (bättre än 25 m)
  * - weak: spårpunkten får bygga reservat (bättre än 30 m), men inget foto

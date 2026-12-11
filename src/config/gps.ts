@@ -1,5 +1,5 @@
 /**
- * GPS-gränser för Tiptoe (spec: "GPS-krav vid foto" och "Validering"). Ersätter Outbreaks GPS_ACCURACY i `@/config/game-rules`.
+ * GPS-gränser för Animal Go (spec: "GPS-krav vid foto" och "Validering"). Ersätter Outbreaks GPS_ACCURACY i `@/config/game-rules`.
  * Alla värden är startvärden och kan justeras efter fälttest.
  */
 export const GPS_ACCURACY = {

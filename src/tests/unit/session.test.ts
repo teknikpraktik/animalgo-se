@@ -26,7 +26,7 @@ async function setup(dbName: string, t0 = Date.UTC(2026, 5, 1, 8, 0, 0)) {
 
 describe("promenadsessionen", () => {
   it("en slinga runt ett kvarter blir ett reservat; djur dyker upp; allt finns kvar efter omstart", async () => {
-    const a = await setup("tiptoe-test-session");
+    const a = await setup("animal-go-test-session");
     await a.s.init("sv");
     expect(a.s.getView().stage).toBe("idle");
     await a.s.start();
@@ -49,7 +49,7 @@ describe("promenadsessionen", () => {
     a.db.close();
 
     // "Omstart": ny session mot samma databas.
-    const b = await setup("tiptoe-test-session", a.now());
+    const b = await setup("animal-go-test-session", a.now());
     await b.s.init("sv");
     const w = b.s.getView();
     expect(w.stage).toBe("paused");
@@ -67,18 +67,19 @@ describe("promenadsessionen", () => {
     expect(totalWalkedM(b.s.getView())).toBeCloseTo(walking, 6);
     b.s.onPageHide();
     b.db.close();
-    const c = await setup("tiptoe-test-session", b.now());
+    const c = await setup("animal-go-test-session", b.now());
     await c.s.init("sv");
     expect(c.s.getView().walkedM).toBeCloseTo(walking, 6);
     c.db.close();
   });
 
   it("smyg fram till ett djur, stå still och fotografera: betyg, poäng och ny art", async () => {
-    const a = await setup("tiptoe-test-photo");
+    const a = await setup("animal-go-test-photo");
     await a.s.init("sv");
     await a.s.start();
     // Gå tills ett djur dyker upp.
-    let p: [number, number] = [-900, -900];
+    // Startpunkten beror på världsnyckeln: här finns ett djur som har en väg bort efter fotot (annars försvinner det på stället, som det ska).
+    let p: [number, number] = [-900, -800];
     a.fix(simPoint(...p));
     for (let leg = 0; leg < 20 && !a.s.getView().animals.length; leg++) { const q: [number, number] = [p[0], p[1] + 100]; await a.walkTo(p, q); p = q; }
     const animal = a.s.getView().animals[0];
@@ -126,7 +127,7 @@ describe("promenadsessionen", () => {
     a.db.close();
 
     // Omstart: samma individ är fortfarande känd (identiteten ligger i de sparade observationerna), räkningen är oförändrad.
-    const b = await setup("tiptoe-test-photo", a.now());
+    const b = await setup("animal-go-test-photo", a.now());
     await b.s.init("sv");
     expect(b.s.getView().collection).toMatchObject({ individuals: 1, photos: 2 });
     await b.s.start();
@@ -143,7 +144,7 @@ describe("promenadsessionen", () => {
   });
 
   it("profilbyte under en promenad pausar och sparar den; tillbaka på profilen fortsätter den", async () => {
-    const a = await setup("tiptoe-test-switch");
+    const a = await setup("animal-go-test-switch");
     await a.s.init("sv");
     const first = a.s.getView().profile!;
     await a.s.start();
@@ -176,7 +177,7 @@ describe("promenadsessionen", () => {
   });
 
   it("ett avbrott i gångfart fylls i på kartan; ett långt hopp (bil) ger ett meddelande och bryter spåret", async () => {
-    const a = await setup("tiptoe-test-gap");
+    const a = await setup("animal-go-test-gap");
     await a.s.init("sv");
     await a.s.start();
     a.fix(simPoint(-500, 300));

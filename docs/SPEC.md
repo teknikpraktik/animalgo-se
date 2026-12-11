@@ -1,5 +1,7 @@
 # Tiptoe – Produktspecifikation v1.0
 
+> **Namn (2026-12-11):** Produkten heter **Animal Go** (tidigare SPÅR, arbetsnamn Tiptoe). Där specen säger Tiptoe gäller Animal Go: kod, lagring och paket heter `animal-go`, och varumärkeskontrollen under Öppna frågor gäller Animal Go. Se `docs/BESLUT.md`.
+
 Nov 20, 2026 · @Per
 
 ## Sammanfattning

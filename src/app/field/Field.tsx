@@ -78,7 +78,7 @@ export function Field() {
     const body = JSON.stringify({ ...l, track: track.map((p) => [p.tMs, Math.round(p.lat * 1e6) / 1e6, Math.round(p.lon * 1e6) / 1e6, Math.round(p.accuracyM)]) }, null, 1);
     await shareOrDownload(new Blob([body], { type: "application/json" }), asciiFileName(`faltlogg-${l.walkId}.json`), t("field.logTitle"));
   };
-  const toggleDebug = () => { try { localStorage.setItem("tiptoe.debug", debugEnabled() ? "off" : "on"); } catch { /* privat läge */ } location.reload(); };
+  const toggleDebug = () => { try { localStorage.setItem("animal-go.debug", debugEnabled() ? "off" : "on"); } catch { /* privat läge */ } location.reload(); };
   const current = ctx?.session.currentLog()?.data;
 
   return (

@@ -2,7 +2,9 @@
 
 GPS-baserat mobilspel (PWA) där spelaren utforskar verkliga omgivningar, upptäcker och fotograferar virtuella vilda djur i en AR-liknande kameravy och skapar egna naturreservat genom att gå slutna slingor.
 
-*Animal Go hette tidigare SPÅR och utvecklades först under arbetsnamnet Tiptoe.* Repot, Vercel-projektet, paketnamnet och lagringens interna identifierare heter fortfarande `tiptoe` (se [Namn och identifierare](#namn-och-identifierare)).
+*Animal Go hette tidigare SPÅR och utvecklades först under arbetsnamnet Tiptoe.* Sedan 2026-12-11 heter även koden, lagringen och paketet `animal-go` (se [Namn och identifierare](#namn-och-identifierare)).
+
+Produktion: <https://animalgo-se.vercel.app> (Vercel-projektet `animalgo-se`, deployas från `main`). Repo: `teknikpraktik/animalgo-se`.
 
 - Produktspecifikation: [`docs/SPEC.md`](docs/SPEC.md)
 - Arbetsinstruktion för fas 1: [`docs/PROMPT-FAS1.md`](docs/PROMPT-FAS1.md)
@@ -25,20 +27,23 @@ npm run build          # statisk export till out/
 npm run e2e            # Playwright mot out/ med mockad GPS och fixtur-tiles (kräver build)
 ```
 
-Felsökningsläge: `localStorage["tiptoe.debug"] = "on"`.
+Felsökningsläge: `localStorage["animal-go.debug"] = "on"` (ger `window.__animalGo`).
 
 Kod som kopierats från Outbreak (`teknikpraktik/solosurvival@033a121`) har en rad `// Origin: …` överst. Outbreak ändras aldrig.
 
 ## Namn och identifierare
 
-Produktens namn och texter finns i `src/config/brand.ts` (Animal Go; logotypen visas i versaler). Följande interna namn heter fortfarande `tiptoe` och ska **inte** bytas utan en testad migrering, eftersom de bär spelarnas sparade data eller den delade världen:
+Produktens namn och texter finns i `src/config/brand.ts` (Animal Go; logotypen visas i versaler). Interna identifierare heter `animal-go`:
 
-| Identifierare | Var | Varför den behålls |
+| Identifierare | Var | Anmärkning |
 | --- | --- | --- |
-| IndexedDB-databasen `tiptoe` | `src/storage/idb.ts` | Profiler, promenader, GPS-spår, reservat, observationer, foton |
-| localStorage `tiptoe.lang`, `tiptoe.sound`, `tiptoe.debug`, `tiptoe.hint.*` | `src/app/_client/` | Inställningar och visade tips |
-| Exportformatet `tiptoe-profile` | `src/storage/transfer.ts` | Gamla och nya exporter ska kunna importeras |
-| Världsnyckeln `tiptoe-world-v1` | `src/engine/config.ts` | Ändras den byts alla djur i den delade världen ut |
-| Cachenamn `tiptoe-static-*`, `tiptoe-pages-*` | `public/sw.js` | Bara filcacher; versionen höjs vid behov |
-| `window.__tiptoe` | felsökning och e2e | Internt |
-| Repo `teknikpraktik/tiptoe`, Vercel-projektet, paketnamnet `tiptoe`, CI-jobbet | GitHub, Vercel, `package.json` | Byte kräver separat beslut (länkar, deployment) |
+| IndexedDB-databasen `animal-go` | `src/storage/idb.ts` | Profiler, promenader, GPS-spår, reservat, observationer, foton |
+| localStorage `animal-go.lang`, `animal-go.sound`, `animal-go.debug`, `animal-go.hint.*` | `src/app/_client/` | Inställningar och visade tips |
+| Exportformatet `animal-go-profile` | `src/storage/transfer.ts` | Står i exportfilens manifest och kontrolleras vid import |
+| Världsnyckeln `animal-go-world-v1` | `src/engine/config.ts` | Fröet för den delade världen. Ändras den byts alla djur ut |
+| Cachenamn `animal-go-static-*`, `animal-go-pages-*` | `public/sw.js` | Bara filcacher |
+| `window.__animalGo` | felsökning och e2e | Internt |
+| Paketnamnet `animal-go`, CI-jobbet | `package.json`, `.github/workflows/ci.yml` | |
+| Repo `teknikpraktik/animalgo-se`, Vercel-projektet `animalgo-se` | GitHub, Vercel | Gamla repoadresser (`tiptoe`, `animalgo`, `animal-go`) skickas vidare av GitHub. `animal-go.vercel.app` var upptagen |
+
+De fyra första bär spelarnas data eller den delade världen. När det finns spelare byts de bara med en testad migrering. `src/tests/unit/brand.test.ts` kontrollerar att det gamla arbetsnamnet inte finns kvar i koden.

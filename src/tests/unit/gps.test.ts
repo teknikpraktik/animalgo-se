@@ -11,7 +11,7 @@ const fix = (x: number, y: number, t: number, acc = 5) => {
 };
 
 describe("GPS-filter", () => {
-  it("klassificerar noggrannhet enligt Tiptoe-specen (foto < 25 m, spår < 30 m)", () => {
+  it("klassificerar noggrannhet enligt specen (foto < 25 m, spår < 30 m)", () => {
     expect(classifyAccuracy(8)).toBe("ok");
     expect(classifyAccuracy(15)).toBe("fair");
     expect(classifyAccuracy(24.9)).toBe("fair");

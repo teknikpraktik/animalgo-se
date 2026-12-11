@@ -4,7 +4,7 @@
  */
 export const WORLD = {
   /** Delas av alla telefoner. Byts bara om världen medvetet ska bli en annan. */
-  key: "tiptoe-world-v1",
+  key: "animal-go-world-v1",
   cellM: 250,
   windowMs: 2 * 60 * 60 * 1000,
   /** Möjliga individer per ruta och tidsfönster (taket per ruta och fönster). Höjt från 3 (fälttest 1) och 6 (fälttest 2): områden tog slut på djur. */

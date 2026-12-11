@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  tiptoe:
+  animal-go:
     name: typecheck, lint, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 20

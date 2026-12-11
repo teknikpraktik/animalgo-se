@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { DEFAULT_LANG, detectLang, LANGS, t as translate, type Lang, type MessageKey, type Vars } from "@/i18n";
 
-const KEY = "tiptoe.lang";
+const KEY = "animal-go.lang";
 /** Språket gäller tills profiler finns (fas 1 har en profil); därefter flyttar valet in i profilen. */
 const read = (): Lang | null => { try { const v = localStorage.getItem(KEY); return LANGS.includes(v as Lang) ? (v as Lang) : null; } catch { return null; } };
 

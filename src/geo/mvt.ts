@@ -117,7 +117,7 @@ function polygonsOf(geom: Uint8Array, toLatLon: (x: number, y: number) => LatLon
   return polys;
 }
 
-// ---------- Tiptoe: linjer och attribut (miljö, gångbara linjer, större vägar) ----------
+// ---------- Animal Go: linjer och attribut (miljö, gångbara linjer, större vägar) ----------
 
 export type MvtValue = string | number | boolean;
 export interface MvtFeature {
@@ -130,7 +130,7 @@ export interface MvtFeature {
   polygons?: LatLon[][][];
 }
 
-/** Linjer och polygoner (med attribut) ur valda lager. Utökning för Tiptoe av Outbreaks polygonavkodare ovan. */
+/** Linjer och polygoner (med attribut) ur valda lager. Utökning för Animal Go av Outbreaks polygonavkodare ovan. */
 export function decodeFeatures(pbf: Uint8Array, z: number, x: number, y: number, want: ReadonlySet<string>): MvtFeature[] {
   const out: MvtFeature[] = [];
   const tile = new Reader(pbf);

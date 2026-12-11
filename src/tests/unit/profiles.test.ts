@@ -9,7 +9,7 @@ import { simEnvironment, simPoint } from "@/sim/env";
 
 describe("profiler", () => {
   it("skapa, byta och radera; raderingen tar bort profilens data men inte andras", async () => {
-    const db = await openDb(indexedDB, "tiptoe-test-profiles");
+    const db = await openDb(indexedDB, "animal-go-test-profiles");
     const repo = new Repo(db);
     const s = new WalkSession({ geo: undefined, repo, loadEnv: async () => simEnvironment(), now: () => 1000 });
     await s.init("sv");

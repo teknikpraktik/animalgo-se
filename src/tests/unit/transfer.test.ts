@@ -39,14 +39,14 @@ const wipe = (db: Db, name: string) => { db.close(); return new Promise<void>((o
 
 describe("export och import av profil (spec: Export och import)", () => {
   it("export → rensa → import återställer profilen med foton exakt", async () => {
-    let db = await openDb(indexedDB, "tiptoe-test-transfer");
+    let db = await openDb(indexedDB, "animal-go-test-transfer");
     let repo = new Repo(db);
     const pid = await seed(repo);
     const before = await dump(repo, pid);
     const { bytes, manifest } = await exportProfile(repo, pid, "test", 1000);
     expect(manifest).toMatchObject({ format: EXPORT_FORMAT, schemaVersion: 1, counts: { walks: 1, trackPoints: 120, reserves: 1, observations: 2, photos: 2, residents: 1 } });
-    await wipe(db, "tiptoe-test-transfer");
-    db = await openDb(indexedDB, "tiptoe-test-transfer");
+    await wipe(db, "animal-go-test-transfer");
+    db = await openDb(indexedDB, "animal-go-test-transfer");
     repo = new Repo(db);
     expect(await repo.profiles()).toEqual([]);
     const parsed = parseImport(bytes);
@@ -59,7 +59,7 @@ describe("export och import av profil (spec: Export och import)", () => {
   });
 
   it("import som ny profil krockar inte med den befintliga, och raderas den nya finns originalet kvar", async () => {
-    const db = await openDb(indexedDB, "tiptoe-test-transfer-new");
+    const db = await openDb(indexedDB, "animal-go-test-transfer-new");
     const repo = new Repo(db);
     const pid = await seed(repo);
     const before = await dump(repo, pid);

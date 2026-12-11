@@ -11,7 +11,7 @@ import { SCHEMA_VERSION, type Observation, type Profile, type Repo, type WalkMet
  * Import valideras mot schemat, visar innehållet först och skriver aldrig tyst över befintliga data: ny profil, eller ersätt efter bekräftelse.
  * Exportfilen innehåller GPS-spåren (gränssnittet varnar för det vid delning).
  */
-export const EXPORT_FORMAT = "tiptoe-profile";
+export const EXPORT_FORMAT = "animal-go-profile";
 /** Högsta tillåtna storlek på en importfil (skydd mot orimliga filer). */
 export const MAX_IMPORT_BYTES = 500 * 1024 * 1024;
 

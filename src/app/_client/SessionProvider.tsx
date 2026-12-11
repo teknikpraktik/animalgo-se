@@ -20,7 +20,7 @@ import { walkStatus } from "./walkStatus";
 interface Ctx { session: WalkSession; db: Db | null }
 const C = createContext<Ctx | null>(null);
 
-const DEBUG_KEY = "tiptoe.debug";
+const DEBUG_KEY = "animal-go.debug";
 export const debugEnabled = () => { try { return localStorage.getItem(DEBUG_KEY) === "on"; } catch { return false; } };
 
 /** En promenadsession för hela appen, så att GPS och promenad överlever sidbyten. */
@@ -52,8 +52,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Språket följer profilen (spec: manuellt val per profil).
       const pl = session.getView().profile?.lang;
       if (pl) setLang(pl);
-      // Felsökningshak för fälttest och e2e: localStorage "tiptoe.debug" = "on" ger window.__tiptoe.
-      if (debugEnabled()) (window as unknown as { __tiptoe?: WalkSession }).__tiptoe = session;
+      // Felsökningshak för fälttest och e2e: localStorage "animal-go.debug" = "on" ger window.__animalGo.
+      if (debugEnabled()) (window as unknown as { __animalGo?: WalkSession }).__animalGo = session;
       setCtx({ session, db });
     })();
     const vis = () => { audio.setHidden(document.hidden); session?.onVisibility(document.hidden); };
