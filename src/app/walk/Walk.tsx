@@ -18,6 +18,7 @@ import { useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { audio } from "../_client/audio";
 import { NOUNS } from "@/i18n/nouns";
+import { cameraPose, displayHeading } from "@/camera/pose";
 
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
@@ -81,6 +82,9 @@ export function Walk() {
 
   // Kamerans mål följer djuret. Kameran stängs om djuret kommer utom räckhåll, flyr eller går iväg (Per), och om spelaren springer
   // (spec: Säkerhet för barn).
+  /** När djuret kom i kamerans bild (null = inte i bild). Styr lätet i kameran. */
+  const inFrameSince = useRef<number | null>(null);
+  useEffect(() => { inFrameSince.current = null; if (camera && ctx) ctx.session.cameraOpened(); }, [camera, ctx]);
   useEffect(() => {
     if (!camera || !ctx) return;
     const upd = () => {
@@ -95,7 +99,9 @@ export function Walk() {
       const sp = SPECIES[c.species];
       const images = manifest?.species[c.species]?.views;
       if (!images) return;
-      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: c.headingDeg, heightM: sp.heightM, photoDistM: PHOTO.rangeM, pose: c.state === "alert" ? "alert" : c.state === "rest" ? "rest" : "calm", images });
+      // Bilden följer djurets tillstånd; ett vaksamt djur vänder sig mot spelaren (plan fas 3, 1C, bara visuellt).
+      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: displayHeading(c.state, c.headingDeg, c.bearingDeg), heightM: sp.heightM, photoDistM: PHOTO.rangeM, pose: cameraPose(c.state), images });
+      if (inFrameSince.current != null) ctx.session.cameraCall(camera.id, Date.now() - inFrameSince.current);
     };
     upd();
     const h = setInterval(upd, 250);
@@ -299,7 +305,8 @@ export function Walk() {
       {camera && target && (
         <CameraView target={target} orientation={camera.orientation} canShoot={!!v.photoTarget?.ready && v.photoTarget.id === camera.id}
           blockedReason={v.photoTarget?.id === camera.id && v.photoTarget.ready ? null : t("walk.gpsTooWeak")}
-          onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)} />
+          onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)}
+          onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; }} />
       )}
       {result && (
         <Modal title={result.r && !result.missed && result.r.discovery ? (result.r.discovery === "known" ? t(NOUNS[lang][result.r.species].neuter ? "result.discovery.knownNeuter" : "result.discovery.known", { species: t(`species.${result.r.species}`) }) : t(`result.discovery.${result.r.discovery}`)) : t("result.title")} onClose={() => { URL.revokeObjectURL(result.url); setResult(null); }} actions={<>

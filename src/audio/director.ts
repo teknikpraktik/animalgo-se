@@ -2,6 +2,7 @@ import type { EngineEvent } from "@/engine/engine";
 import { SPECIES, type SpeciesId } from "@/engine/species";
 import type { Habitat } from "@/geo/environment";
 import { bearingDeg, haversineM, type LatLon } from "@/geo/geometry";
+import { hash32 } from "@/engine/hash";
 import { wrap180 } from "@/sensors/heading";
 import { BACKGROUND, type SampleId } from "./samples";
 
@@ -43,6 +44,26 @@ export const AUDIO = {
   backgroundGain: [0.18, 0.4] as [number, number],
 } as const;
 
+/**
+ * Läte i kameran (plan fas 3, 1C): inte varje gång ett djur kommer i bild. Chansen beror på art och situation (lugnt eller vaksamt);
+ * arter som sällan låter när de blir iakttagna (t.ex. lodjur, utter, igelkott) är tysta. Utfallet är bestämt per individ och situation,
+ * så samma möte låter likadant om man öppnar kameran igen.
+ */
+export const CAMERA_CALL: Partial<Record<SpeciesId, { calm: number; alert: number }>> = {
+  roe_deer: { calm: 0, alert: 0.6 }, squirrel: { calm: 0.3, alert: 0.6 }, red_fox: { calm: 0, alert: 0.3 },
+  capercaillie: { calm: 0.25, alert: 0.4 }, reindeer: { calm: 0.2, alert: 0.3 }, white_tailed_eagle: { calm: 0.2, alert: 0.3 },
+  wild_boar: { calm: 0.3, alert: 0.4 }, moose: { calm: 0, alert: 0.15 }, beaver: { calm: 0, alert: 0.3 },
+};
+export const CAMERA_AUDIO = {
+  /** Ett lugnt djur ska ha varit i bild så här länge (ms) innan det kan låta. */
+  inFrameMs: 1200,
+  /** Minst så här lång tid (ms) sedan förra djurlätet. */
+  quietMs: 20_000,
+} as const;
+export const cameraCallChance = (species: SpeciesId, situation: "calm" | "alert") => CAMERA_CALL[species]?.[situation] ?? 0;
+/** Låter individen i den här situationen? Bestämt (samma svar varje gång). */
+export const cameraCallRoll = (id: string, situation: "calm" | "alert", chance: number) => chance > 0 && hash32("camcall", id, situation) / 2 ** 32 < chance;
+
 /** Närhetsljud per art: varningsläte för rådjur (skall), skrik för räv, kvitter för ekorre, grymtning för vildsvin, annars prassel/kvist. */
 const PROXIMITY: Partial<Record<SpeciesId, SoundKind>> = {
   roe_deer: "call", red_fox: "call", squirrel: "chatter", wild_boar: "grunt", capercaillie: "hoot", white_tailed_eagle: "hoot", moose: "twig", brown_bear: "twig", reindeer: "grunt",
@@ -67,6 +88,11 @@ export class SoundDirector {
   private rand(): number { this.rng = (Math.imul(this.rng, 1664525) + 1013904223) >>> 0; return this.rng / 2 ** 32; }
   private lastProximityMs = -Infinity;
   private waiting: { id: string; cue: SoundCue }[] = [];
+  /** När ett djur senast lät (närhet, flykt, stopp eller i kameran). */
+  private lastAnimalMs = -Infinity;
+  /** Kamerasessionen: individer som redan lät i kameran, och situationer som redan avgjorts. */
+  private camCalled = new Set<string>();
+  private camRolled = new Set<string>();
 
   /** Ett steg: djuren som finns (även de som inte syns än) och motorns händelser. Returnerar ljud att spela nu. */
   update(o: { tMs: number; player: LatLon | null; headingDeg: number | null; animals: HeardAnimal[]; events: EngineEvent[]; ambience?: Ambience; night?: boolean }): SoundCue[] {
@@ -118,10 +144,32 @@ export class SoundDirector {
         }
       }
     }
+    if (out.some((c) => c.species)) this.lastAnimalMs = o.tMs;
     return out;
   }
 
-  reset(): void { this.heard.clear(); this.waiting = []; this.lastProximityMs = -Infinity; this.nextBackgroundMs = null; }
+  /** Kameran öppnas för ett djur: en ny kamerasession. */
+  cameraOpened(): void { this.camCalled.clear(); this.camRolled.clear(); }
+
+  /**
+   * Läte i kameran. Ett lugnt djur kan låta när det varit i bild en stund, ett vaksamt när det blir vaksamt i bild. Högst en gång per
+   * individ och kamerasession, inte nära ett annat djurläte och inte medan rösten talar (`quiet`). Returnerar ljudet att spela, eller null.
+   */
+  cameraCall(o: { tMs: number; id: string; species: SpeciesId; state: string; inFrameMs: number; quiet?: boolean }): SoundCue | null {
+    if (o.inFrameMs <= 0 || this.camCalled.has(o.id) || o.quiet) return null;
+    const situation = o.state === "alert" ? "alert" : o.state === "rest" || o.state === "graze" || o.state === "wander" ? "calm" : null;
+    if (!situation || (situation === "calm" && o.inFrameMs < CAMERA_AUDIO.inFrameMs)) return null;
+    if (o.tMs - this.lastAnimalMs < CAMERA_AUDIO.quietMs) return null;
+    const key = `${o.id}|${situation}`;
+    if (this.camRolled.has(key)) return null;
+    this.camRolled.add(key);
+    if (!cameraCallRoll(o.id, situation, cameraCallChance(o.species, situation))) return null;
+    this.camCalled.add(o.id);
+    this.lastAnimalMs = o.tMs;
+    return { kind: PROXIMITY[o.species] ?? "rustle", pan: 0, gain: 0.8, species: o.species, sample: o.species };
+  }
+
+  reset(): void { this.heard.clear(); this.waiting = []; this.lastProximityMs = -Infinity; this.lastAnimalMs = -Infinity; this.nextBackgroundMs = null; this.cameraOpened(); }
 }
 
 /** Ambient efter miljön: vatten nära går före, sedan skog/park, bebyggelse, öppet. */

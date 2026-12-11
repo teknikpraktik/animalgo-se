@@ -599,6 +599,17 @@ export class WalkSession {
     return { bearingDeg: bearingDeg(pos, a.pos), distM: haversineM(pos, a.pos), headingDeg: a.headingDeg, species: a.species, state: a.state };
   }
 
+  /** Kameran öppnas för ett djur (ny kamerasession för lätena i kameran). */
+  cameraOpened(): void { this.sound.cameraOpened(); }
+
+  /** Djuret i kameran kan låta (plan fas 3, 1C): anpassat efter art och situation, se SoundDirector.cameraCall. */
+  cameraCall(animalId: string, inFrameMs: number): void {
+    const a = this.engine?.s.active.find((x) => x.id === animalId);
+    if (!a || !this.d.onSound) return;
+    const c = this.sound.cameraCall({ tMs: this.now(), id: a.id, species: a.species, state: a.state, inFrameMs });
+    if (c) this.playSound(c);
+  }
+
   /** Individen är redan fotograferad av profilen (ett foto där den kom med i bild). */
   private isCaught(a: { id: string; species: SpeciesId }): boolean { const k = individualKey({ species: a.species, animalId: a.id }); return this.observations.some((o) => o.stars > 0 && individualKey(o) === k); }
 

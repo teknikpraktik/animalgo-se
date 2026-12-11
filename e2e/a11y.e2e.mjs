@@ -45,6 +45,8 @@ try {
   await page.getByTestId("start").click();
   await page.getByTestId("menu").click();
   await page.getByTestId("menu-panel").waitFor({ timeout: 5000 });
+  // Vänta ut menyns öppningsanimation (ddin skalar från 0,96): annars mäts knapparna mitt i den.
+  await page.getByTestId("menu-panel").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const a = await audit();
   check("promenaden med menyn: tryckytor minst 44 × 44", a.small.length === 0, a.small.slice(0, 4).join(", "));
   check("promenaden med menyn: text minst 14 px", a.tiny.length === 0, a.tiny.slice(0, 4).join(", "));

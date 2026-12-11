@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { drawComposite, lookFor, outputSize, visibleCrop } from "@/camera/composite";
 import { distanceQuality, mirrored, placeAnimal, teleZoom, USER_MAX_ZOOM, viewFor, type Placement, type View } from "@/camera/projection";
 import { AnchoredYaw } from "@/sensors/orientation";
+import { PoseHold, type Shown } from "@/camera/pose";
+import { reducedMotion } from "./motion";
 import { cameraErrorKind, openRearCamera, stopStream, streamLooksDead, type CameraErrorKind } from "./camera";
 import { useT } from "./i18n";
 import { createOrientationSource, type OrientationSample, type OrientationStatus } from "./orientationSource";
@@ -65,10 +67,17 @@ export function CameraView(props: {
   onShot: (r: ShotResult) => void;
   onLog?: (event: string, data?: Record<string, unknown>) => void;
   onMetrics?: (m: CameraMetrics) => void;
+  /** Djuret kom i bild (true) eller lämnade bilden (false). */
+  onFrame?: (inFrame: boolean) => void;
 }) {
   const t = useT();
   const video = useRef<HTMLVideoElement>(null);
   const img = useRef<HTMLImageElement>(null);
+  /** Den förra bilden medan ett posebyte tonas över (plan fas 3, 1C). */
+  const prevImg = useRef<HTMLImageElement>(null);
+  const hold = useRef(new PoseHold());
+  /** Bilden som visas just nu: fotot tas med samma bild. */
+  const shown = useRef<Shown | null>(null);
   const shadow = useRef<HTMLDivElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const sample = useRef<OrientationSample | null>(null);
@@ -180,25 +189,39 @@ export function CameraView(props: {
       view.current = { yaw, pitch, placement: pl };
       setHintOnce(pl.inFrame ? null : "out");
       const W = box.clientWidth, H = box.clientHeight;
-      const el = img.current, sh = shadow.current;
-      if (!el || !sh) return;
+      const el = img.current, sh = shadow.current, pe = prevImg.current;
+      if (!el || !sh || !pe) return;
       const vw = viewFor(tg.headingDeg, tg.bearingDeg);
-      const im = imageFor(tg.images, vw, tg.pose);
-      if (el.getAttribute("src") !== im.src) el.setAttribute("src", im.src);
-      const h = pl.heightFrac * H, w = h * im.aspect;
-      const x = pl.x * W - w / 2, y = pl.y * H - h;
+      const want = imageFor(tg.images, vw, tg.pose);
+      // Posebyten tonas över och sker högst en gång per 1,5 s, så att djuret inte flimrar mellan tillstånd och vinklar.
+      const { cur, prev, k } = hold.current.update({ src: want.src, aspect: want.aspect, mirror: mirrored(vw) }, now, reducedMotion());
+      shown.current = cur;
       const blur = lookFor(distanceQuality(tg.distM, tg.photoDistM)).blurPx;
-      el.style.display = "block";
-      el.style.width = `${w}px`; el.style.height = `${h}px`;
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${mirrored(vw) ? " scaleX(-1)" : ""}`;
-      el.style.filter = blur > 0.3 ? `blur(${(blur * 0.6).toFixed(2)}px)` : "";
+      const place = (e: HTMLImageElement, im: Shown, opacity: number) => {
+        if (e.getAttribute("src") !== im.src) e.setAttribute("src", im.src);
+        const h = pl.heightFrac * H, w = h * im.aspect;
+        const x = pl.x * W - w / 2, y = pl.y * H - h;
+        e.style.display = "block";
+        e.style.width = `${w}px`; e.style.height = `${h}px`;
+        e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${im.mirror ? " scaleX(-1)" : ""}`;
+        e.style.filter = blur > 0.3 ? `blur(${(blur * 0.6).toFixed(2)}px)` : "";
+        e.style.opacity = opacity >= 1 ? "" : opacity.toFixed(3);
+      };
+      place(el, cur, k);
+      if (prev) place(pe, prev, 1 - k); else pe.style.display = "none";
+      const h = pl.heightFrac * H, w = h * cur.aspect;
       sh.style.display = "block";
       sh.style.width = `${w * 0.84}px`; sh.style.height = `${Math.max(4, h * 0.12)}px`;
       sh.style.transform = `translate(${(pl.x * W - w * 0.42).toFixed(1)}px, ${(pl.y * H - Math.max(2, h * 0.06)).toFixed(1)}px)`;
     };
+    let lastIn = false;
     let lastHint: string | null = "searching";
-    const setHintOnce = (h: "searching" | "out" | null) => { if (h !== lastHint) { lastHint = h; setHint(h); } };
-    const hide = () => { if (img.current) img.current.style.display = "none"; if (shadow.current) shadow.current.style.display = "none"; };
+    const setHintOnce = (h: "searching" | "out" | null) => {
+      if (h !== lastHint) { lastHint = h; setHint(h); }
+      const inFrame = h === null;
+      if (inFrame !== lastIn) { lastIn = inFrame; propsRef.current.onFrame?.(inFrame); }
+    };
+    const hide = () => { for (const e of [img.current, prevImg.current, shadow.current]) if (e) e.style.display = "none"; };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -218,10 +241,11 @@ export function CameraView(props: {
       const ctx = canvas.getContext("2d")!;
       const q = distanceQuality(tg.distM, tg.photoDistM);
       const look = lookFor(q);
+      // Fotot tas med bilden som visas (inte en pose som ännu inte har hunnit tonas in).
       const vw = viewFor(tg.headingDeg, tg.bearingDeg);
+      const im = shown.current ?? { ...imageFor(tg.images, vw, tg.pose), mirror: mirrored(vw) };
       let animal: Parameters<typeof drawComposite>[3]["animal"] = null;
-      const im = imageFor(tg.images, vw, tg.pose);
-      if (pl) animal = { img: await loadImage(im.src), imgAspect: im.aspect, x: pl.x, y: pl.y, heightFrac: pl.heightFrac, mirror: mirrored(vw), blurPx: look.blurPx * (size.h / box.clientHeight) * 0.6, shadow: true };
+      if (pl) animal = { img: await loadImage(im.src), imgAspect: im.aspect, x: pl.x, y: pl.y, heightFrac: pl.heightFrac, mirror: im.mirror, blurPx: look.blurPx * (size.h / box.clientHeight) * 0.6, shadow: true };
       drawComposite(ctx, size.w, size.h, { video: v, videoW: v.videoWidth, videoH: v.videoHeight, viewAspect: aspect, zoom: z, animal, grain: look.grain, makeCanvas: (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; } });
       const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.82));
       if (!blob) throw new Error("toBlob failed");
@@ -239,6 +263,8 @@ export function CameraView(props: {
       <div className="cam-stage">
         <video ref={video} className="cam-video" playsInline muted autoPlay style={{ transform: `scale(${zoom})` }} />
         <div ref={shadow} className="cam-shadow" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img ref={prevImg} className="cam-animal" alt="" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img ref={img} className="cam-animal" alt="" data-testid="cam-animal" />
         <div className="cam-look" aria-hidden="true" />
