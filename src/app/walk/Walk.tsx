@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelForArea } from "@/engine/levels";
 import { PHOTO } from "@/engine/config";
+import { CAMERA_CLOSE_M, cameraCloseReason, shutterState } from "@/play/cameraRules";
 import { SPECIES, type SpeciesId } from "@/engine/species";
 import type { PhotoPreview, PhotoResult, WalkSummary } from "@/play/session";
 import { useRouter } from "next/navigation";
@@ -106,10 +107,12 @@ export function Walk() {
     if (!camera || !ctx) return;
     const upd = () => {
       const c = ctx.session.cameraTarget(camera.id);
-      if (!c || c.state === "gone" || c.state === "flee" || c.state === "leave" || c.distM > PHOTO.rangeM + PHOTO.closeExtraM) {
+      // Den öppna kameran är förlåtande: den stängs först efter stängningsavståndet, eller om djuret flyr eller går iväg (cameraRules).
+      const why = cameraCloseReason(c);
+      if (why || !c) {
         ctx.session.logEvent("camera_lost", { id: camera.id, state: c?.state ?? "missing", distM: c ? Math.round(c.distM) : null });
         setCamera(null);
-        setToast(t("camera.lost"));
+        setToast(t("camera.lost", { m: PHOTO.rangeM }));
         helpRef.current("camera_lost");
         setTimeout(() => setToast(null), 4000);
         return;
@@ -118,14 +121,17 @@ export function Walk() {
       const images = animalImages(manifest, c.species, c.variant); // en variant ritas med egna bilder (fas 3, 1D)
       if (!images) return;
       // Bilden följer djurets tillstånd; ett vaksamt djur vänder sig mot spelaren (plan fas 3, 1C, bara visuellt).
-      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: displayHeading(c.state, c.headingDeg, c.bearingDeg), heightM: sp.heightM, photoDistM: PHOTO.rangeM, pose: cameraPose(c.state), images });
+      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: displayHeading(c.state, c.headingDeg, c.bearingDeg), heightM: sp.heightM, photoDistM: CAMERA_CLOSE_M, pose: cameraPose(c.state), images });
       if (inFrameSince.current != null) ctx.session.cameraCall(camera.id, Date.now() - inFrameSince.current, audio.speaking);
     };
     upd();
     const h = setInterval(upd, 250);
     return () => clearInterval(h);
   }, [camera, ctx, manifest, t]);
-  useEffect(() => { if (camera && v?.tempo === "run") setCamera(null); }, [camera, v?.tempo]);
+  // Springer spelaren stängs kameran som förut (cameraRules).
+  useEffect(() => { if (camera && cameraCloseReason({ state: "calm", distM: 0 }, v?.tempo) === "run") setCamera(null); }, [camera, v?.tempo]);
+  // Avtryckaren i den öppna kameran: låst bara av för svag GPS, inte av att ett annat djur är närmare (2026-12-24).
+  const shutter = shutterState(v?.quality ?? "unavailable");
 
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   // Arten är alltid en hemlighet på kartan (Per, 2026-12-05): ett frågetecken, aldrig artnamnet, också för arter man fotograferat förut.
@@ -290,7 +296,7 @@ export function Walk() {
         <button className="animalcard" onClick={() => setPicked(null)} data-testid="animal-card">
           <b>{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
-          <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : t(`animal.tip.${stateOf(pickedAnimal)}`)}</span>
+          <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : t(`animal.tip.${stateOf(pickedAnimal)}`, { m: PHOTO.rangeM })}</span>
         </button>
       )}
 
@@ -375,8 +381,8 @@ export function Walk() {
         </>}><p>{t("walk.endBody")}</p></Modal>
       )}
       {camera && target && (
-        <CameraView target={target} orientation={camera.orientation} canShoot={!!v.photoTarget?.ready && v.photoTarget.id === camera.id}
-          blockedReason={v.photoTarget?.id === camera.id && v.photoTarget.ready ? null : t("walk.gpsTooWeak")}
+        <CameraView target={target} orientation={camera.orientation} canShoot={shutter.canShoot}
+          blockedReason={shutter.blocked === "gps" ? t("walk.gpsTooWeak") : null}
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)}
           message={hint ?? toast}
           onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; watchFrame(inFrame); }} />
