@@ -83,7 +83,7 @@ h1, h2, h3 { margin: 0; letter-spacing: 0.01em; line-height: var(--lh-snug); }
 .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
 
 /* Start */
-.home { position: relative; isolation: isolate; min-height: 100%; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(34px + var(--safe-top)) 20px calc(14px + var(--safe-bottom)); background: transparent; overflow-x: hidden; }
+.home { position: relative; isolation: isolate; min-height: 100%; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(34px + var(--safe-top)) 20px calc(20px + var(--safe-bottom)); background: transparent; overflow-x: hidden; }
 /* Fast lager bakom startsidan: hela skärmen (stora viewporten), så att inget tomt band syns längst ner i en installerad app. */
 .homebg { position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; bottom: auto; min-height: 100%;
   background: radial-gradient(120% 70% at 50% 0%, #4a4a33 0%, #2b2f27 45%, #1a1d17 100%); background-size: cover; background-position: center; }
@@ -363,6 +363,8 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .iconlink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ffffff1f; border-radius: 50%; background: #141811a6; color: var(--ink); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .homehead { text-align: center; margin-top: clamp(28px, 10dvh, 110px); background: radial-gradient(ellipse 65% 60% at 50% 62%, #10140e59, #10140e00 72%); }
 .homehead .title { text-shadow: 0 1px 3px #000b, 0 0 14px #0006; }
+/* Versionsraden: diskret i nedre högra hörnet, under knapparna (Per: för att se att appen är den senaste). */
+.homever { position: absolute; right: 12px; bottom: calc(2px + var(--safe-bottom)); margin: 0; font-size: var(--fs-sm); line-height: 16px; opacity: .7; color: var(--muted); letter-spacing: .02em; font-variant-numeric: tabular-nums; pointer-events: none; user-select: text; }
 .homebottom { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; margin: auto auto 0; padding-top: 28px; }
 .homecards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 .homecard { display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; min-width: 0; padding: 9px 12px 10px; border: 1px solid #ffffff1f; border-radius: 14px; background: #141811b3; color: var(--ink); text-decoration: none; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
