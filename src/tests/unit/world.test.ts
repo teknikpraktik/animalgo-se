@@ -228,6 +228,9 @@ describe("motorn: budget, upptäckt och flykt", () => {
     const a = { id: "x", species: "hedgehog" as SpeciesId, seed: 1, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze" as const, alarm: 0, disturbed: true, appearedAtMs: T0 };
     expect(e.canPhotograph(a, simPoint(500, -500 - (PHOTO.rangeM - 1)))).toBe(true);
     expect(e.canPhotograph(a, simPoint(500, -500 - (PHOTO.rangeM + 1)))).toBe(false);
+    // Fotoavståndet 20 m (2026-12-24): kameraknappen visas vid 19 m men inte vid 21 m.
+    expect(e.canPhotograph(a, simPoint(500, -519))).toBe(true);
+    expect(e.canPhotograph(a, simPoint(500, -521))).toBe(false);
   });
   it("skygga djur (Per): en räv står inte still när man står nära, den går undan", () => {
     const s = newEngineState(T0), e = new WorldEngine(s, env), home = simPoint(500, -500);

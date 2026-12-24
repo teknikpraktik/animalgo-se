@@ -88,10 +88,9 @@ export interface WalkView {
   /** Spår mot djur som ännu inte syns. */
   trails: { id: string; species: SpeciesId; points: LatLon[] }[];
   animals: AnimalView[];
-  /** Närmaste djur inom fotoavstånd (inte på flykt), och om kameran får användas just nu. */
   /**
-   * Fotomålet: närmaste djur inom PHOTO.rangeM (Per: man behöver inte stå still). why: "gps" = för
-   * svag GPS.
+   * Fotomålet för kameraknappen: närmaste djur inom PHOTO.rangeM (Per: man behöver inte stå still). why: "gps" = för svag GPS. En öppen
+   * kamera följer sina egna regler (play/cameraRules): den håller fast vid sitt djur till stängningsavståndet.
    */
   photoTarget: { id: string; ready: boolean; why: null | "gps" } | null;
   /** Artsamlingen: fotograferade arter och individer (inga poäng). */
@@ -624,6 +623,7 @@ export class WalkSession {
     const a = this.engine?.s.active.find((x) => x.id === animalId), pos = this.view.pos, w = this.view.walk, p = this.view.profile;
     if (!a || !pos || !w || !p) return null;
     const distM = haversineM(pos, a.pos);
+    // Stjärnorna för avståndet räknas mot fotoavståndet; ett foto mellan rangeM och stängningsavståndet får lägst avståndspoäng men räknas.
     const rating = ratePhoto({ distM, photoM: PHOTO.rangeM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });
     {
       const inFrame = rating.stars > 0;

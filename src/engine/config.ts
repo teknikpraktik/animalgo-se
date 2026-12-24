@@ -73,8 +73,11 @@ export const BEHAVIOR = {
    */
   comfortFrac: 0.5,
   comfortMinM: 12,
-  /** Högst så här långt (m): alltid innanför fotoavståndet, så att djuret går att fotografera innan det börjar gå undan. */
-  comfortMaxM: 20,
+  /**
+   * Högst så här långt (m): alltid innanför fotoavståndet, så att djuret går att fotografera innan det börjar gå undan. 15 m sedan
+   * fotoavståndet blev 20 m (2026-12-24; förut 20 m, som då hade sammanfallit med fotoavståndet och fått vargen att gå undan just där).
+   */
+  comfortMaxM: 15,
   retreatFrac: 0.55,
   retreatMinMps: 0.5,
   /** Vaksamt men inte för nära: går undan med `alertWalkFrac` × artens lägsta gångfart (långsammare än man smyger). */
@@ -88,12 +91,14 @@ export const BEHAVIOR = {
 } as const;
 
 /**
- * Fotografering (Per, 2026-12-04; 30 m från 2026-12-05, förut 40 m): kameran kan användas inom `rangeM` från djuret, oavsett om spelaren står still. Kommer djuret längre bort än
- * `rangeM + closeExtraM` medan kameran är öppen stängs den. Samma avstånd för alla arter; stjärnorna för avståndet räknas mot det.
+ * Fotografering (Per, 2026-12-04; 30 m från 2026-12-05; 20 m från 2026-12-24): kameraknappen visas inom `rangeM` från djuret, oavsett om
+ * spelaren står still. När kameran väl är öppen är den förlåtande: den stängs först när djuret är längre bort än `rangeM + closeExtraM`
+ * (30 m), och fram till dess går det att fota djuret. Samma avstånd för alla arter. Stjärnorna för avståndet räknas mot `rangeM`; bildens
+ * skärpa i kameran räknas mot stängningsavståndet, så att bilden inte är som suddigast just där kameraknappen dyker upp.
  */
 export const PHOTO = {
-  rangeM: 30,
-  closeExtraM: 5,
+  rangeM: 20,
+  closeExtraM: 10,
 } as const;
 
 /**

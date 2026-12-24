@@ -1,5 +1,6 @@
 "use client";
 
+import { PHOTO } from "@/engine/config";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MAX_LEVEL, levelForArea } from "@/engine/levels";
@@ -165,7 +166,7 @@ export function Home() {
         <Modal title={t("howto.title")} onClose={() => setHowto(false)} actions={<button className="btn primary" onClick={() => setHowto(false)}>{t("howto.ok")}</button>}>
           <ol className="howto" data-testid="howto-steps">
             {(["walk", "tracks", "approach", "photo", "reserve", "safety"] as const).map((k, i) => (
-              <li key={k}><span className="num" aria-hidden="true">{k === "safety" ? "!" : i + 1}</span><div><b>{t(`howto.${k}.title`)}</b><p>{t(`howto.${k}.body`)}</p></div></li>
+              <li key={k}><span className="num" aria-hidden="true">{k === "safety" ? "!" : i + 1}</span><div><b>{t(`howto.${k}.title`)}</b><p>{t(`howto.${k}.body`, { m: PHOTO.rangeM })}</p></div></li>
             ))}
           </ol>
           {/* Samlingen och reservaten (inga poäng eller titlar). Talen kommer ur spelets konfiguration. */}

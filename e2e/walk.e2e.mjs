@@ -111,7 +111,7 @@ try {
     }
   }
   check("gå fram i gångtakt ger aktiv kameraknapp", !!target);
-  if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer redan inom 30 m, utan att stå still (Per)", d > 6 && d <= 30, `${Math.round(d)} m`); }
+  if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer inom 20 m, utan att stå still (Per)", d > 6 && d <= 20.5, `${Math.round(d)} m`); }
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
     check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("animal-go.hint.animal"))) === "1");

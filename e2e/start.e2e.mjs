@@ -23,6 +23,7 @@ try {
   // Hjälp: en diskret ikon uppe till höger; sex steg i ett ark.
   await page.getByTestId("howto").click();
   check("Hur funkar det? visar stegen", (await page.locator('[data-testid="howto-steps"] li').count()) === 6);
+  { const steps = await page.getByTestId("howto-steps").innerText(); check("hjälpen anger fotoavståndet 20 m, utan platshållare", /inom 20 m/.test(steps) && !/\{m\}/.test(steps)); }
   await page.screenshot({ path: `${OUT}/01-howto.png` });
   const prog = await page.getByTestId("howto-progress").innerText().catch(() => "");
   check("Hjälpen förklarar samlingen och reservaten, utan poäng och titlar", /16 arter/.test(prog) && /100 ha/.test(prog) && /50 ha/.test(prog) && !/poäng|Mästerranger|Nykomling/i.test(prog), prog.split("\n").slice(0, 3).join(" · "));
