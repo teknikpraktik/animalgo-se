@@ -7,7 +7,7 @@ describe("situationshjälpens regler (fas 3, 1F)", () => {
   it("de första tre gångerna per profil sägs repliken, med växlande varianter", () => {
     const n = new Narrator();
     const said = [0, 4, 8].map((m) => n.event("animal", m * MIN));
-    expect(said).toEqual(["help_animal_1", "help_animal_2", "help_animal_1"]);
+    expect(said).toEqual(["help_animal_3", "help_animal_4", "help_animal_3"]);
     expect(n.memory.animal).toBe(3);
   });
   it("därefter högst en gång per promenad, och bara när situationen hänt minst två gånger under promenaden", () => {
