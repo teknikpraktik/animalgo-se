@@ -155,7 +155,6 @@ export function Home() {
           <Link className="btn homebook" href="/reserves" data-testid="home-reserves">{Icon.tree}{t("home.reserves")}</Link>
         </div>
       </section>
-      <p className="homever" data-testid="home-version">{versionLabel()}</p>
       {stale && v?.walk && (
         <Modal title={t("home.staleTitle", { when: new Date(v.lastActiveAtMs ?? v.walk.startedAt).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) })} actions={<>
           <button className="btn primary" onClick={() => { setStale(false); audio.unlock(); router.push("/walk"); }} data-testid="stale-continue">{t("home.staleContinue")}</button>
@@ -185,6 +184,8 @@ export function Home() {
               {([1, 2, 3, 4, 5] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
             </tbody></table>
           </div>
+          {/* Versionen (Per: på infosidan, så att man ser att appen är den senaste, utan att den syns på startsidan). */}
+          <p className="howto-version muted" data-testid="app-version">{t("howto.version", { v: versionLabel() })}</p>
         </Modal>
       )}
       {picker && v && (
