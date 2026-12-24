@@ -165,7 +165,7 @@ export function Home() {
       {howto && (
         <Modal title={t("howto.title")} onClose={() => setHowto(false)} actions={<button className="btn primary" onClick={() => setHowto(false)}>{t("howto.ok")}</button>}>
           <ol className="howto" data-testid="howto-steps">
-            {(["walk", "tracks", "sneak", "photo", "reserve", "safety"] as const).map((k, i) => (
+            {(["walk", "tracks", "approach", "photo", "reserve", "safety"] as const).map((k, i) => (
               <li key={k}><span className="num" aria-hidden="true">{k === "safety" ? "!" : i + 1}</span><div><b>{t(`howto.${k}.title`)}</b><p>{t(`howto.${k}.body`)}</p></div></li>
             ))}
           </ol>

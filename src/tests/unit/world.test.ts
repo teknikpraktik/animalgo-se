@@ -177,11 +177,11 @@ describe("motorn: budget, upptäckt och flykt", () => {
     for (const x of ev) if (x.type === "appear") expect(x.distM).toBeGreaterThanOrEqual(60);
   });
   /** Ett djur rakt fram, och spelaren som går mot det (det kan gå undan) i ett visst tempo tills det är `stopAt` m bort. */
-  const approach = (tempo: "sneak" | "walk" | "run", species: SpeciesId = "lynx", stopAt = 30, pause = 0) => {
+  const approach = (tempo: "sneak" | "walk" | "run", species: SpeciesId = "lynx", stopAt = 30, pause = 0, seed = 1) => {
     const s = newEngineState(T0);
     const e = new WorldEngine(s, env);
     const home = simPoint(500, -500);
-    s.active.push({ id: "test", species, seed: 1, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze", alarm: 0, disturbed: true, appearedAtMs: T0 });
+    s.active.push({ id: "test", species, seed, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze", alarm: 0, disturbed: true, appearedAtMs: T0 });
     s.budget = -100; // inga andra djur
     let t = T0;
     const speed = tempo === "sneak" ? 0.6 : tempo === "walk" ? 1.3 : 3;
@@ -198,10 +198,20 @@ describe("motorn: budget, upptäckt och flykt", () => {
     }
     return { fledAt: null, e, t, me, can: e.canPhotograph(s.active[0], me) };
   };
-  it("gå rakt mot ett lodjur (sällsynt): det flyr innan fotoavståndet", () => {
-    const r = approach("walk");
-    expect(r.fledAt).not.toBeNull();
-    expect(r.fledAt!).toBeGreaterThan(PHOTO.rangeM * 0.5);
+  // Smygandet är borttaget (2026-12-24): alla djur ska gå att fota om man går fram i vanlig gångtakt.
+  it("lodjur, varg, björn och havsörn går att fota i gångtakt (1,3 m/s) i minst 95 % av 50 försök per art", () => {
+    for (const sp of ["lynx", "wolf", "brown_bear", "white_tailed_eagle"] as SpeciesId[]) {
+      let ok = 0;
+      const N = 50;
+      for (let seed = 1; seed <= N; seed++) { const r = approach("walk", sp, PHOTO.rangeM - 2, 0, seed * 7919); if (r.fledAt === null && r.can) ok++; }
+      expect(ok / N, `${sp}: ${ok}/${N}`).toBeGreaterThanOrEqual(0.95);
+    }
+  });
+  it("varg och havsörn flyr fortfarande om man springer rakt mot dem", () => {
+    for (const sp of ["wolf", "white_tailed_eagle"] as SpeciesId[]) for (let seed = 1; seed <= 10; seed++) {
+      const r = approach("run", sp, 5, 0, seed * 7919);
+      expect(r.fledAt, `${sp} frö ${seed}`).not.toBeNull();
+    }
   });
   it("smyg fram till ett lodjur med korta stopp (smyg, stanna, smyg): fotot går att ta", () => {
     const r = approach("sneak", "lynx", PHOTO.rangeM - 2, 5);
@@ -278,12 +288,15 @@ describe("motorn: budget, upptäckt och flykt", () => {
     const after = r.e.s.active.find((x) => x.id === "test");
     expect(after === undefined || after.state === "gone").toBe(true);
   });
-  it("ett sällsynt djur som flyr är borta direkt", () => {
-    const r = approach("walk");
+  it("ett sällsynt djur som springer iväg första gången stannar en bit bort och försvinner inte (2 flykter)", () => {
+    const r = approach("run", "lynx", 5);
+    expect(r.fledAt).not.toBeNull();
     let t = r.t;
     for (let i = 0; i < 60; i++) { t += 1000; r.e.step({ tMs: t, pos: simPoint(500, -560), tempo: "still", posOk: true }); }
     const a = r.e.s.active.find((x) => x.id === "test");
-    expect(a === undefined || a.state === "gone").toBe(true);
+    expect(a).toBeDefined();
+    expect(a!.state).not.toBe("gone");
+    expect(a!.flees).toBe(1);
   });
   it("tillståndet går att spara och återställa (JSON) utan att något ändras", () => {
     const e = new WorldEngine(newEngineState(T0), env);

@@ -98,12 +98,13 @@ export const PHOTO = {
 
 /**
  * Hur lätta djuren är att fånga, per klass (fälttest 2: "lätta djur måste vara lättare, de exklusiva får vara svåra"). Tillämpas på artdatan
- * (`SPECIES`): `photo` multiplicerar fotoavståndet, `detection` upptäcktsradien och `alarm` hur fort oron växer. Sällsynta djur
- * blir oroliga 1,6 × fortare (ersätter frys-momentet, borttaget 2026-11-29, som gjorde dem svåra). `flees` är hur många gånger ett springande djur kan fly innan det försvinner (de första gångerna stannar det en bit bort).
+ * (`SPECIES`): `photo` multiplicerar fotoavståndet, `detection` upptäcktsradien och `alarm` hur fort oron växer. Smygandet är borttaget
+ * (2026-12-24): alla djur, även sällsynta, ska gå att fota i vanlig gångtakt; sällsynta blir därför lika långsamt oroliga som vanliga
+ * (förut 1,6 × fortare) och tål en flykt innan de försvinner. Springer man blir de fortfarande rädda. `flees` är hur många gånger ett springande djur kan fly innan det försvinner (de första gångerna stannar det en bit bort).
  */
 export const EASE = {
   common: { photo: 1.5, detection: 0.7, alarm: 0.5, flees: 3 },
   uncommon: { photo: 1.25, detection: 0.85, alarm: 0.75, flees: 2 },
-  rare: { photo: 1, detection: 1, alarm: 1.6, flees: 1 },
-  very_rare: { photo: 1, detection: 1, alarm: 1.6, flees: 1 },
+  rare: { photo: 1, detection: 0.7, alarm: 0.4, flees: 2 },
+  very_rare: { photo: 1, detection: 0.7, alarm: 0.4, flees: 2 },
 } as const;

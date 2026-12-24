@@ -6,13 +6,14 @@ import { ALL_SPECIES, type SpeciesId } from "@/engine/species";
  * under spelandet. Tre slags repliker: introduktionen (spelas bara när spelaren väljer den), situationshjälp (barnläget, sparsamt) och
  * artnamn (barnläget, vid varje lyckat foto). En situation kan ha flera varianter, så att rösten inte låter likadant varje gång.
  */
-export const VOICE_INTRO = ["intro_1", "intro_2", "intro_3", "intro_4"] as const;
+export const VOICE_INTRO = ["intro_1", "intro_2", "intro_4"] as const;
 
 export type HelpSituation = "trail" | "animal" | "alert" | "flee" | "camera_ready" | "out_of_frame" | "camera_lost" | "missed";
 export const VOICE_HELP: Record<HelpSituation, readonly string[]> = {
   trail: ["help_trail_1"],
-  animal: ["help_animal_1", "help_animal_2"],
-  alert: ["help_alert_1", "help_alert_2"],
+  // Nya id:n sedan smygandet togs bort (2026-12-24), så att gamla cachade filer ("Smyg närmare") aldrig spelas.
+  animal: ["help_animal_3", "help_animal_4"],
+  alert: ["help_alert_2"],
   flee: ["help_flee_1", "help_flee_2"],
   camera_ready: ["help_camera_ready_1", "help_camera_ready_2"],
   out_of_frame: ["help_out_of_frame_1"],

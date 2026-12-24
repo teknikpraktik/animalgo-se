@@ -30,8 +30,8 @@ describe("specens 15 arter och renen", () => {
       const s = SPECIES[id];
       expect(["common", "uncommon", "rare", "very_rare"]).toContain(s.rarity);
       expect("points" in s).toBe(false);
-      // Sällsynta djur märker en innan man är inom fotoavstånd; vanliga är lättare (EASE).
-      if (s.rarity === "rare" || s.rarity === "very_rare") expect(s.photoM).toBeLessThanOrEqual(s.detectionM);
+      // Ingen art är svårare än specen (EASE gör dem lättare). Att sällsynta djur märker en före fotoavståndet krävs inte längre: smygandet
+      // är borttaget (2026-12-24), och alla djur ska gå att fota i gångtakt (testet i world.test.ts).
       expect(s.photoM).toBeGreaterThanOrEqual(BASE_SPECIES[id].photoM);
       expect(s.detectionM).toBeLessThanOrEqual(BASE_SPECIES[id].detectionM);
     }

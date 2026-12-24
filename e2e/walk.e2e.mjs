@@ -1,4 +1,4 @@
-// Spelloopen i headless Chromium (steg 5): starta promenad, gå en slinga → reservat, smyg fram till ett djur, fotografera, starta om → data
+// Spelloopen i headless Chromium (steg 5): starta promenad, gå en slinga → reservat, gå fram till ett djur, fotografera, starta om → data
 // finns kvar. GPS:en är MOCKAD: fixar matas genom sessionens injektionshake (samma väg som riktig GPS, genom filtret) med en simulerad klocka,
 // så att 10 minuters promenad tar några sekunder. Kameran är Chromiums fejkade kamera.
 import { destPoint } from "./geo.mjs";
@@ -92,7 +92,7 @@ try {
   await page.waitForSelector('[data-testid="animal"]', { timeout: 5000 });
   await page.screenshot({ path: `${OUT}/02-animal.png` });
 
-  // Smyg fram (0,4 m/s) tills kameran blir aktiv; om djuret flyr, prova nästa.
+  // Gå fram i vanlig gångtakt (1,3 m/s; smygandet är borttaget) tills kameran blir aktiv; om djuret flyr, prova nästa.
   let target = null;
   for (let tries = 0; tries < 6 && !target; tries++) {
     v = await view();
@@ -102,15 +102,15 @@ try {
       v = await view();
       const cur = v.animals.find((x) => x.id === a.id);
       if (!cur || cur.state === "flee" || cur.state === "gone") break;
-      // Kameraknappen gäller fotomålet, som kan vara ett annat djur än det vi smyger mot (beror på världens tidsfönster).
+      // Kameraknappen gäller fotomålet, som kan vara ett annat djur än det vi går mot (beror på världens tidsfönster).
       if (v.photoTarget?.ready) { target = v.animals.find((x) => x.id === v.photoTarget.id) ?? cur; break; }
       const dLat = cur.lat - p.latitude, dLon = cur.lon - p.longitude;
       const dist = Math.hypot(dLat * 111320, dLon * 111320 * Math.cos((p.latitude * Math.PI) / 180));
-      if (dist > 6) { const k = 0.6 / dist; /* smyg (GPS-fart 0,6 m/s), sedan stanna */ p = { latitude: p.latitude + dLat * k, longitude: p.longitude + dLon * k }; }
+      if (dist > 6) { const k = 1.3 / dist; /* gångtakt (GPS-fart 1,3 m/s), sedan stanna */ p = { latitude: p.latitude + dLat * k, longitude: p.longitude + dLon * k }; }
       await fix(p);
     }
   }
-  check("smyga fram ger aktiv kameraknapp", !!target);
+  check("gå fram i gångtakt ger aktiv kameraknapp", !!target);
   if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer redan inom 30 m, utan att stå still (Per)", d > 6 && d <= 30, `${Math.round(d)} m`); }
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
