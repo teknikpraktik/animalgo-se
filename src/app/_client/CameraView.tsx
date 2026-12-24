@@ -31,6 +31,8 @@ export interface CameraTarget {
   headingDeg: number;
   heightM: number;
   photoDistM: number;
+  /** Det räcker att mitten och halva djuret är i bild (mammuten). */
+  partialFrame?: boolean;
   pose: Pose;
   images: AnimalImages;
 }
@@ -190,7 +192,7 @@ export function CameraView(props: {
       const box = video.current?.parentElement;
       if (yaw == null || !box) { view.current = { yaw: null, pitch, placement: null }; setHintOnce("searching"); setTurnOnce(null); hide(); return; }
       const z = zoomRef.current;
-      const pl = placeAnimal({ bearingDeg: tg.bearingDeg, distM: tg.distM, cameraYawDeg: yaw, cameraPitchDeg: pitch, animalHeightM: tg.heightM, zoom: z });
+      const pl = placeAnimal({ bearingDeg: tg.bearingDeg, distM: tg.distM, cameraYawDeg: yaw, cameraPitchDeg: pitch, animalHeightM: tg.heightM, zoom: z, partialOk: tg.partialFrame });
       view.current = { yaw, pitch, placement: pl };
       setHintOnce(pl.inFrame ? null : "out");
       setTurnOnce(turnDirection(pl));

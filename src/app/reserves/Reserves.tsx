@@ -10,8 +10,8 @@ import { useWalkView } from "../_client/SessionProvider";
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
 const MINS = LEVELS.minAreaM2 as readonly number[];
-/** Samma färger som reservaten på kartan (GameMap), nivå 0–5. */
-export const LEVEL_COLOR = ["#b4f57c", "#a6f06c", "#8fe85a", "#ffd84a", "#ffc94a", "#ffb347"] as const;
+/** Samma färger som reservaten på kartan (GameMap), nivå 0–6. Nivå 6 är platina. */
+export const LEVEL_COLOR = ["#b4f57c", "#a6f06c", "#8fe85a", "#ffd84a", "#ffc94a", "#ffb347", "#dfeaf2"] as const;
 /** En fotbollsplan, 105 × 68 m. */
 const PITCH_M: [number, number] = [105, 68];
 
@@ -22,7 +22,7 @@ const bboxOf = (r: Reserve): [number, number, number, number] => {
   return [w, so, e, n];
 };
 
-/** Var på stegen 0–5 en areal ligger: heltalsdelen är nivån, decimalerna hur långt det är kvar till nästa. */
+/** Var på stegen 0–6 en areal ligger: heltalsdelen är nivån, decimalerna hur långt det är kvar till nästa. */
 export function ladderPos(m2: number): number {
   const l = levelForArea(m2);
   if (l >= MAX_LEVEL) return MAX_LEVEL;
@@ -35,7 +35,7 @@ function useFmtHa() {
   return (m2: number) => (m2 / 10_000).toLocaleString(lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: m2 >= 1_000_000 ? 0 : 1, minimumFractionDigits: m2 < 100_000 ? 1 : 0 });
 }
 
-/** Nivåstegen (Per): nivå 1–5 som steg på en mätare, med reservatets läge och gränserna i hektar. */
+/** Nivåstegen (Per): nivå 1–6 som steg på en mätare, med reservatets läge och gränserna i hektar. */
 function LevelLadder({ m2 }: { m2: number }) {
   const t = useT();
   const fmtHa = useFmtHa();
@@ -140,7 +140,7 @@ export function ReservesPage() {
           )}
           <LevelLadder m2={m2} />
           <p className="muted small" data-testid="reserves-next">
-            {left == null ? t("reserves.max") : t("reserves.next", { ha: fmtHa(left), level: level + 1, hint: t(`walk.levelHint.${(level + 1) as 1 | 2 | 3 | 4 | 5}`) })}
+            {left == null ? t("reserves.max") : t("reserves.next", { ha: fmtHa(left), level: level + 1, hint: t(`walk.levelHint.${(level + 1) as 1 | 2 | 3 | 4 | 5 | 6}`) })}
           </p>
         </div>
         <SizeSquares m2={m2} />

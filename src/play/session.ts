@@ -4,12 +4,12 @@ import { ratePhoto, type Rating } from "@/camera/rating";
 import type { Placement } from "@/camera/projection";
 import { MAX_PLAUSIBLE_SPEED_MPS } from "@/config/gps";
 import { newEngineState, WorldEngine, type Animal, type EngineEvent } from "@/engine/engine";
-import { PHOTO } from "@/engine/config";
+import { MAMMOTH } from "@/engine/config";
 import { hash32 } from "@/engine/hash";
-import { LevelIndex, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
-import { OBSERVATION, chooseResident, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
+import { LevelIndex, MAX_LEVEL, SECRET_RESERVE_M2, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
+import { OBSERVATION, chooseResident, chooseSecretHome, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
 import { collectionFrom, discoveryFor, individualKey, individualsOf, type Collection, type Discovery } from "@/engine/collection";
-import { type SpeciesId, type Tempo } from "@/engine/species";
+import { isSecret, photoRange, type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
 import { bearingDeg, haversineM, type LatLon } from "@/geo/geometry";
 import { clipper2Ts } from "@/geo/reserves/ops-clipper2-ts";
@@ -99,7 +99,7 @@ export interface WalkView {
   storage: "ok" | "none";
 }
 
-export type NoticeKey = "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.trackGap";
+export type NoticeKey = "walk.secretMovedIn" | "walk.secretOnWay" | "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.trackGap";
 
 /** Sammanfattning efter en avslutad promenad. */
 export interface WalkSummary { distanceM: number; durationS: number; photos: number; addedM2: number; newSpecies: number; totalWalkedM: number }
@@ -443,6 +443,7 @@ export class WalkSession {
     if (this.env) events = this.engine.step({ tMs, pos, tempo: tempo.tempo, tempoFromMotion: tempo.source === "motion", posOk: pos !== null && this.view.quality !== "poor" && this.view.quality !== "unavailable" });
     for (const ev of events) this.log(`animal_${ev.type}`, ev as unknown as Record<string, unknown>);
     if (pos && this.env) this.maybeObservation(pos, tMs);
+    if (pos && this.env) void this.maybeSecret(pos, tMs);
     if (this.d.onSound || this.d.onAmbience) {
       const heard = this.engine.s.active.map((a) => ({ id: a.id, species: a.species, pos: a.pos, gone: a.state === "gone" }));
       const night = pos ? dayPhase(tMs, pos.lat, pos.lon) === "night" : false;
@@ -455,15 +456,10 @@ export class WalkSession {
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
     const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}) }));
     // Kameran kan användas inom PHOTO.rangeM från djuret (Per, 2026-12-04: inte längre stå still). Ett djur på väg bort efter ett foto räknas inte.
-    let photoTarget: WalkView["photoTarget"] = null;
-    for (const a of animals) {
-      if (a.state === "flee" || a.state === "gone" || a.state === "leave" || a.distM > PHOTO.rangeM) continue;
-      const cur = photoTarget && animals.find((x) => x.id === photoTarget!.id);
-      if (!cur || betterPhotoTarget(a, cur)) {
-        const ready = gpsPhotoOk(this.view.quality);
-        photoTarget = { id: a.id, ready, why: ready ? null : "gps" };
-      }
-    }
+    // Varje art har sitt fotoavstånd (photoRange): mammuten 100 m, övriga 20 m. Ett ofotat vanligt djur inom räckhåll går före mammuten.
+    const target = pickPhotoTarget(animals.filter((a) => a.state !== "flee" && a.state !== "gone" && a.state !== "leave" && a.distM <= photoRange(a.species).rangeM));
+    const ready = gpsPhotoOk(this.view.quality);
+    const photoTarget: WalkView["photoTarget"] = target ? { id: target.id, ready, why: ready ? null : "gps" } : null;
     this.set({ tempo: tempo.tempo, tempoSource: tempo.source, animals, photoTarget, trails: this.engine.trails(pos) });
     if (this.trackDirtySince && tMs - this.lastReserveMs >= RESERVE_EVERY_MS) void this.recomputeReserves();
     if (tMs - this.lastSnapMs >= SNAPSHOT_EVERY_MS) void this.saveSnapshot();
@@ -498,6 +494,44 @@ export class WalkSession {
     this.set({ sightings: [...this.view.sightings.filter((x) => x.untilMs > tMs), { id: c.id, species: c.species, lat: c.home.lat, lon: c.home.lon, untilMs: tMs + OBSERVATION.durationMs }] });
     this.notify("walk.observation", { species: c.species, dir: compassPoint(bearingDeg(pos, c.home)), m: Math.round(dist / 50) * 50 });
     this.log("observation", { id: c.id, species: c.species, distM: Math.round(dist) });
+  }
+
+  /**
+   * Mammuten (MAMMOTH) flyttar in när spelaren går i ett reservat som är minst 250 ha: under promenaden när gränsen nås, eller vid nästa
+   * promenad där om reservatet redan var så stort. En per spelare; sparas med övriga inflyttade djur (omstart, export, import). Hittas ingen
+   * plats görs ett nytt försök efter MAMMOTH.retryMs. Meddelandet nämner inte arten (walk.movedIn och walk.levelSpecies gör det).
+   */
+  private secretTryMs = -Infinity;
+  /** Kartutsnitt (mitt) där ingen bra plats fanns; efter två nöjer vi oss med naturplatsen längst från hus, eller en park. */
+  private secretTriedAt: LatLon[] = [];
+  /** "Något enormt är på väg …" är visat (en gång per promenad). */
+  private secretOnWay = false;
+  private async maybeSecret(pos: LatLon, tMs: number) {
+    const p = this.view.profile, env = this.env, engine = this.engine;
+    if (!p || !env || !engine || this.residents.some((r) => isSecret(r.species)) || tMs - this.secretTryMs < MAMMOTH.retryMs) return;
+    const res = this.view.reserves.filter((r) => r.areaM2 >= SECRET_RESERVE_M2).find((r) => engine.levels.nearReserve(pos, r.id, MAMMOTH.presenceM));
+    if (!res) return;
+    this.secretTryMs = tMs;
+    const rings = res.rings.map((ring) => ring.map(([lon, lat]) => ({ lat, lon })));
+    // Bara kartan närmast spelaren är inläst: pröva bara platser inom den, med marginal för stigen och husen runt platsen.
+    const c = this.envCenter, covered = (q: LatLon) => !!c && haversineM(q, c) <= ENV_RADIUS_M - MAMMOTH.buildingM;
+    const pick = chooseSecretHome(env, rings, pos, hash32(p.id, "secret", Math.floor(tMs / 1000)), covered);
+    // Ingen naturplats i den inlästa kartan (eller bara nära hus/i park): vänta och försök igen när spelaren rör sig. Hellre vänta än
+    // placera den i bebyggelse; bättre platser prövas tills spelaren har gått en bit (ett nytt kartutsnitt).
+    const settle = pick && (pick.tier === 1 || this.secretTriedAt.length >= 2);
+    if (!pick || !settle) {
+      if (c && !this.secretTriedAt.some((q) => haversineM(q, c) < ENV_RELOAD_M / 2)) this.secretTriedAt.push(c);
+      if (!this.secretOnWay) { this.secretOnWay = true; this.notify("walk.secretOnWay", {}); }
+      this.log("secret_retry", { reserveId: res.id, tier: pick?.tier ?? null });
+      return;
+    }
+    const home = pick.home;
+    const r: Resident = { id: `x${hash32(p.id, "secret").toString(36)}`, species: "mammoth", home, reserveId: res.id, since: tMs, reason: "secret" };
+    this.residents = [...this.residents, r];
+    this.syncProfileWorld(this.view.reserves);
+    this.notify("walk.secretMovedIn", {});
+    this.log("secret_moved_in", { reserveId: res.id, distM: Math.round(haversineM(pos, home)) });
+    await this.d.repo?.saveResidents(p.id, this.residents);
   }
 
   /**
@@ -536,6 +570,8 @@ export class WalkSession {
       if (now <= was) continue;
       this.log("reserve_level", { id: r.id, from: was, to: now, areaM2: Math.round(r.areaM2) });
       if (now < 2) { this.notify("walk.levelUp", { level: now }); continue; }
+      // Nivå 6: bara mammuten flyttar in (maybeSecret, med eget meddelande), inget extra sällsynt djur och inget walk.levelSpecies.
+      if (now >= MAX_LEVEL) { if (this.residents.some((x) => isSecret(x.species))) this.notify("walk.levelUp", { level: now }); continue; }
       const rings = r.rings.map((ring) => ring.map(([lon, lat]) => ({ lat, lon })));
       const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, now >= 4 ? ["very_rare"] : ["rare"]);
       if (pick) {
@@ -624,7 +660,7 @@ export class WalkSession {
     if (!a || !pos || !w || !p) return null;
     const distM = haversineM(pos, a.pos);
     // Stjärnorna för avståndet räknas mot fotoavståndet; ett foto mellan rangeM och stängningsavståndet får lägst avståndspoäng men räknas.
-    const rating = ratePhoto({ distM, photoM: PHOTO.rangeM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });
+    const rating = ratePhoto({ distM, photoM: photoRange(a.species).rangeM, placement: shot.placement, state: a.state === "alert" ? "alert" : a.state === "flee" ? "flee" : "calm" });
     {
       const inFrame = rating.stars > 0;
       const newVariant = inFrame && !!a.variant && !this.observations.some((o) => o.stars > 0 && o.species === a.species && o.variant === a.variant);
@@ -661,6 +697,17 @@ export class WalkSession {
 }
 
 /** Fotomålet: en individ som inte är fotograferad går före en tidigare fotograferad (individsamlingen), annars den närmaste. */
+/**
+ * Kameraknappens mål bland djuren inom sitt fotoavstånd: ett ofotat vanligt djur (närmast först), annars mammuten, annars ett redan fotat
+ * vanligt djur (närmast först).
+ */
+export function pickPhotoTarget<T extends { species: SpeciesId; caught?: boolean; distM: number }>(inRange: T[]): T | null {
+  const rank = (a: T) => (isSecret(a.species) ? 1 : a.caught ? 2 : 0);
+  let best: T | null = null;
+  for (const a of inRange) if (!best || rank(a) < rank(best) || (rank(a) === rank(best) && a.distM < best.distM)) best = a;
+  return best;
+}
+
 export function betterPhotoTarget(a: { caught?: boolean; distM: number }, cur: { caught?: boolean; distM: number }): boolean {
   if (!!a.caught !== !!cur.caught) return !a.caught;
   return a.distM < cur.distM;
@@ -671,4 +718,4 @@ const ll = (p: TrackPoint): LatLon => ({ lat: p.lat, lon: p.lon });
 const areaOf = (rings: [number, number][][]) => { const r = rings[0] ?? []; let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return Math.abs(a) / 2; };
 
 /** Miljö innan tiles har lästs in: allt är spärrat, så inga djur kan dyka upp. */
-const emptyEnv: Environment = { habitat: () => "open", blocked: () => true, segmentBlocked: () => true, hazard: () => true, walkableDistM: () => Infinity, waterDistM: () => Infinity, forestWithin: () => false, size: 0 };
+const emptyEnv: Environment = { habitat: () => "open", blocked: () => true, segmentBlocked: () => true, hazard: () => true, walkableDistM: () => Infinity, waterDistM: () => Infinity, forestWithin: () => false, buildingDistM: () => 0, inUrban: () => true, size: 0 };

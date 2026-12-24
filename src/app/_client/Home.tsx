@@ -178,12 +178,12 @@ export function Home() {
               {/* En rad per metall, med antalet arter (två klasser delar silver). */}
               {(["common", "uncommon", "very_rare"] as const).map((r) => {
                 const medal = MEDAL[r], n = ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === medal).length;
-                return <tr key={medal}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`medal.help.${medal}`)}</td><td>{t("howto.progress.speciesN", { n })}</td></tr>;
+                return <tr key={medal}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`medal.help.${medal as "bronze" | "silver" | "gold"}`)}</td><td>{t("howto.progress.speciesN", { n })}</td></tr>;
               })}
             </tbody></table>
             <p>{t("howto.progress.levels")}</p>
             <table><tbody>
-              {([1, 2, 3, 4, 5] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
+              {([1, 2, 3, 4, 5, 6] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
             </tbody></table>
           </div>
           {/* Versionen (Per: på infosidan, så att man ser att appen är den senaste, utan att den syns på startsidan). */}

@@ -20,10 +20,12 @@ function square(id: string, x: number, y: number, side: number): Reserve {
 
 describe("reservatsnivåer (Per 2026-12-05: 1: 2 ha, 2: 8, 3: 25, 4: 50, 5: 100 ha)", () => {
   it("nivå efter areal och vad som saknas till nästa", () => {
-    expect([19_999, 20_000, 79_999, 80_000, 249_999, 250_000, 499_999, 500_000, 999_999, 1_000_000, 5_000_000].map(levelForArea)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    // Nivå 6 vid 250 ha (2026-12-24, mammuten).
+    expect([19_999, 20_000, 79_999, 80_000, 249_999, 250_000, 499_999, 500_000, 999_999, 1_000_000, 2_499_999, 2_500_000, 5_000_000].map(levelForArea)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
     expect(toNextLevelM2(30_000)).toBe(50_000);
     expect(toNextLevelM2(600_000)).toBe(400_000);
-    expect(toNextLevelM2(1_200_000)).toBeNull();
+    expect(toNextLevelM2(1_200_000)).toBe(1_300_000);
+    expect(toNextLevelM2(2_600_000)).toBeNull();
   });
   it("nivån gäller i reservatet och 100 m runt det, inte längre bort", () => {
     const idx = new LevelIndex([square("a", -800, -800, 300)]); // 9 ha ⇒ nivå 2

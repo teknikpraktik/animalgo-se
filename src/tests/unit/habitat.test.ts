@@ -73,7 +73,7 @@ describe("vattendrag och säkerhetsavstånd till vatten", () => {
 });
 
 describe("havsörnen vid kusten eller stora sjöar", () => {
-  const ctx = (env: ReturnType<typeof makeEnvironment>, p: LatLon) => ({ habitat: "forest" as const, forestNear: false, water: waterAt(env, p), phase: "day" as const, level: 3 as const, rarityWeight: { common: 1, uncommon: 1, rare: 1, very_rare: 1 } });
+  const ctx = (env: ReturnType<typeof makeEnvironment>, p: LatLon) => ({ habitat: "forest" as const, forestNear: false, water: waterAt(env, p), phase: "day" as const, level: 3 as const, rarityWeight: { common: 1, uncommon: 1, rare: 1, very_rare: 1, legendary: 0 } });
   it("inte vid en sjö på 10 ha, men vid en på 64 ha och vid havet", () => {
     const small = makeEnvironment([poly("water", "lake", rect(0, 0, 316, 316))]);
     const big = makeEnvironment([poly("water", "lake", rect(0, 0, 800, 800))]);

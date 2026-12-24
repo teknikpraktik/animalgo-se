@@ -5,8 +5,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelForArea } from "@/engine/levels";
 import { PHOTO } from "@/engine/config";
-import { CAMERA_CLOSE_M, cameraCloseReason, shutterState } from "@/play/cameraRules";
-import { SPECIES, type SpeciesId } from "@/engine/species";
+import { cameraCloseReason, shutterState } from "@/play/cameraRules";
+import { photoRange, isSecret, SPECIES, type SpeciesId } from "@/engine/species";
 import type { PhotoPreview, PhotoResult, WalkSummary } from "@/play/session";
 import { useRouter } from "next/navigation";
 import { CameraView, prepareCameraView, type CameraTarget, type ShotResult } from "../_client/CameraView";
@@ -37,7 +37,8 @@ const sentenceName = (name: string, first: boolean) => (first ? name : name.char
 const fmtHa = (m2: number) => (m2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: m2 < 100_000 ? 1 : 0 });
 
 /** Storleksklass för ett okänt djur (en ledtråd utan att avslöja arten). */
-const sizeOf = (sp: SpeciesId): "small" | "medium" | "large" => (SPECIES[sp].heightM < 0.45 ? "small" : SPECIES[sp].heightM < 1 ? "medium" : "large");
+/** Mammuten är "Okänt jättedjur" före första fotot (inget namn). */
+const sizeOf = (sp: SpeciesId): "small" | "medium" | "large" | "giant" => (isSecret(sp) ? "giant" : SPECIES[sp].heightM < 0.45 ? "small" : SPECIES[sp].heightM < 1 ? "medium" : "large");
 /** Vad djuret gör, för kortet. */
 const stateOf = (a: { state: string }): "calm" | "alert" | "flee" | "leave" => (a.state === "flee" ? "flee" : a.state === "alert" ? "alert" : a.state === "leave" ? "leave" : "calm");
 
@@ -108,11 +109,12 @@ export function Walk() {
     const upd = () => {
       const c = ctx.session.cameraTarget(camera.id);
       // Den öppna kameran är förlåtande: den stängs först efter stängningsavståndet, eller om djuret flyr eller går iväg (cameraRules).
-      const why = cameraCloseReason(c);
+      const why = cameraCloseReason(c, undefined, c ? photoRange(c.species).closeM : undefined);
       if (why || !c) {
         ctx.session.logEvent("camera_lost", { id: camera.id, state: c?.state ?? "missing", distM: c ? Math.round(c.distM) : null });
         setCamera(null);
-        setToast(t("camera.lost", { m: PHOTO.rangeM }));
+        // Texter som nämner 20 m visas inte för mammuten (eget fotoavstånd).
+        setToast(c && isSecret(c.species) ? t("camera.lostNear") : t("camera.lost", { m: PHOTO.rangeM }));
         helpRef.current("camera_lost");
         setTimeout(() => setToast(null), 4000);
         return;
@@ -121,7 +123,7 @@ export function Walk() {
       const images = animalImages(manifest, c.species, c.variant); // en variant ritas med egna bilder (fas 3, 1D)
       if (!images) return;
       // Bilden följer djurets tillstånd; ett vaksamt djur vänder sig mot spelaren (plan fas 3, 1C, bara visuellt).
-      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: displayHeading(c.state, c.headingDeg, c.bearingDeg), heightM: sp.heightM, photoDistM: CAMERA_CLOSE_M, pose: cameraPose(c.state), images });
+      setTarget({ bearingDeg: c.bearingDeg, distM: c.distM, headingDeg: displayHeading(c.state, c.headingDeg, c.bearingDeg), heightM: sp.heightM, photoDistM: photoRange(c.species).blurRefM, ...(isSecret(c.species) ? { partialFrame: true } : {}), pose: cameraPose(c.state), images });
       if (inFrameSince.current != null) ctx.session.cameraCall(camera.id, Date.now() - inFrameSince.current, audio.speaking);
     };
     upd();
@@ -136,7 +138,7 @@ export function Walk() {
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   // Arten är alltid en hemlighet på kartan (Per, 2026-12-05): ett frågetecken, aldrig artnamnet, också för arter man fotograferat förut.
   // Den syns först i kameran. Undantaget är en individ man redan fotograferat (grön ring med bilden).
-  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, ...(a.caught ? { caught: true, img: animalImages(manifest, a.species, a.variant)?.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: t("animal.unknown"), m: Math.round(a.distM) }) })), [v?.animals, t, manifest]);
+  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, ...(a.caught ? { caught: true, img: animalImages(manifest, a.species, a.variant)?.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: isSecret(a.species) ? t("animal.unknownSize.giant") : t("animal.unknown"), m: Math.round(a.distM) }) })), [v?.animals, t, manifest]);
   // Tryck på ett djur: ett kort med vad det är, hur långt bort och vad det gör. Stängs efter 6 s, vid tryck eller när djuret är borta.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedAnimal = picked ? v?.animals.find((a) => a.id === picked && a.state !== "gone") ?? null : null;
@@ -189,7 +191,9 @@ export function Walk() {
     if (typeof vars.species === "string") vars.species = sentenceName(t(`species.${vars.species as SpeciesId}`), t(n.key).startsWith("{species}"));
     if (typeof vars.dir === "string") vars.dir = t(`dir.${vars.dir as "N"}`);
     setToast(t(n.key, vars));
-    const h = setTimeout(() => setToast(null), 5000);
+    // Marken skakar: vibration där telefonen stöder det (inte iOS Safari).
+    if (n.key === "walk.secretMovedIn") try { navigator.vibrate?.([300, 120, 300, 120, 600]); } catch { /* inget stöd */ }
+    const h = setTimeout(() => setToast(null), n.key === "walk.secretMovedIn" ? 8000 : 5000);
     return () => clearTimeout(h);
   }, [v?.notice, t]);
   const closure = useMemo(() => (v?.lastClosure ? { id: v.lastClosure.id, pieces: v.lastClosure.pieces } : null), [v?.lastClosure]);
@@ -296,7 +300,7 @@ export function Walk() {
         <button className="animalcard" onClick={() => setPicked(null)} data-testid="animal-card">
           <b>{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
-          <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : t(`animal.tip.${stateOf(pickedAnimal)}`, { m: PHOTO.rangeM })}</span>
+          <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : isSecret(pickedAnimal.species) ? t(pickedAnimal.distM <= photoRange(pickedAnimal.species).rangeM ? "animal.tip.nearEnough" : "animal.tip.closer") : t(`animal.tip.${stateOf(pickedAnimal)}`, { m: PHOTO.rangeM })}</span>
         </button>
       )}
 
