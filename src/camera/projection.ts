@@ -19,6 +19,8 @@ export const EYE_HEIGHT_M = 1.4;
 export const MAX_TELE_ZOOM = 3.5;
 /** Den andel av bildhöjden som teleobjektivet försöker fylla med djuret. */
 export const TELE_FILL = 0.2;
+/** Hur långt ner i bilden (0–1 uppifrån) teleobjektivet tillåter fötterna när telefonen hålls vågrätt. */
+export const FIT_FEET_Y = 0.9;
 /** Största zoom spelaren kan välja med reglaget i kameran. Över ca 5× blir kamerabilden grynig. */
 export const USER_MAX_ZOOM = 5;
 
@@ -27,11 +29,16 @@ export const USER_MAX_ZOOM = 5;
  * `TELE_FILL` av bildhöjden, mellan 1× och `MAX_TELE_ZOOM`. Små djur (ekorre, igelkott) får alltså mer zoom än en älg på samma avstånd;
  * på långt håll slår taket till och djuret blir mindre, så avståndet syns fortfarande i bilden.
  */
-export function teleZoom(distM: number, heightM = 1, camera: CameraModel = DEFAULT_CAMERA): number {
+export function teleZoom(distM: number, heightM = 1, camera: CameraModel = DEFAULT_CAMERA, eyeHeightM = EYE_HEIGHT_M): number {
   // Samma modell som placeAnimal: heightFrac = höjd / avstånd / (2·tan(vfov / 2z)).
-  const halfDeg = Math.atan(Math.max(0.05, heightM) / (2 * TELE_FILL * Math.max(0.1, distM))) * (180 / Math.PI);
+  const d = Math.max(0.1, distM);
+  const halfDeg = Math.atan(Math.max(0.05, heightM) / (2 * TELE_FILL * d)) * (180 / Math.PI);
   const z = camera.vfovDeg / (2 * halfDeg);
-  return Math.max(1, Math.min(MAX_TELE_ZOOM, z));
+  // Siktstöd: zoomen hålls så låg att fötterna syns (högst FIT_FEET_Y ner i bilden) när telefonen hålls vågrätt mot djuret.
+  // Fötterna ligger atan(ögonhöjd / avstånd) under horisonten; de syns om tan(vfov / 2z) ≥ ögonhöjd / (avstånd · 2·(FIT_FEET_Y − 0,5)).
+  const fitHalfDeg = Math.atan(eyeHeightM / (d * 2 * (FIT_FEET_Y - 0.5))) * (180 / Math.PI);
+  const zFit = camera.vfovDeg / (2 * fitHalfDeg);
+  return Math.max(1, Math.min(MAX_TELE_ZOOM, z, zFit));
 }
 
 /**
@@ -71,9 +78,9 @@ export function placeAnimal(o: {
   const tanH = Math.tan((h / 2) * (Math.PI / 180)), tanV = Math.tan((v / 2) * (Math.PI / 180));
   const offRad = (off * Math.PI) / 180;
   const x = Math.abs(off) >= 89 ? (off < 0 ? -10 : 10) : 0.5 + Math.tan(offRad) / (2 * tanH);
-  // Siktstöd i tele: fötternas vinkel under horisonten dämpas med zoomen, annars hamnar ett nära djur under bildkanten när telefonen hålls
-  // vågrätt (8° nedåt på 10 m, men bara ±5° synfält vid 6×). Telefonens egen lutning verkar fullt ut. Vid 1× är bilden geometriskt riktig.
-  const footElev = (-Math.atan2(eye, o.distM) * (180 / Math.PI)) / o.zoom;
+  // Fötterna står på marken: atan(ögonhöjd / avstånd) under horisonten, vid alla zoomnivåer (fälttest 3: den tidigare dämpningen i tele
+  // fick djuren att sväva 10–30 % av bildhöjden över marken). Att ett nära djur ryms när telefonen hålls vågrätt sköter teleZoom.
+  const footElev = -Math.atan2(eye, o.distM) * (180 / Math.PI);
   const rel = ((footElev - o.cameraPitchDeg) * Math.PI) / 180;
   const y = 0.5 - Math.tan(rel) / (2 * tanV) + (o.verticalNudge ?? 0);
   const heightFrac = o.animalHeightM / o.distM / (2 * tanV);

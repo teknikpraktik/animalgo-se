@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AnchoredYaw, cameraYawPitch } from "@/sensors/orientation";
+import { AnchoredYaw, cameraYawPitch, PitchFilter } from "@/sensors/orientation";
 import { headingFromOrientation } from "@/sensors/compass";
-import { distanceQuality, MAX_TELE_ZOOM, placeAnimal, TELE_FILL, teleZoom, viewFor } from "@/camera/projection";
+import { DEFAULT_CAMERA, distanceQuality, EYE_HEIGHT_M, FIT_FEET_Y, MAX_TELE_ZOOM, placeAnimal, TELE_FILL, teleZoom, viewFor } from "@/camera/projection";
 import { wrap180 } from "@/sensors/heading";
 
 describe("kamerans riktning ur orienteringen", () => {
@@ -93,11 +93,24 @@ describe("placering i bilden", () => {
     expect(up.y).toBeGreaterThan(flat.y);
     expect(placeAnimal({ ...base, bearingDeg: 0, cameraYawDeg: 0, verticalNudge: -0.1 }).y).toBeCloseTo(flat.y - 0.1, 6);
   });
+  it("fötterna står på marken vid alla zoomnivåer (ingen dämpning i tele)", () => {
+    for (const z of [1, 2, 3.5, 5]) for (const d of [8, 15, 30]) {
+      const p = placeAnimal({ ...base, bearingDeg: 0, cameraYawDeg: 0, distM: d, zoom: z });
+      const tanV = Math.tan(((DEFAULT_CAMERA.vfovDeg / z / 2) * Math.PI) / 180);
+      expect(p.y, `${z}× ${d} m`).toBeCloseTo(0.5 + EYE_HEIGHT_M / d / (2 * tanV), 6);
+    }
+  });
+  it("teleobjektivets zoom låter fötterna synas när telefonen hålls vågrätt", () => {
+    for (const h of [0.2, 0.25, 0.45, 0.9, 1.9]) for (let d = 3; d <= 60; d += 1) {
+      const p = placeAnimal({ ...base, bearingDeg: 0, cameraYawDeg: 0, distM: d, animalHeightM: h, zoom: teleZoom(d, h) });
+      if (teleZoom(d, h) > 1) expect(p.y, `${h} m ${d} m`).toBeLessThanOrEqual(FIT_FEET_Y + 1e-9);
+    }
+  });
   it("zoom och kvalitet ur avståndet", () => {
     expect(teleZoom(2, 1)).toBe(1);
     expect(teleZoom(200, 1)).toBe(MAX_TELE_ZOOM);
-    // Djuret fyller ungefär TELE_FILL av bildhöjden när zoomen inte slår i taket.
-    for (const [d, h] of [[20, 1.9], [5, 0.35], [3, 0.25]] as const) {
+    // Djuret fyller ungefär TELE_FILL av bildhöjden när zoomen inte slår i något tak (största zoom, eller att fötterna ska synas).
+    for (const [d, h] of [[20, 1.9], [12, 1.9]] as const) {
       const pl = placeAnimal({ ...base, bearingDeg: 0, cameraYawDeg: 0, distM: d, animalHeightM: h, zoom: teleZoom(d, h) });
       expect(pl.heightFrac).toBeGreaterThan(TELE_FILL * 0.85);
       expect(pl.heightFrac).toBeLessThan(TELE_FILL * 1.15);
@@ -118,5 +131,31 @@ describe("placering i bilden", () => {
     expect(viewFor(270, 0)).toBe("left");
     expect(viewFor(135, 0)).toBe("quarter_right");
     expect(viewFor(225, 0)).toBe("quarter_left");
+  });
+});
+
+describe("utjämning av höjdvinkeln", () => {
+  // Deterministiskt brus ±1°.
+  const noise = (i: number) => Math.sin(i * 12.9898) * 1;
+  it("stilla telefon: darret dämpas kraftigt", () => {
+    const f = new PitchFilter();
+    let maxDev = 0;
+    for (let i = 0; i < 300; i++) { const y = f.push(-5 + noise(i), i * 16); if (i > 60) maxDev = Math.max(maxDev, Math.abs(y + 5)); }
+    expect(maxDev).toBeLessThan(0.33);
+  });
+  it("lutas telefonen följer djuret med utan att släpa märkbart", () => {
+    const f = new PitchFilter();
+    for (let i = 0; i < 30; i++) f.push(0, i * 16);
+    // 60°/s nedåt i 0,4 s, sedan stilla.
+    let y = 0;
+    for (let i = 0; i <= 25; i++) y = f.push(-60 * (i * 0.016), 480 + i * 16);
+    expect(Math.abs(y + 24)).toBeLessThan(1.5);
+    for (let i = 1; i <= 20; i++) y = f.push(-24, 880 + i * 16);
+    expect(Math.abs(y + 24)).toBeLessThan(0.5);
+  });
+  it("samma mätvärde två gånger (ingen ny sensorhändelse) ändrar ingenting", () => {
+    const f = new PitchFilter();
+    f.push(3, 100);
+    expect(f.push(9, 100)).toBe(3);
   });
 });
