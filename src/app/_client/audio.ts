@@ -5,7 +5,7 @@
 import type { SoundCue } from "@/audio/director";
 import { playCue } from "@/audio/synth";
 import { BACKGROUND_SAMPLES, sampleUrl, type SampleId } from "@/audio/samples";
-import { ALL_SPECIES } from "@/engine/species";
+import { ALL_SPECIES, isSecret } from "@/engine/species";
 
 const KEY = "animal-go.sound";
 
@@ -91,6 +91,8 @@ class AudioPlayer {
     if (!this.ctx || !this.master || this.ctx.state !== "running") { if (this.ctx) void this.ctx.resume().catch(() => undefined); return "locked"; }
     const buf = c.sample ? this.samples.get(c.sample) : undefined;
     if (buf) this.playSample(buf, c.pan, c.gain);
+    // Det hemliga djurets läte läses in först när det har flyttat in och hörs (inte i förväg); det spelas när filen är inläst.
+    else if (c.species && isSecret(c.species) && c.sample) void this.load(c.sample).then(() => { const b2 = this.samples.get(c.sample!); if (b2) this.playSample(b2, c.pan, c.gain); else if (this.ctx) playCue(this.ctx, this.fx ?? this.master!, c); });
     else { if (c.sample) void this.load(c.sample); playCue(this.ctx, this.fx ?? this.master, c); }
     return "played";
   }

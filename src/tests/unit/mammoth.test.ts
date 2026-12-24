@@ -278,3 +278,74 @@ describe("mammutens hem i naturen", () => {
     db.close();
   });
 });
+
+describe("mammutens läte", () => {
+  it("hörs på 400 m, svagt långt bort och starkare nära; andra djur hörs på 100 m", async () => {
+    const { SoundDirector, gainFor, hearFor } = await import("@/audio/director");
+    expect(hearFor("mammoth")).toBe(MAMMOTH.soundM);
+    expect(hearFor("hare")).toBe(100);
+    const me = simPoint(0, 0);
+    const d = new SoundDirector();
+    const cues = d.update({ tMs: 0, player: me, headingDeg: 0, animals: [{ id: "m", species: "mammoth", pos: simPoint(0, 380) }, { id: "h", species: "hare", pos: simPoint(150, 0) }], events: [] });
+    expect(cues.map((c) => c.species)).toEqual(["mammoth"]);
+    expect(gainFor(380, 400)).toBeLessThan(gainFor(50, 400));
+    expect(gainFor(380, 400)).toBeGreaterThan(0);
+  });
+});
+
+describe("mammuten i kameran", () => {
+  it("skarp ut till 100 m och minst 10 % av bildhöjden på 100 m med den automatiska zoomen", async () => {
+    const { teleZoom, placeAnimal, distanceQuality } = await import("@/camera/projection");
+    const ref = photoRange("mammoth").blurRefM;
+    for (const d of [10, 50, 100]) expect(distanceQuality(d, ref), `${d} m`).toBe(1);
+    const z = teleZoom(100, SPECIES.mammoth.heightM);
+    const pl = placeAnimal({ bearingDeg: 0, distM: 100, cameraYawDeg: 0, cameraPitchDeg: 0, animalHeightM: SPECIES.mammoth.heightM, zoom: z, partialOk: true });
+    expect(pl.heightFrac).toBeGreaterThanOrEqual(0.1);
+    expect(pl.inFrame).toBe(true);
+  });
+
+  it("på nära håll räcker kroppens mitt och halva djuret i bild; ett vanligt djur måste synas helt", async () => {
+    const { placeAnimal, teleZoom } = await import("@/camera/projection");
+    let exercised = 0;
+    for (const d of [5, 10, 20]) {
+      const z = teleZoom(d, 4);
+      const base = { bearingDeg: 0, distM: d, cameraYawDeg: 0, cameraPitchDeg: 0, animalHeightM: 4, zoom: z };
+      expect(placeAnimal({ ...base, partialOk: true }).inFrame, `${d} m`).toBe(true);
+      // Siktar man lite snett eller uppåt sticker en del av den utanför bilden: mammuten godkänns, ett vanligt djur skulle inte göra det.
+      const askew = { ...base, cameraYawDeg: 6 * (z / 1), cameraPitchDeg: 8 };
+      const p = placeAnimal({ ...askew, partialOk: true });
+      if (!placeAnimal(askew).inFrame) { expect(p.inFrame, `${d} m snett`).toBe(true); exercised++; }
+      // Mitten utanför bild: inte godkänt.
+      expect(placeAnimal({ ...base, cameraYawDeg: 40, partialOk: true }).inFrame).toBe(false);
+    }
+    expect(exercised).toBeGreaterThan(0);
+  });
+});
+
+describe("testläget för telefonen", () => {
+  it("skapar en egen testprofil med ett reservat på nivå 6 där spelaren står; mammuten flyttar in under promenaden; den riktiga profilen rörs inte", async () => {
+    const a = await setup([square("own", 500, -500, 3)]);
+    const own = a.pid;
+    const p = await a.s.createLevel6TestProfile("Test nivå 6", simPoint(-500, 300));
+    expect(p).not.toBeNull();
+    expect(a.s.getView().profile?.id).toBe(p!.id);
+    expect(levelForArea(a.s.getView().reserves[0].areaM2)).toBe(6);
+    expect((await a.repo.reserves(own)).map((r) => r.id)).toEqual(["own"]);
+    await a.s.start(); await a.stay(-500, 300, 60);
+    expect((await a.repo.residents(p!.id)).filter((r) => r.species === "mammoth")).toHaveLength(1);
+    expect((await a.repo.residents(own)).some((r) => r.species === "mammoth")).toBe(false);
+    a.db.close();
+  });
+});
+
+describe("räknaren", () => {
+  it("16/16 med alla vanliga arter och mammuten fotade; mammuten för sig, aldrig 17/16", async () => {
+    const { fieldBook } = await import("@/engine/progress");
+    const obs = [...ALL_SPECIES, ...SECRET_SPECIES].map((species, i) => ({ id: `o${i}`, animalId: `a${i}`, species, stars: 1, tMs: i, photoId: `p${i}` }));
+    const fb = fieldBook(obs);
+    expect([fb.speciesFound, fb.total]).toEqual([16, 16]);
+    expect(fb.entries.map((e) => e.species)).not.toContain("mammoth");
+    expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true]]);
+    expect(fieldBook(obs.slice(0, 16)).secrets[0].found).toBe(false);
+  });
+});

@@ -7,7 +7,7 @@ import { MAX_LEVEL, levelForArea } from "@/engine/levels";
 import { ladderPos } from "../reserves/Reserves";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { versionLabel } from "./build";
-import { ALL_SPECIES, SPECIES } from "@/engine/species";
+import { ALL_SPECIES, SPECIES, isSecret } from "@/engine/species";
 import { plural } from "@/i18n";
 import { MEDAL } from "@/config/medals";
 import { LEVELS } from "@/engine/levels";
@@ -87,7 +87,9 @@ export function Home() {
   // I webbläsarläge varnas en gång per sidvisning innan en ny promenad (spec: varnar i Safari-läge).
   const start = () => (!standalone && !going ? setWarn(true) : void go());
 
-  const found = v?.collection.species.length ?? 0;
+  // Räknaren är av de 16 vanliga arterna; det hemliga djuret visas som "+1" i platina, aldrig som 17/16.
+  const found = (v?.collection.species ?? []).filter((id) => !isSecret(id)).length;
+  const secretFound = (v?.collection.species ?? []).some(isSecret);
   const individuals = v?.collection.individuals ?? 0;
   const individualsText = t(`home.individuals.${plural(individuals)}`, { n: individuals });
   const total = ALL_SPECIES.length;
@@ -128,9 +130,9 @@ export function Home() {
         )}
         {v && v.storage === "ok" && (
           <div className="homecards" data-testid="stats">
-            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total, individuals: individualsText })}>
+            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total, individuals: individualsText }) + (secretFound ? ` ${t("fieldbook.secretPlus")}` : "")}>
               <span className="homecard-icon" aria-hidden="true">{Icon.paw}</span>
-              <b aria-hidden="true">{found}/{total}</b>
+              <b aria-hidden="true">{found}/{total}{secretFound && <> <span className="plus-secret" data-testid="stat-plus">+1</span></>}</b>
               <span className="homecard-label" aria-hidden="true">{t("home.statSpecies")}</span>
               <span className="homecard-sub" aria-hidden="true" data-testid="stat-individuals">{individualsText}</span>
               <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>

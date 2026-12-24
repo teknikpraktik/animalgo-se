@@ -1040,6 +1040,69 @@
    "license": "Levererad av Per 2026-11-22 (AI-genererad). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
    "placeholder": false,
    "source": "rad 1: går (sida), framifrån, bölar (huvudet upp); rad 2: betar, ligger framifrån, springer"
+  },
+  "mammoth": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/mammoth/side-stand.webp",
+      "aspect": 1.462
+     },
+     "alert": {
+      "src": "/animals/mammoth/side-stand.webp",
+      "aspect": 1.462
+     },
+     "rest": {
+      "src": "/animals/mammoth/side-lie.webp",
+      "aspect": 2.317
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/mammoth/quarter-stand.webp",
+      "aspect": 1.033
+     },
+     "alert": {
+      "src": "/animals/mammoth/quarter-stand.webp",
+      "aspect": 1.033
+     },
+     "rest": {
+      "src": "/animals/mammoth/quarter-lie.webp",
+      "aspect": 1.697
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/mammoth/front-stand.webp",
+      "aspect": 0.781
+     },
+     "alert": {
+      "src": "/animals/mammoth/front-stand.webp",
+      "aspect": 0.781
+     },
+     "rest": {
+      "src": "/animals/mammoth/front-lie.webp",
+      "aspect": 1.277
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/mammoth/side-stand.webp",
+      "aspect": 1.462
+     },
+     "alert": {
+      "src": "/animals/mammoth/side-stand.webp",
+      "aspect": 1.462
+     },
+     "rest": {
+      "src": "/animals/mammoth/side-lie.webp",
+      "aspect": 2.317
+     }
+    }
+   },
+   "license": "placeholder (egen, fri) – ersätts av Pers ark 3×2",
+   "placeholder": true,
+   "source": "ark 3×2: sida, trekvart, framifrån × stående, liggande"
   }
  }
 }

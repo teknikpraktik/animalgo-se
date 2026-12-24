@@ -398,7 +398,7 @@ export function Walk() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={moment.url} alt="" />
             <div className="pm-flash" />
-            <div className={`pm-label ${moment.named ? "named" : ""} ${moment.named && ring ? "ring" : ""}`}>
+            <div className={`pm-label ${moment.named ? "named" : ""} ${moment.named && ring ? "ring" : ""} ${moment.named && moment.r && isSecret(moment.r.species) ? "platinum" : ""}`}>
               <span className="pm-q">?</span>
               {moment.r && <span className="pm-name">{t(`species.${moment.r.species}`)}</span>}
             </div>

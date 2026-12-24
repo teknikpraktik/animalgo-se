@@ -11,7 +11,7 @@ import { OBSERVATION, chooseResident, chooseSecretHome, planObservation, residen
 import { collectionFrom, discoveryFor, individualKey, individualsOf, type Collection, type Discovery } from "@/engine/collection";
 import { isSecret, photoRange, type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
-import { bearingDeg, haversineM, type LatLon } from "@/geo/geometry";
+import { bearingDeg, fromLocal, haversineM, type LatLon } from "@/geo/geometry";
 import { clipper2Ts } from "@/geo/reserves/ops-clipper2-ts";
 import { bridgeable, computeReserves, DEFAULT_RESERVE_OPTIONS, totalAreaM2, trackForMap, type Reserve, type TrackPoint } from "@/geo/reserves/reserves";
 import { GpsFilter } from "@/gps/filters/filter";
@@ -95,6 +95,8 @@ export interface WalkView {
   photoTarget: { id: string; ready: boolean; why: null | "gps" } | null;
   /** Artsamlingen: fotograferade arter och individer (inga poäng). */
   collection: Collection;
+  /** Det hemliga djuret har flyttat in (Mina djur: "Finns i ditt reservat"). Bara en flagga, aldrig arten. */
+  secretHere: boolean;
   env: "none" | "loading" | "ok" | "missing";
   storage: "ok" | "none";
 }
@@ -176,7 +178,7 @@ export class WalkSession {
     this.provider = new GpsProvider(d.geo, () => this.now());
     this.view = {
       stage: "loading", profile: null, profiles: [], walk: null, pos: null, accuracyM: null, quality: "unavailable", headingDeg: null, tempo: "still", tempoSource: "gps", gpsError: null,
-      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, walkedM: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), env: "none", storage: d.repo ? "ok" : "none",
+      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, walkedM: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), secretHere: false, env: "none", storage: d.repo ? "ok" : "none",
     };
   }
 
@@ -211,7 +213,7 @@ export class WalkSession {
     const active = walks.find((w) => w.endedAt === null) ?? null;
     this.observations = observations;
     this.residents = residents;
-    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), walkedM: endedWalksM(walks), collection: collectionFrom(observations), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
+    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), walkedM: endedWalksM(walks), collection: collectionFrom(observations), secretHere: residents.some((r) => isSecret(r.species)), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
     if (active) {
       this.track = await repo.track(profile.id, active.id);
       this.savedChunks = Math.ceil(this.track.length / CHUNK_POINTS);
@@ -266,6 +268,22 @@ export class WalkSession {
     const p = await repo.createProfile(name, kind, lang, this.now());
     this.set({ profiles: (await repo.profiles()).sort((a, b) => a.createdAt - b.createdAt) });
     this.log("profile_create", { id: p.id });
+    return p;
+  }
+  /**
+   * Testläge (fältsidan): en egen testprofil med ett kvadratiskt reservat på nivå 6 (lite över gränsen) runt `center`, och byter till den.
+   * Spelarens riktiga profil rörs inte. Inflyttningen sker sedan som vanligt under nästa promenad, med samma regler för hemmet.
+   */
+  async createLevel6TestProfile(name: string, center: LatLon): Promise<Profile | null> {
+    const repo = this.d.repo;
+    if (!repo || !this.canChangeProfile()) return null;
+    const p = await this.createProfile(name, "adult", this.view.profile?.lang ?? "sv");
+    if (!p) return null;
+    const h = Math.sqrt(SECRET_RESERVE_M2 * 1.02) / 2, now = this.now();
+    const ring = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => { const q = fromLocal(center, { x, y }); return [q.lon, q.lat] as [number, number]; });
+    await repo.replaceReserves(p.id, [{ id: `test6-${now.toString(36)}`, rings: [ring], areaM2: (2 * h) ** 2, createdAt: now, updatedAt: now }]);
+    await this.switchProfile(p.id);
+    this.log("test_level6_profile", { id: p.id });
     return p;
   }
   /** Ändra en profil (den aktiva om `id` saknas). */
@@ -529,6 +547,7 @@ export class WalkSession {
     const r: Resident = { id: `x${hash32(p.id, "secret").toString(36)}`, species: "mammoth", home, reserveId: res.id, since: tMs, reason: "secret" };
     this.residents = [...this.residents, r];
     this.syncProfileWorld(this.view.reserves);
+    this.set({ secretHere: true });
     this.notify("walk.secretMovedIn", {});
     this.log("secret_moved_in", { reserveId: res.id, distM: Math.round(haversineM(pos, home)) });
     await this.d.repo?.saveResidents(p.id, this.residents);
