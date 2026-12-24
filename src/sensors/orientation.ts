@@ -79,3 +79,26 @@ export class AnchoredYaw {
   get isLocked(): boolean { return this.locked; }
   reset(): void { this.offset = null; this.locked = false; this.stableSince = null; this.sumSin = 0; this.sumCos = 0; this.lastGyro = null; this.lastMs = null; }
 }
+
+/**
+ * Utjämning av kamerans höjdvinkel (fälttest 3): ett adaptivt lågpassfilter ("one-euro"). När telefonen hålls stilla filtreras darret bort
+ * (gränsfrekvens `minCutoffHz`); när den lutas höjs gränsfrekvensen med vinkelhastigheten (`beta`), så att djuret inte släpar efter bilden.
+ */
+export class PitchFilter {
+  private x: number | null = null;
+  private dx = 0;
+  private t = 0;
+  constructor(private minCutoffHz = 0.7, private beta = 0.08, private dCutoffHz = 1) {}
+  private static alpha(cutoffHz: number, dtS: number) { const tau = 1 / (2 * Math.PI * cutoffHz); return 1 / (1 + tau / dtS); }
+  push(valueDeg: number, tMs: number): number {
+    if (this.x == null || tMs <= this.t) { if (this.x == null) { this.x = valueDeg; this.t = tMs; } return this.x; }
+    const dt = Math.min(0.5, (tMs - this.t) / 1000);
+    this.t = tMs;
+    const rawD = (valueDeg - this.x) / dt;
+    this.dx += PitchFilter.alpha(this.dCutoffHz, dt) * (rawD - this.dx);
+    const cutoff = this.minCutoffHz + this.beta * Math.abs(this.dx);
+    this.x += PitchFilter.alpha(cutoff, dt) * (valueDeg - this.x);
+    return this.x;
+  }
+  reset() { this.x = null; this.dx = 0; }
+}

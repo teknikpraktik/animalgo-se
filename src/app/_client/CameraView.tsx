@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { drawComposite, lookFor, outputSize, visibleCrop } from "@/camera/composite";
 import { distanceQuality, mirrored, placeAnimal, teleZoom, USER_MAX_ZOOM, viewFor, type Placement, type View } from "@/camera/projection";
-import { AnchoredYaw } from "@/sensors/orientation";
+import { AnchoredYaw, PitchFilter } from "@/sensors/orientation";
 import { PoseHold, type Shown } from "@/camera/pose";
 import { reducedMotion } from "./motion";
 import { cameraErrorKind, openRearCamera, stopStream, streamLooksDead, type CameraErrorKind } from "./camera";
@@ -84,6 +84,7 @@ export function CameraView(props: {
   const stream = useRef<MediaStream | null>(null);
   const sample = useRef<OrientationSample | null>(null);
   const anchor = useRef(new AnchoredYaw());
+  const pitchFilter = useRef(new PitchFilter());
   const view = useRef<{ yaw: number | null; pitch: number; placement: Placement | null }>({ yaw: null, pitch: 0, placement: null });
   const propsRef = useRef(props);
   propsRef.current = props;
@@ -179,7 +180,7 @@ export function CameraView(props: {
         if (!a.anchored && s.compassDeg == null && now - mountedAt > 1500) a.anchor(s.gyroYawDeg, tg.bearingDeg);
         yaw = a.push(s.gyroYawDeg, s.compassDeg, s.tMs);
         if (a.isLocked && !lockLogged) { lockLogged = true; P.onLog?.("camera_anchor", { compass: s.compassDeg != null, yaw: yaw == null ? null : Math.round(yaw), bearing: Math.round(tg.bearingDeg), ms: Math.round(now - mountedAt) }); }
-        pitch = s.pitchDeg;
+        pitch = pitchFilter.current.push(s.pitchDeg, s.tMs);
       } else if (P.orientation !== "granted") {
         // Inga sensorer: djuret står still rakt fram (ingen gyroförankring).
         yaw = tg.bearingDeg; pitch = 0;

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { MAX_LEVEL, levelForArea } from "@/engine/levels";
 import { ladderPos } from "../reserves/Reserves";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { versionLabel } from "./build";
 import { ALL_SPECIES, SPECIES } from "@/engine/species";
 import { plural } from "@/i18n";
 import { MEDAL } from "@/config/medals";
@@ -154,6 +155,7 @@ export function Home() {
           <Link className="btn homebook" href="/reserves" data-testid="home-reserves">{Icon.tree}{t("home.reserves")}</Link>
         </div>
       </section>
+      <p className="homever" data-testid="home-version">{versionLabel()}</p>
       {stale && v?.walk && (
         <Modal title={t("home.staleTitle", { when: new Date(v.lastActiveAtMs ?? v.walk.startedAt).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) })} actions={<>
           <button className="btn primary" onClick={() => { setStale(false); audio.unlock(); router.push("/walk"); }} data-testid="stale-continue">{t("home.staleContinue")}</button>
