@@ -102,3 +102,22 @@ export function viewFor(animalHeadingDeg: number, bearingFromPlayerDeg: number):
 
 /** Bilderna visar djuret åt vänster; åt höger speglas de. */
 export const mirrored = (v: View) => v === "right" || v === "quarter_right";
+
+/** Åt vilket håll spelaren ska vrida telefonen när djuret är utanför bild (pilen i kameran, Per: barnet ser hur kameran ska vridas). */
+export type TurnDirection = "left" | "right" | "up" | "down";
+
+/**
+ * Pilens riktning ur placeringen, eller null när hela djuret syns. Sidled går före höjdled: är djuret åt sidan (eller bakom spelaren)
+ * visas vänster/höger; annars upp eller ner. Är djuret bara delvis utanför en sidokant pekar pilen mot den kanten.
+ */
+export function turnDirection(p: Placement): TurnDirection | null {
+  if (p.inFrame) return null;
+  if (p.x < 0) return "left";
+  if (p.x > 1) return "right";
+  const halfW = p.heightFrac * 0.75;
+  if (p.y > 1) return "down";
+  if (p.y - p.heightFrac < 0) return "up";
+  if (p.x - halfW < 0) return "left";
+  if (p.x + halfW > 1) return "right";
+  return null;
+}

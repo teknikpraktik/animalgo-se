@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { drawComposite, lookFor, outputSize, visibleCrop } from "@/camera/composite";
-import { distanceQuality, mirrored, placeAnimal, teleZoom, USER_MAX_ZOOM, viewFor, type Placement, type View } from "@/camera/projection";
+import { distanceQuality, mirrored, placeAnimal, teleZoom, turnDirection, USER_MAX_ZOOM, viewFor, type Placement, type TurnDirection, type View } from "@/camera/projection";
 import { AnchoredYaw, PitchFilter } from "@/sensors/orientation";
 import { PoseHold, type Shown } from "@/camera/pose";
 import { reducedMotion } from "./motion";
@@ -90,6 +90,8 @@ export function CameraView(props: {
   propsRef.current = props;
   const [error, setError] = useState<CameraErrorKind | null>(null);
   const [hint, setHint] = useState<"searching" | "out" | null>("searching");
+  // Pil vid bildkanten åt det håll djuret finns när det är utanför bild (ersätter texten "utanför bild").
+  const [turn, setTurn] = useState<TurnDirection | null>(null);
   const [hasCompass, setHasCompass] = useState(false);
   const [busy, setBusy] = useState(false);
   // Fråga om kameran igen (Per): tryck på felrutan. Måste ske i trycket, annars visar iOS ingen fråga.
@@ -186,11 +188,12 @@ export function CameraView(props: {
         yaw = tg.bearingDeg; pitch = 0;
       }
       const box = video.current?.parentElement;
-      if (yaw == null || !box) { view.current = { yaw: null, pitch, placement: null }; setHintOnce("searching"); hide(); return; }
+      if (yaw == null || !box) { view.current = { yaw: null, pitch, placement: null }; setHintOnce("searching"); setTurnOnce(null); hide(); return; }
       const z = zoomRef.current;
       const pl = placeAnimal({ bearingDeg: tg.bearingDeg, distM: tg.distM, cameraYawDeg: yaw, cameraPitchDeg: pitch, animalHeightM: tg.heightM, zoom: z });
       view.current = { yaw, pitch, placement: pl };
       setHintOnce(pl.inFrame ? null : "out");
+      setTurnOnce(turnDirection(pl));
       const W = box.clientWidth, H = box.clientHeight;
       const el = img.current, sh = shadow.current, pe = prevImg.current;
       if (!el || !sh || !pe) return;
@@ -224,6 +227,8 @@ export function CameraView(props: {
       const inFrame = h === null;
       if (inFrame !== lastIn) { lastIn = inFrame; propsRef.current.onFrame?.(inFrame); }
     };
+    let lastTurn: TurnDirection | null = null;
+    const setTurnOnce = (d: TurnDirection | null) => { if (d !== lastTurn) { lastTurn = d; setTurn(d); } };
     const hide = () => { for (const e of [img.current, prevImg.current, shadow.current]) if (e) e.style.display = "none"; };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -287,7 +292,14 @@ export function CameraView(props: {
             {t(`camera.error.${error}`)}<br /><strong>{t("camera.retry")}</strong>{retries > 0 && <><br /><span className="muted">{t("camera.retryHelp")}</span></>}
           </button>
         : <div className="toast" role="alert">{t(`camera.error.${error}`)}</div>)}
-      {!error && (props.message || props.blockedReason || hint) && <div className="cam-hint" role="status" data-testid="cam-hint">{props.message ?? props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}
+      {/* Djuret utanför bild: en pil vid bildkanten visar åt vilket håll telefonen ska vridas (texten finns kvar för skärmläsare). */}
+      {!error && hint === "out" && turn && (
+        <div className={`cam-arrow cam-arrow-${turn}`} data-testid="cam-arrow" data-dir={turn}>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 8 L33 24 L17 40" /></svg>
+          <span className="sr-only" role="status">{t(`camera.turn.${turn}`)}</span>
+        </div>
+      )}
+      {!error && (props.message || props.blockedReason || (hint === "out" && !turn) || hint === "searching") && <div className="cam-hint" role="status" data-testid="cam-hint">{props.message ?? props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}
       <div className="cam-bottom">
         <button className="xbtn" onClick={props.onClose} aria-label={t("camera.close")}>✕</button>
         <button className="shutter" onClick={shoot} disabled={!props.canShoot || !!error || busy} aria-label={t("camera.shutter")} data-testid="shutter" />

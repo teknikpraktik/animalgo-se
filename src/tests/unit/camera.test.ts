@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AnchoredYaw, cameraYawPitch, PitchFilter } from "@/sensors/orientation";
 import { headingFromOrientation } from "@/sensors/compass";
-import { DEFAULT_CAMERA, distanceQuality, EYE_HEIGHT_M, FIT_FEET_Y, MAX_TELE_ZOOM, placeAnimal, TELE_FILL, teleZoom, viewFor } from "@/camera/projection";
+import { DEFAULT_CAMERA, distanceQuality, EYE_HEIGHT_M, FIT_FEET_Y, MAX_TELE_ZOOM, placeAnimal, TELE_FILL, teleZoom, turnDirection, viewFor } from "@/camera/projection";
 import { wrap180 } from "@/sensors/heading";
 
 describe("kamerans riktning ur orienteringen", () => {
@@ -157,5 +157,26 @@ describe("utjämning av höjdvinkeln", () => {
     const f = new PitchFilter();
     f.push(3, 100);
     expect(f.push(9, 100)).toBe(3);
+  });
+});
+
+describe("pilen mot djuret utanför bild", () => {
+  const base = { distM: 25, cameraPitchDeg: 0, animalHeightM: 0.8, zoom: 1 };
+  it("djuret i bild: ingen pil", () => {
+    expect(turnDirection(placeAnimal({ ...base, bearingDeg: 90, cameraYawDeg: 90 }))).toBeNull();
+  });
+  it("djuret åt sidan: pilen pekar åt det hållet, även när det står bakom spelaren", () => {
+    expect(turnDirection(placeAnimal({ ...base, bearingDeg: 90, cameraYawDeg: 135 }))).toBe("left");
+    expect(turnDirection(placeAnimal({ ...base, bearingDeg: 90, cameraYawDeg: 45 }))).toBe("right");
+    expect(turnDirection(placeAnimal({ ...base, bearingDeg: 90, cameraYawDeg: 90 + 150 }))).toBe("left");
+    expect(turnDirection(placeAnimal({ ...base, bearingDeg: 90, cameraYawDeg: 90 - 150 }))).toBe("right");
+  });
+  it("djuret rakt fram men telefonen lutad: upp eller ner", () => {
+    expect(turnDirection(placeAnimal({ ...base, bearingDeg: 0, cameraYawDeg: 0, cameraPitchDeg: 40 }))).toBe("down");
+    expect(turnDirection(placeAnimal({ ...base, bearingDeg: 0, cameraYawDeg: 0, cameraPitchDeg: -45 }))).toBe("up");
+  });
+  it("djuret delvis utanför en sidokant: pilen pekar mot den kanten", () => {
+    expect(turnDirection({ x: 0.02, y: 0.6, heightFrac: 0.2, offAxisDeg: -20, inFrame: false })).toBe("left");
+    expect(turnDirection({ x: 0.97, y: 0.6, heightFrac: 0.2, offAxisDeg: 20, inFrame: false })).toBe("right");
   });
 });
