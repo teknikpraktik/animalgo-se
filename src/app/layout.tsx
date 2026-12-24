@@ -3,6 +3,7 @@ import "./globals.css";
 import { BRAND } from "@/config/brand";
 import { LangProvider } from "./_client/i18n";
 import { ServiceWorker } from "./_client/ServiceWorker";
+import { IosFit } from "./_client/IosFit";
 import { SessionProvider } from "./_client/SessionProvider";
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SessionProvider>
             {children}
             <ServiceWorker />
+            <IosFit />
           </SessionProvider>
         </LangProvider>
       </body>

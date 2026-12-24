@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { MAX_LEVEL, levelForArea } from "@/engine/levels";
 import { ladderPos } from "../reserves/Reserves";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { measureHomeFit, type HomeFit } from "./homeFit";
 import { versionLabel } from "./build";
 import { ALL_SPECIES, SPECIES } from "@/engine/species";
 import { plural } from "@/i18n";
@@ -63,14 +62,6 @@ export function Home() {
   const [bg, setBg] = useState<string | null>(null);
   // Bakgrund efter solens läge (mitt i Sverige; platsen är okänd på startsidan). Sätts efter hydreringen så att serverns HTML är densamma.
   useEffect(() => { setBg(homeBackground(Date.now())); }, []);
-  // Startsidans underkant i iOS-appen mäts på telefonen (homeFit.ts); måtten visas i "Så spelar du".
-  const [fit, setFit] = useState<HomeFit | null>(null);
-  useEffect(() => {
-    const run = () => setFit(measureHomeFit());
-    const t0 = setTimeout(run, 300);
-    window.addEventListener("resize", run);
-    return () => { clearTimeout(t0); window.removeEventListener("resize", run); };
-  }, []);
   const canInstall = useSyncExternalStore(installPrompt.subscribe, installPrompt.available, () => false);
   useEffect(() => { setStandalone(isStandalone()); setIos(isIos()); }, []);
 
@@ -197,7 +188,6 @@ export function Home() {
           </div>
           {/* Versionen (Per: på infosidan, så att man ser att appen är den senaste, utan att den syns på startsidan). */}
           <p className="howto-version muted" data-testid="app-version">{t("howto.version", { v: versionLabel() })}</p>
-          {fit && <p className="howto-version muted" data-testid="home-fit">{`Skärm ${fit.screenH} · fönster ${fit.innerH} · sida ${fit.homeBottom} · knappar ${fit.rowBottom} · säker ${fit.safeBottom} · +${fit.short}`}</p>}
         </Modal>
       )}
       {picker && v && (
