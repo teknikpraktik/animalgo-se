@@ -78,11 +78,12 @@ export function Settings() {
             <div className="subcard form" data-testid="new-player">
               <h4>{t("settings.newProfile")}</h4>
               <input placeholder={t("settings.newName")} value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={30} data-testid="new-name" autoFocus />
-              <div className="seg" role="radiogroup" aria-label={t("settings.kind")}>{(["child", "adult"] as const).map((k) => <button key={k} role="radio" aria-checked={newKind === k} className={`btn small ${newKind === k ? "on" : ""}`} onClick={() => setNewKind(k)} data-testid={`new-kind-${k}`}>{t(`settings.kind.${k}`)}</button>)}</div>
+              <div className="segmented" role="radiogroup" aria-label={t("settings.kind")}>{(["child", "adult"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={newKind === k} className={newKind === k ? "on" : ""} onClick={() => setNewKind(k)} data-testid={`new-kind-${k}`}>{t(`settings.kind.${k}`)}</button>)}</div>
               {hasVoice(p.lang) && <p className="muted small">{t("settings.kindHint")}</p>}
-              <div className="seg">
-                <button className="btn primary small" disabled={!newName.trim() || !newKind} onClick={() => void create()} data-testid="create-profile">{t("settings.create")}</button>
-                <button className="btn small ghost" onClick={() => { setAdding(false); setNewName(""); setNewKind(null); }}>{t("common.cancel")}</button>
+              {/* Skapa är den enda orange knappen i rutan (valet barn/vuxen ligger i en egen väljare), och den fyller raden. */}
+              <div className="seg newplayer-actions">
+                <button className="btn primary" disabled={!newName.trim() || !newKind} onClick={() => void create()} data-testid="create-profile">{t("settings.create")}</button>
+                <button className="btn ghost" onClick={() => { setAdding(false); setNewName(""); setNewKind(null); }}>{t("common.cancel")}</button>
               </div>
             </div>
           )}

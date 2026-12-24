@@ -28,14 +28,23 @@ try {
   await pump(120, 800);
   const x0 = await animalX();
   check("djuret syns rakt fram", x0 !== null && Math.abs(x0 - 195) < 40, `x=${x0}`);
+  check("djuret i bild: ingen pil", (await page.getByTestId("cam-arrow").count()) === 0);
   await page.screenshot({ path: `${OUT}/01-camera-2d.png` });
   await pump(130, 1500);
   const xr = await animalX();
   check("vrid 10° höger: djuret flyttar sig åt vänster i bilden", xr !== null && xr < x0 - 20, `x=${xr}`);
   await pump(120 + 45, 1500);
   check("vrid 45°: djuret är utanför bild", (await animalX()) === null || (await animalX()) < 0);
+  // Pilen vid bildkanten visar åt vilket håll telefonen ska vridas (Per), i stället för texten "utanför bild".
+  const arrowAt = () => page.evaluate(() => { const el = document.querySelector('[data-testid="cam-arrow"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { dir: el.getAttribute("data-dir"), cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; });
+  const al = await arrowAt();
+  check("vrid 45° höger: pil åt vänster vid vänsterkanten", al?.dir === "left" && al.cx < 100, JSON.stringify(al));
+  check("ingen text om att djuret är utanför bild när pilen visas", !(await page.getByTestId("cam-hint").count()) || !/utanför bild|out of frame/i.test(await page.getByTestId("cam-hint").innerText()));
+  await page.screenshot({ path: `${OUT}/01b-camera-arrow-left.png` });
   await pump(120 - 45, 1500);
   check("vrid −45°: djuret är utanför bild åt andra hållet", (await animalX()) === null || (await animalX()) > 390);
+  const ar = await arrowAt();
+  check("vrid 45° vänster: pil åt höger vid högerkanten", ar?.dir === "right" && ar.cx > 250, JSON.stringify(ar));
   await pump(120, 2500);
   const xb = await animalX();
   check("tillbaka: djuret ligger kvar på samma plats (±10 px)", xb !== null && Math.abs(xb - x0) < 10, `x=${xb} (först ${x0})`);
