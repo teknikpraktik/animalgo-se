@@ -61,6 +61,8 @@ html.ios-pwa .home { min-height: 100%; }
  * skärmens fyra kanter och scrollar själv om innehållet inte får plats. Knapparna hamnar 14 pt + säker yta från underkanten.
  */
 html.ios-pwa .home { position: fixed; inset: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: none; }
+/* Tredje försöket (2026-12-24): sidan mäter själv glappet mot skärmens underkant och förlängs med det (homeFit.ts); 0 om inget glapp. */
+html.ios-pwa .home { bottom: calc(-1 * var(--home-short, 0px)); }
 /* Dialoger: rutan börjar under det suddiga fältet bakom statusfältet (Per, iPhone 16e). */
 html.ios-pwa .modal-backdrop { padding-top: calc(var(--safe-top) + 32px); }
 html.ios-pwa .modal { max-height: 100%; }

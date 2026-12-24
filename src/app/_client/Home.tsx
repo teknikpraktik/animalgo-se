@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { MAX_LEVEL, levelForArea } from "@/engine/levels";
 import { ladderPos } from "../reserves/Reserves";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { measureHomeFit, type HomeFit } from "./homeFit";
 import { versionLabel } from "./build";
 import { ALL_SPECIES, SPECIES } from "@/engine/species";
 import { plural } from "@/i18n";
@@ -36,7 +37,8 @@ let launchHandled = false;
 /** Små ikoner för startsidan (streck i textens färg). */
 const Icon = {
   help: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="12" cy="16.9" r="1.1" fill="currentColor" /></svg>,
-  gear: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.6-1.6 1 .2 1.9-1.9 1.9-1.9-.2-1 1.6h-2.6l-1-1.6-1.9.2-1.9-1.9.2-1.9-1.6-1v-2.6l1.6-1-.2-1.9 1.9-1.9 1.9.2 1-1.6h2.6l1 1.6 1.9-.2 1.9 1.9-.2 1.9 1.6 1Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>,
+  // Exakt symmetriskt kring mitten (12, 12): åtta lika tänder och navet som egen cirkel (Per: det gamla kugghjulet var snett).
+  gear: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M19.26 10.59 L21.53 10.83 L21.53 13.17 L19.26 13.41 L18.13 16.14 L19.56 17.91 L17.91 19.56 L16.14 18.13 L13.41 19.26 L13.17 21.53 L10.83 21.53 L10.59 19.26 L7.86 18.13 L6.09 19.56 L4.44 17.91 L5.87 16.14 L4.74 13.41 L2.47 13.17 L2.47 10.83 L4.74 10.59 L5.87 7.86 L4.44 6.09 L6.09 4.44 L7.86 5.87 L10.59 4.74 L10.83 2.47 L13.17 2.47 L13.41 4.74 L16.14 5.87 L17.91 4.44 L19.56 6.09 L18.13 7.86 Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><circle cx="12" cy="12" r="3.3" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>,
   chevron: <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   paw: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="15.6" rx="4.6" ry="3.9" /><ellipse cx="6.4" cy="9.4" rx="1.9" ry="2.4" /><ellipse cx="10" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="14" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="17.6" cy="9.4" rx="1.9" ry="2.4" /></g></svg>,
   tree: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 6.5 10.5h3L5.5 16h5v4.5h3V16h5l-4-5.5h3Z" fill="currentColor" /></svg>,
@@ -61,6 +63,14 @@ export function Home() {
   const [bg, setBg] = useState<string | null>(null);
   // Bakgrund efter solens läge (mitt i Sverige; platsen är okänd på startsidan). Sätts efter hydreringen så att serverns HTML är densamma.
   useEffect(() => { setBg(homeBackground(Date.now())); }, []);
+  // Startsidans underkant i iOS-appen mäts på telefonen (homeFit.ts); måtten visas i "Så spelar du".
+  const [fit, setFit] = useState<HomeFit | null>(null);
+  useEffect(() => {
+    const run = () => setFit(measureHomeFit());
+    const t0 = setTimeout(run, 300);
+    window.addEventListener("resize", run);
+    return () => { clearTimeout(t0); window.removeEventListener("resize", run); };
+  }, []);
   const canInstall = useSyncExternalStore(installPrompt.subscribe, installPrompt.available, () => false);
   useEffect(() => { setStandalone(isStandalone()); setIos(isIos()); }, []);
 
@@ -187,6 +197,7 @@ export function Home() {
           </div>
           {/* Versionen (Per: på infosidan, så att man ser att appen är den senaste, utan att den syns på startsidan). */}
           <p className="howto-version muted" data-testid="app-version">{t("howto.version", { v: versionLabel() })}</p>
+          {fit && <p className="howto-version muted" data-testid="home-fit">{`Skärm ${fit.screenH} · fönster ${fit.innerH} · sida ${fit.homeBottom} · knappar ${fit.rowBottom} · säker ${fit.safeBottom} · +${fit.short}`}</p>}
         </Modal>
       )}
       {picker && v && (
