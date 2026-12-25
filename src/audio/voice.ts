@@ -22,10 +22,12 @@ export const VOICE_HELP: Record<HelpSituation, readonly string[]> = {
 };
 
 export const speciesLine = (sp: SpeciesId) => `name_${sp}`;
+/** Artens två fakta i Mina djur, upplästa (2026-12-25). */
+export const factLine = (sp: SpeciesId) => `fact_${sp}`;
 
 /** Alla repliker som ska finnas som filer för ett språk med röst. */
 export function allVoiceLines(): string[] {
-  return [...VOICE_INTRO, ...Object.values(VOICE_HELP).flat(), ...[...ALL_SPECIES, ...SECRET_SPECIES].map(speciesLine)];
+  return [...VOICE_INTRO, ...Object.values(VOICE_HELP).flat(), ...[...ALL_SPECIES, ...SECRET_SPECIES].flatMap((sp) => [speciesLine(sp), factLine(sp)])];
 }
 
 /**

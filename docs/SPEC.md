@@ -215,7 +215,7 @@ En filmisk teleobjektivlook döljer att bilden är sammanfogad: kornighet, vinje
 
 Inga poäng. Samlingen räknar arter, unika individer och foton (en individ identifieras av motorns individ-ID och arten).
 
-**Mina djur** visar alla arter grupperade efter metall: upptäckta med bild, saknade som silhuett, men metallfärgen syns också för saknade arter. Per art: antal individer och foton, hittade varianter, alla foton i större format, dela och spara. Sist ligger det hemliga djurets diamantruta.
+**Mina djur** visar alla arter grupperade efter metall: upptäckta med bild, saknade som silhuett, men metallfärgen syns också för saknade arter. Per art: antal individer och foton, hittade varianter, alla foton i större format, dela och spara, och en hopfälld sektion **Om arten** (två fakta, livsmiljö, aktiv tid, lyssna på lätet, läs upp). En saknad art ger en ledtråd utan namn: silhuett, klass, var och när den syns och vad reservatet behöver. Sist ligger det hemliga djurets diamantruta, utan ledtråd före första fotot.
 
 ## UX, ljud och visuellt uttryck
 

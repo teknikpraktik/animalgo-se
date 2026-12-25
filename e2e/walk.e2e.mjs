@@ -276,12 +276,33 @@ try {
   const det = await page.getByTestId("fb-detail").innerText({ timeout: 5000 }).catch(() => "");
   check("artens detaljvy: individer, foton och första fyndet (senaste bara en annan dag)", /Fotograferade individer\s+1\b/.test(det) && /Foton\s+1\b/.test(det) && /Första fyndet/.test(det), det.replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/06a-fieldbook-detail.png` });
+  // Om arten (2026-12-25): hopfälld, öppnas med ett tryck, två fakta, livsmiljö, aktiv tid, lyssna och läs upp.
+  const about = page.getByTestId("fb-about");
+  check("Om arten är hopfälld från början", (await about.getAttribute("open")) === null);
+  await about.locator("summary").click();
+  const aboutTxt = await about.innerText();
+  check("Om arten: två fakta, livsmiljö och aktiv tid", (await about.locator(".fbabout-facts li").count()) === 2 && /Lever i/.test(aboutTxt) && /Aktiv/.test(aboutTxt), aboutTxt.replace(/\n/g, " ").slice(0, 300));
+  check("Om arten: knapparna Lyssna på lätet och Läs upp", (await page.getByTestId("fb-listen").count()) === 1 && (await page.getByTestId("fb-read").count()) === 1);
+  await page.screenshot({ path: `${OUT}/06d-fieldbook-about.png` });
+  await about.locator("summary").click();
   await page.locator(".thumb img").first().waitFor({ timeout: 5000 });
   await page.locator(".thumb").first().click();
   await page.locator(".modal .photo").waitFor({ timeout: 5000 });
   check("fotot öppnas i stort format", true);
   await page.screenshot({ path: `${OUT}/06-fieldbook.png` });
   // Gamla länkar till fältdagbokens reservatsflik leder till Mina reservat.
+  await page.keyboard.press("Escape").catch(() => undefined);
+  // Ledtråd för en art man inte hittat: silhuett, klass och var och när den syns, men inget namn.
+  await page.goto(base + "/fieldbook/");
+  const miss = page.locator(".fbcell.missing:not(.secret)").first();
+  await miss.waitFor({ timeout: 10000 });
+  const missId = (await miss.getAttribute("data-testid")).replace("fb-", "");
+  await miss.click();
+  const clueTxt = await page.getByTestId("fb-clue").innerText({ timeout: 5000 }).catch(() => "");
+  const clueModal = await page.locator(".modal").last().innerText();
+  const missName = { squirrel: "Ekorre", hare: "Skogshare", roe_deer: "Rådjur", red_fox: "Rödräv", hedgehog: "Igelkott", badger: "Grävling", beaver: "Bäver", wild_boar: "Vildsvin", moose: "Älg", capercaillie: "Tjäder", otter: "Utter", lynx: "Lodjur", wolf: "Varg", brown_bear: "Brunbjörn", white_tailed_eagle: "Havsörn", reindeer: "Ren" }[missId];
+  check("saknad art: ledtråd med livsmiljö och tid, silhuett och inget namn", /Ledtråd/.test(clueTxt) && /Syns mest/.test(clueTxt) && (await page.locator(".modal .fbclue-img").count()) === 1 && !!missName && !new RegExp(`(^|[^\\p{L}])${missName}([^\\p{L}]|$)`, "iu").test(clueModal), `${missId}: ${clueModal.replace(/\n/g, " ")}`);
+  await page.screenshot({ path: `${OUT}/06e-fieldbook-clue.png` });
   await page.keyboard.press("Escape").catch(() => undefined);
   await page.goto(base + "/");
   await page.goto(base + "/fieldbook/#reserves");

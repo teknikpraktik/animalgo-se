@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fieldBook, type SpeciesEntry } from "@/engine/progress";
-import { SPECIES } from "@/engine/species";
+import { SPECIES, isSecret } from "@/engine/species";
 import { Repo, type Observation } from "@/storage/repo";
 import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal, PageHeader } from "../_client/Modal";
@@ -12,6 +12,11 @@ import { plural } from "@/i18n";
 import { useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { asciiFileName } from "@/config/brand";
+import { aboutOf, joinList } from "@/config/about";
+import { SECRET_RESERVE_M2 } from "@/engine/levels";
+import type { SpeciesId } from "@/engine/species";
+import { hasVoice, voiceUrl, factLine } from "@/audio/voice";
+import { audio } from "../_client/audio";
 
 /** Ett foto ur IndexedDB som objekt-URL (släpps när komponenten försvinner). */
 function usePhotoUrl(repo: Repo | null, id: string | null): { url: string; blob: Blob } | null {
@@ -42,6 +47,18 @@ export function FieldBookPage() {
   const [obs, setObs] = useState<Observation[]>([]);
   const [manifest, setManifest] = useState<AnimalManifest | null>(null);
   const [open, setOpen] = useState<SpeciesEntry | null>(null);
+  /** Ledtråden för en art man inte har hittat (ingen bild eller namn, bara silhuetten). */
+  const [clue, setClue] = useState<SpeciesId | null>(null);
+  /** Livsmiljö, aktiv tid och krav som text, ur artdatan. */
+  const aboutText = (sp: SpeciesId) => {
+    const a = aboutOf(sp), and = t("about.and");
+    const habitat = joinList(a.habitats.map((h) => t(`about.hab.${h}`)), and);
+    const active = a.active.length === 4 ? t("about.allDay") : joinList(a.active.map((p) => t(`about.phase.${p}`)), and);
+    const needs = a.needs.map((n) => (n.kind === "level" ? t("about.needs.level", { ha: n.ha }) : t(`about.needs.${n.kind}`)));
+    return { habitat, active, needs };
+  };
+  // Lätet och uppläsningen spelas med samma ljudspelare som under promenaden (följer ljudinställningen).
+  const play = (url: string) => { audio.unlock(); void audio.voice(url); };
   const router = useRouter();
   // Reservaten har en egen sida, Mina reservat (Per 2026-12-06). Gamla länkar med #reserves leder dit.
   useEffect(() => { if (window.location.hash === "#reserves") router.replace("/reserves"); }, [router]);
@@ -68,7 +85,7 @@ export function FieldBookPage() {
           {fb.entries.map((e) => {
             const img = manifest?.species[e.species]?.views.side.calm.src;
             return (
-              <button key={e.species} className={`fbcell ${e.found ? "found" : "missing"} r-${SPECIES[e.species].rarity}`} onClick={() => e.found && setOpen(e)} disabled={!e.found} data-testid={`fb-${e.species}`}>
+              <button key={e.species} className={`fbcell ${e.found ? "found" : "missing"} r-${SPECIES[e.species].rarity}`} onClick={() => (e.found ? setOpen(e) : setClue(e.species))} data-testid={`fb-${e.species}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt="" />}
                 {e.found && <span className="fbname">{t(`species.${e.species}`)}</span>}
@@ -118,9 +135,42 @@ export function FieldBookPage() {
             return imgs.length > 0 && <div className="fbvariants">{imgs.map((i) => <img key={i.x} src={i.src} alt={t(`variant.${i.x}` as "variant.dark")} data-testid={`fb-variant-${i.x}`} />)}</div>;
           })()}
           {open.variants.length > 0 && <p className="rare-text">{t("fieldbook.variants", { list: open.variants.map((x) => t(`variant.${x}` as "variant.dark")).join(", ") })}</p>}
+          {/* Om arten (2026-12-25): hopfälld, så att fotona syns först. Fakta, livsmiljö och aktiv tid; lyssna på lätet och läs upp. */}
+          {(() => {
+            const sp = open.species, a = aboutText(sp), secret = isSecret(sp);
+            return (
+              <details className="fbabout" data-testid="fb-about">
+                <summary>{t("about.title")}</summary>
+                <ul className="fbabout-facts">
+                  <li>{t(`about.${sp}.1` as "about.moose.1")}</li>
+                  <li>{t(`about.${sp}.2` as "about.moose.1")}</li>
+                </ul>
+                {!secret && <dl className="fbfacts">
+                  <div><dt>{t("about.habitat")}</dt><dd>{a.habitat}{a.needs.length > 0 && `, ${a.needs.join(", ")}`}</dd></div>
+                  <div><dt>{t("about.active")}</dt><dd>{a.active}</dd></div>
+                </dl>}
+                {secret && <p className="muted">{t("about.needs.secret", { ha: SECRET_RESERVE_M2 / 10_000 })}</p>}
+                <div className="fbabout-actions">
+                  <button className="btn" onClick={() => play(`/sounds/${sp}.mp3`)} data-testid="fb-listen">{t("about.listen")}</button>
+                  {hasVoice(lang) && <button className="btn" onClick={() => play(voiceUrl(lang, factLine(sp)))} data-testid="fb-read">{t("about.readAloud")}</button>}
+                </div>
+              </details>
+            );
+          })()}
           {open.photoIds.length ? <div className="thumbs">{open.photoIds.map((id) => <Thumb key={id} repo={repo} id={id} onOpen={() => setPhoto(id)} />)}</div> : <p className="muted">{t("fieldbook.noPhotos")}</p>}
         </Modal>
       )}
+      {clue && (() => {
+        const a = aboutText(clue), img = manifest?.species[clue]?.views.side.calm.src;
+        return (
+          <Modal title={t("fieldbook.notFound")} onClose={() => setClue(null)} actions={<button className="btn" onClick={() => setClue(null)}>{t("common.close")}</button>}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {img && <img className="fbdetail-img fbclue-img" src={img} alt="" />}
+            <p className="muted"><span className={`medal m-${SPECIES[clue].rarity}`} aria-hidden="true" />{t(`fieldbook.class.${SPECIES[clue].rarity}`)}</p>
+            <p data-testid="fb-clue"><b>{t("about.clue")}:</b> {t("about.clueText", { habitat: a.habitat.charAt(0).toUpperCase() + a.habitat.slice(1), active: a.active })}{a.needs.length > 0 && ` ${a.needs.map((n) => n.charAt(0).toUpperCase() + n.slice(1) + ".").join(" ")}`}</p>
+          </Modal>
+        );
+      })()}
       {photo && (
         <Modal title={open ? t(`species.${open.species}`) : ""} onClose={() => setPhoto(null)} actions={<>
           <button className="btn primary" onClick={() => setPhoto(null)}>{t("common.back")}</button>
