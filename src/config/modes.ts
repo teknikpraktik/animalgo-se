@@ -11,11 +11,16 @@ export interface ModeRules {
   speakSpeciesName: boolean;
   /** Ljudsignatur vid ny art eller ny variant (i barnläget ersätts den av artnamnet: högst ett ljud efter avtryckaren). */
   discoverySignature: boolean;
+  /**
+   * Korta förklaringar som text, bara där spelet annars är svårt att förstå (Per 2026-12-25): vad spåren och frågeteckenringen är (en gång
+   * per telefon) och varför kameran stängdes. Inga uppmaningar. Barnen läser oftast inte; där sköter rösten det.
+   */
+  textHelp: boolean;
 }
 
 export const MODES: Record<Profile["kind"], ModeRules> = {
-  child: { voiceHelp: true, speakSpeciesName: true, discoverySignature: false },
-  adult: { voiceHelp: false, speakSpeciesName: false, discoverySignature: true },
+  child: { voiceHelp: true, speakSpeciesName: true, discoverySignature: false, textHelp: false },
+  adult: { voiceHelp: false, speakSpeciesName: false, discoverySignature: true, textHelp: true },
 };
 
 /** Reglerna för en profil. Utan profil: vuxenläget (ingen röst). */

@@ -152,8 +152,9 @@ export const sv = {
   "animal.state.calm": "lugnt",
   "animal.state.alert": "vaksamt",
   "animal.state.flee": "flyr",
-  "hint.trail": "Tassavtryck! Djurspår leder till ett djur. Följ dem.",
-  "hint.animal": "Ett djur i närheten! Ringen med frågetecken är djuret. Gå dit och ta en bild, så ser du vad det är.",
+  "hint.trail": "Tassavtrycken är spår efter ett djur. De leder dit.",
+  "hint.animal": "Ringen med frågetecken är ett djur. Kameraknappen kommer när du är nära nog, och fotot visar vilket djur det är.",
+  "camera.lost": "Djuret kom för långt bort, så kameran stängdes.",
   // Röstens repliker (plan fas 3, 1F); samma text visas som textning.
   "voice.intro_1": "Det finns vilda djur här omkring.",
   "voice.intro_2": "Följ tassavtrycken på kartan.",
