@@ -51,18 +51,19 @@ export function FieldBookPage() {
   useEffect(() => { void animalManifest().then(setManifest); }, []);
   useEffect(() => { if (repo && profileId) void repo.observations(profileId).then(setObs); }, [repo, profileId, v?.collection.individuals]);
   const fb = useMemo(() => fieldBook(obs), [obs]);
+  const secretFound = fb.secrets.some((e) => e.found);
 
   return (
     <main className="page">
       <PageHeader title={t("fieldbook.title")} />
       <div className="pagebody">
         <div className="card fbhead" data-testid="fieldbook-head" style={{ backgroundImage: "linear-gradient(rgba(20,24,18,.55), rgba(20,24,18,.85)), url(/backgrounds/lake.webp)" }}>
-          <h3>{t("fieldbook.found", { found: fb.speciesFound, total: fb.total })}</h3>
+          <h3>{t("fieldbook.found", { found: fb.speciesFound, total: fb.total })}{secretFound && <> <span className="plus-secret" data-testid="fb-plus" aria-label={t("fieldbook.secretPlus")}>+1</span></>}</h3>
           <span className="homecard-bar fbbar" aria-hidden="true"><i style={{ width: `${Math.round((fb.speciesFound / fb.total) * 100)}%` }} /></span>
           {fb.speciesFound >= fb.total ? <p className="muted">{t("fieldbook.allFound")}</p>
             : fb.speciesFound === fb.total - 1 && !fb.entries.find((e) => e.species === "reindeer")?.found ? <p className="muted">{t("fieldbook.bonusLeft")}</p> : null}
         </div>
-        {fb.speciesFound === 0 && <p className="muted">{t("fieldbook.empty")}</p>}
+        {fb.speciesFound === 0 && !secretFound && <p className="muted">{t("fieldbook.empty")}</p>}
         <div className="fbgrid">
           {fb.entries.map((e) => {
             const img = manifest?.species[e.species]?.views.side.calm.src;
@@ -75,6 +76,21 @@ export function FieldBookPage() {
               </button>
             );
           })}
+          {/* Det hemliga djuret (2026-12-24): sist, en platinaruta med bara ett frågetecken tills det är fotograferat. Ingen bild, silhuett
+              eller namn i förväg, inte heller i skärmläsartext eller data-attribut; bilden läses inte in förrän det är fotat. */}
+          {fb.secrets.map((e, i) => e.found ? (
+            <button key="secret" className="fbcell found r-legendary" onClick={() => setOpen(e)} data-testid="fb-secret">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {manifest?.species[e.species] && <img src={manifest.species[e.species]!.views.side.calm.src} alt="" />}
+              <span className="fbname">{t(`species.${e.species}`)}</span>
+              <span className="fbcount">{t(`fieldbook.individuals.${plural(e.individuals)}`, { n: e.individuals })}</span>
+            </button>
+          ) : (
+            <div key={`secret${i}`} className="fbcell missing secret r-legendary" data-testid="fb-secret">
+              <span className="fbsecret-q" aria-hidden="true">?</span>
+              <span className="fbcount">{v?.secretHere ? t("fieldbook.secretHere") : t("fieldbook.secret")}</span>
+            </div>
+          ))}
         </div>
       </div>
       {open && !photo && (

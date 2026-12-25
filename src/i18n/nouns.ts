@@ -25,6 +25,7 @@ export const NOUNS: Record<Lang, Record<SpeciesId, Noun>> = {
     brown_bear: { one: "brunbjörn", many: "brunbjörnar" },
     white_tailed_eagle: { one: "havsörn", many: "havsörnar" },
     reindeer: { one: "ren", many: "renar" },
+    mammoth: { one: "mammut", many: "mammutar" },
   },
   en: {
     squirrel: { one: "red squirrel", many: "red squirrels" },
@@ -43,5 +44,6 @@ export const NOUNS: Record<Lang, Record<SpeciesId, Noun>> = {
     brown_bear: { one: "brown bear", many: "brown bears" },
     white_tailed_eagle: { one: "white-tailed eagle", many: "white-tailed eagles" },
     reindeer: { one: "reindeer", many: "reindeer" },
+    mammoth: { one: "mammoth", many: "mammoths" },
   },
 };

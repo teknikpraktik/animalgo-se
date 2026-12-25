@@ -3,9 +3,9 @@
 import { fromLocal, haversineM, toLocal, type LatLon } from "@/geo/geometry";
 import { safeSpot, type Environment, type Habitat } from "@/geo/environment";
 import { rand } from "./core/rng";
-import { BEHAVIOR, EASE, PHOTO, SPAWN } from "./config";
+import { BEHAVIOR, EASE, MAMMOTH, SPAWN } from "./config";
 import { hash32 } from "./hash";
-import { GAIT, SPECIES, TEMPO_FACTOR, WATER_ZONE, inWaterZone, type SpeciesId, type Tempo } from "./species";
+import { GAIT, SPECIES, TEMPO_FACTOR, WATER_ZONE, inWaterZone, isSecret, photoRange, type SpeciesId, type Tempo } from "./species";
 import { candidates, cellsAround, idlePose, reserveCandidates, residentCandidate, waterAt, windowOf, type Candidate, type Cell, type Resident } from "./world";
 import { LevelIndex } from "./levels";
 
@@ -162,6 +162,7 @@ export class WorldEngine {
     let t = this.s.tMs;
     const target = input.tMs;
     if (target - t > 120_000) t = target - 120_000;
+    if (input.pos && input.posOk) this.secretPresence(input.tMs, input.pos, ev);
     while (t + stepMs <= target) {
       t += stepMs;
       this.behave(t, input, ev);
@@ -172,15 +173,17 @@ export class WorldEngine {
     return ev;
   }
 
-  /** Djuret går att fotografera: inom fotoavståndet (PHOTO.rangeM) och inte på flykt eller på väg bort. Spelaren behöver inte stå still (Per). */
+  /** Djuret går att fotografera: inom artens fotoavstånd (photoRange; PHOTO.rangeM som standard) och inte på flykt eller på väg bort. Spelaren behöver inte stå still (Per). */
   canPhotograph(a: Animal, player: LatLon): boolean {
-    return a.state !== "flee" && a.state !== "gone" && a.state !== "leave" && haversineM(a.pos, player) <= PHOTO.rangeM;
+    return a.state !== "flee" && a.state !== "gone" && a.state !== "leave" && haversineM(a.pos, player) <= photoRange(a.species).rangeM;
   }
 
   /** Efter ett foto: djuret går lugnt iväg, bort från spelaren, och försvinner (Per). */
   leave(id: string, player: LatLon, t: number): boolean {
     const a = this.s.active.find((x) => x.id === id);
     if (!a || a.state === "flee" || a.state === "gone" || a.state === "leave") return false;
+    // Mammuten stannar kvar efter ett foto och går att fota igen (samma individ).
+    if (isSecret(a.species)) return false;
     a.disturbed = true;
     a.roam = undefined;
     const r = { rngState: hash32(a.seed, "leave", Math.floor(t / 1000)) };
@@ -198,9 +201,31 @@ export class WorldEngine {
     return true;
   }
 
-  /** Djur som syns på kartan. */
+  /** Djur som syns på kartan. Mammuten syns i hela sitt reservat, oavsett avstånd. */
   visible(player: LatLon | null): Animal[] {
-    return this.s.active.filter((a) => a.state !== "gone" && (!player || haversineM(a.pos, player) <= BEHAVIOR.visibleM));
+    return this.s.active.filter((a) => a.state !== "gone" && (!player || isSecret(a.species) || haversineM(a.pos, player) <= BEHAVIOR.visibleM));
+  }
+
+  /**
+   * Mammuten (MAMMOTH): finns alltid när spelaren är i dess reservat (eller nära kanten), utan budget och utanför taket. Vilket reservat
+   * räknas ur hemmets läge varje gång, så den finns kvar om reservat växer ihop. Utanför reservatet tas den bort tyst, och kommer tillbaka.
+   */
+  private secretPresence(tMs: number, player: LatLon, ev: EngineEvent[]): void {
+    for (const r of this.profile.residents) {
+      if (!isSecret(r.species)) continue;
+      const res = this.profile.levels.reserveAt(r.home);
+      const here = !!res && this.profile.levels.nearReserve(player, res.id, MAMMOTH.presenceM);
+      const cur = this.s.active.find((a) => a.id === r.id && a.state !== "gone");
+      if (here && !cur) {
+        const c = residentCandidate(r, windowOf(tMs));
+        const pose = idlePose(c, tMs, this.env);
+        const animal = this.animalFrom(c, pose, tMs);
+        animal.trail = this.makeTrail(animal, player);
+        this.s.active = this.s.active.filter((a) => a.id !== r.id);
+        this.s.active.push(animal);
+        ev.push({ type: "appear", id: c.id, species: c.species, distM: Math.round(haversineM(pose.pos, player)), habitat: this.env.habitat(pose.pos), tMs, via: "resident" });
+      } else if (!here && cur) this.s.active = this.s.active.filter((a) => a.id !== r.id);
+    }
   }
 
   // ---------- spawn ----------
@@ -214,7 +239,8 @@ export class WorldEngine {
 
   private spawn(tMs: number, player: LatLon, ev: EngineEvent[]): void {
     if (this.s.budget < 1) return;
-    const live = this.s.active.filter((a) => a.state !== "gone");
+    // Mammuten räknas inte mot taket (MAMMOTH).
+    const live = this.s.active.filter((a) => a.state !== "gone" && !isSecret(a.species));
     if (live.length >= SPAWN.maxActive) return;
     const w = windowOf(tMs);
     const eligible: { c: Candidate; pos: LatLon; d: number; key: number; via: AppearVia }[] = [];
@@ -223,7 +249,7 @@ export class WorldEngine {
       for (const c of this.candidatesFor(cell, w)) pool.push({ c, via: "base" });
       if (!this.profile.levels.empty) for (const c of this.reserveFor(cell, w)) pool.push({ c, via: "reserve" });
     }
-    for (const r of this.profile.residents) if (haversineM(r.home, player) <= SPAWN.maxDistM + 120) pool.push({ c: residentCandidate(r, w), via: "resident" });
+    for (const r of this.profile.residents) if (!isSecret(r.species) && haversineM(r.home, player) <= SPAWN.maxDistM + 120) pool.push({ c: residentCandidate(r, w), via: "resident" });
     for (const o of this.s.observations ?? []) if (o.untilMs > tMs) pool.push({ c: o.c, via: "observation" });
     {
       for (const { c, via } of pool) {
@@ -273,6 +299,13 @@ export class WorldEngine {
     for (const a of this.s.active) {
       if (a.state === "gone") continue;
       const sp = SPECIES[a.species];
+      // Mammuten är lugn: blir aldrig orolig, flyr inte och går inte undan; den går långsamt nära sitt hem (tomgångsbanan) och tas inte
+      // bort för avstånd eller tid (secretPresence sköter när den finns).
+      if (isSecret(a.species)) {
+        const p = idlePose({ id: a.id, species: a.species, home: a.home, seed: a.seed, cell: a.cell, window: a.window, n: a.n }, t, this.env);
+        a.pos = p.pos; a.state = p.state === "wander" || p.state === "rest" ? p.state : "graze"; a.headingDeg = p.headingDeg; a.alarm = 0;
+        continue;
+      }
       const d = player ? haversineM(a.pos, player) : Infinity;
       if (d > SPAWN.dropDistM) { this.gone(a, t, "far", ev); continue; }
       if (a.state === "flee") { this.fleeStep(a, dt, t, ev); continue; }
@@ -405,7 +438,7 @@ export class WorldEngine {
   trails(player: LatLon | null): { id: string; species: SpeciesId; points: LatLon[] }[] {
     if (!player) return [];
     return this.s.active.filter((a) => a.state !== "gone" && a.state !== "flee" && a.state !== "leave" && a.trail?.length).map((a) => ({ a, d: haversineM(a.pos, player) }))
-      .filter((x) => x.d <= BEHAVIOR.trailM).map((x) => ({ id: x.a.id, species: x.a.species, points: x.a.trail! }));
+      .filter((x) => x.d <= BEHAVIOR.trailM || isSecret(x.a.species)).map((x) => ({ id: x.a.id, species: x.a.species, points: x.a.trail! }));
   }
 
   private startFlee(a: Animal, player: LatLon, t: number, tempo: Tempo, d: number, ev: EngineEvent[]): void {

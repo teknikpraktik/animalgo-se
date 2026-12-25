@@ -40,6 +40,10 @@ export interface Environment {
   waterDistM(p: LatLon, maxM: number, minAreaM2?: number, streams?: boolean): number;
   /** Skog inom `r` m (skogsbryn och skydd vid flykt). */
   forestWithin(p: LatLon, r: number): boolean;
+  /** Avstånd (m) till närmaste byggnad, högst `maxM` (Infinity om ingen inom `maxM`; 0 inne i en). Mammutens hem (2026-12-24). */
+  buildingDistM(p: LatLon, maxM: number): number;
+  /** I bebyggelse: i en byggnad eller på bostads-, industri- eller annan tätortsmark, även om där också finns gräs (habitat ger då gräs). */
+  inUrban(p: LatLon): boolean;
   /** Antal objekt (för diagnostik). */
   size: number;
 }
@@ -204,6 +208,8 @@ export function makeEnvironment(features: MvtFeature[]): Environment {
     walkableDistM: (p, maxM) => lineDist(p, WALK, maxM),
     waterDistM: (p, maxM, minAreaM2 = 0, streams = false) => Math.min(polyDist(p, "water", maxM, minAreaM2), streams ? lineDist(p, STREAM, maxM) : Infinity),
     forestWithin: (p, r) => polyDist(p, "forest", r) <= r,
+    buildingDistM: (p, maxM) => polyDist(p, "building", maxM),
+    inUrban: (p) => containing(p).some((r) => r.kind === "urban" || r.kind === "building"),
   };
 }
 

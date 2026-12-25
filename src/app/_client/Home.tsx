@@ -7,7 +7,7 @@ import { MAX_LEVEL, levelForArea } from "@/engine/levels";
 import { ladderPos } from "../reserves/Reserves";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { versionLabel } from "./build";
-import { ALL_SPECIES, SPECIES } from "@/engine/species";
+import { ALL_SPECIES, SPECIES, isSecret } from "@/engine/species";
 import { plural } from "@/i18n";
 import { MEDAL } from "@/config/medals";
 import { LEVELS } from "@/engine/levels";
@@ -87,7 +87,9 @@ export function Home() {
   // I webbläsarläge varnas en gång per sidvisning innan en ny promenad (spec: varnar i Safari-läge).
   const start = () => (!standalone && !going ? setWarn(true) : void go());
 
-  const found = v?.collection.species.length ?? 0;
+  // Räknaren är av de 16 vanliga arterna; det hemliga djuret visas som "+1" i platina, aldrig som 17/16.
+  const found = (v?.collection.species ?? []).filter((id) => !isSecret(id)).length;
+  const secretFound = (v?.collection.species ?? []).some(isSecret);
   const individuals = v?.collection.individuals ?? 0;
   const individualsText = t(`home.individuals.${plural(individuals)}`, { n: individuals });
   const total = ALL_SPECIES.length;
@@ -128,9 +130,9 @@ export function Home() {
         )}
         {v && v.storage === "ok" && (
           <div className="homecards" data-testid="stats">
-            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total, individuals: individualsText })}>
+            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total, individuals: individualsText }) + (secretFound ? ` ${t("fieldbook.secretPlus")}` : "")}>
               <span className="homecard-icon" aria-hidden="true">{Icon.paw}</span>
-              <b aria-hidden="true">{found}/{total}</b>
+              <b aria-hidden="true">{found}/{total}{secretFound && <> <span className="plus-secret" data-testid="stat-plus">+1</span></>}</b>
               <span className="homecard-label" aria-hidden="true">{t("home.statSpecies")}</span>
               <span className="homecard-sub" aria-hidden="true" data-testid="stat-individuals">{individualsText}</span>
               <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
@@ -178,12 +180,12 @@ export function Home() {
               {/* En rad per metall, med antalet arter (två klasser delar silver). */}
               {(["common", "uncommon", "very_rare"] as const).map((r) => {
                 const medal = MEDAL[r], n = ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === medal).length;
-                return <tr key={medal}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`medal.help.${medal}`)}</td><td>{t("howto.progress.speciesN", { n })}</td></tr>;
+                return <tr key={medal}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`medal.help.${medal as "bronze" | "silver" | "gold"}`)}</td><td>{t("howto.progress.speciesN", { n })}</td></tr>;
               })}
             </tbody></table>
             <p>{t("howto.progress.levels")}</p>
             <table><tbody>
-              {([1, 2, 3, 4, 5] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
+              {([1, 2, 3, 4, 5, 6] as const).map((l) => <tr key={l}><td>{t("howto.progress.level", { level: l, ha: LEVELS.minAreaM2[l - 1] / 10_000 })}</td><td>{t(`walk.levelHint.${l}`)}</td></tr>)}
             </tbody></table>
           </div>
           {/* Versionen (Per: på infosidan, så att man ser att appen är den senaste, utan att den syns på startsidan). */}

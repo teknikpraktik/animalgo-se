@@ -69,6 +69,11 @@ export interface Placement {
 export function placeAnimal(o: {
   bearingDeg: number; distM: number; cameraYawDeg: number; cameraPitchDeg: number; animalHeightM: number; zoom: number;
   camera?: CameraModel; verticalNudge?: number; eyeHeightM?: number;
+  /**
+   * Mammuten (2026-12-24) ryms inte i bild på nära håll: då räcker det att kroppens mitt och minst hälften av djuret är i bild. Annars krävs
+   * att hela djuret syns.
+   */
+  partialOk?: boolean;
 }): Placement {
   const cam = o.camera ?? DEFAULT_CAMERA;
   const eye = o.eyeHeightM ?? EYE_HEIGHT_M;
@@ -85,8 +90,16 @@ export function placeAnimal(o: {
   const y = 0.5 - Math.tan(rel) / (2 * tanV) + (o.verticalNudge ?? 0);
   const heightFrac = o.animalHeightM / o.distM / (2 * tanV);
   const halfW = heightFrac * 0.75; // utklippen är ungefär 1,5 gånger så breda som höga
-  const inFrame = x - halfW >= 0 && x + halfW <= 1 && y - heightFrac >= 0 && y <= 1;
+  const whole = x - halfW >= 0 && x + halfW <= 1 && y - heightFrac >= 0 && y <= 1;
+  const inFrame = whole || (!!o.partialOk && visibleFrac(x, y, halfW, heightFrac) >= 0.5 && x >= 0 && x <= 1 && y - heightFrac / 2 >= 0 && y - heightFrac / 2 <= 1);
   return { x, y, heightFrac, offAxisDeg: off, inFrame };
+}
+
+/** Andel av djurets ruta (fötter i x, y; halva bredden halfW; höjden h) som ligger inom bilden. */
+export function visibleFrac(x: number, y: number, halfW: number, h: number): number {
+  const w = Math.max(0, Math.min(1, x + halfW) - Math.max(0, x - halfW));
+  const v = Math.max(0, Math.min(1, y) - Math.max(0, y - h));
+  return (2 * halfW * h) > 0 ? (w * v) / (2 * halfW * h) : 0;
 }
 
 /** Vilken vinkel av utklippet som ska visas, ur djurets kurs relativt spelaren (spec: minst framifrån, sidan, bakifrån). */

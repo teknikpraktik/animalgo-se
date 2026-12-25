@@ -46,6 +46,9 @@ const ANIMAL_SNAP_M = 15;
 const PRINT_STEP_M = 6;
 const DOT_SVG = `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="#f4e9cf" stroke="#2b2f27" stroke-width="3"/></svg>`;
 
+/** Mammutens fotspår: mycket större än andra djurs (platina, 2026-12-24). */
+const GIANT_PRINT = 2.4;
+
 export interface MapAnimal { id: string; lat: number; lon: number; state: string; label: string; rarity: string; escape?: string; headingDeg?: number; known?: boolean; caught?: boolean; img?: string }
 /** Ett djur man inte vet vad det är än (arten inte fotograferad): en rund ring med ett frågetecken (fälttest 2). Vrids inte med djuret. */
 const UNKNOWN_HTML = `<span class="qring" aria-hidden="true">?</span>`;
@@ -142,16 +145,16 @@ export default function GameMap(props: GameMapProps) {
       map.addLayer({ id: "acc", type: "fill", source: "acc", paint: { "fill-color": "#2f7fd8", "fill-opacity": 0.1 } });
       map.addSource("reserves", { type: "geojson", data: fc() });
       // Reservatet: ett ljust, klargrönt genomskinligt lager som syns tydligt också över skogens grönt (fälttest 1), med ljus kant.
-      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], 5, "#ffb347", 4, "#ffc94a", 3, "#ffd84a", 2, "#8fe85a", 1, "#a6f06c", "#b4f57c"], "fill-opacity": 0.5 } });
+      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], 6, "#dfeaf2", 5, "#ffb347", 4, "#ffc94a", 3, "#ffd84a", 2, "#8fe85a", 1, "#a6f06c", "#b4f57c"], "fill-opacity": 0.5 } });
       map.addLayer({ id: "reserves-glow", type: "line", source: "reserves", paint: { "line-color": "#f3ffe6", "line-width": 6, "line-opacity": 0.8 } });
-      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], 5, "#a0522d", 4, "#b8860b", 3, "#b8860b", "#2e9a1e"], "line-width": ["match", ["get", "level"], 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
+      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], 6, "#7f93a3", 5, "#a0522d", 4, "#b8860b", 3, "#b8860b", "#2e9a1e"], "line-width": ["match", ["get", "level"], 6, 4.5, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
       map.addSource("closure", { type: "geojson", data: fc() });
       map.addLayer({ id: "closure", type: "fill", source: "closure", paint: { "fill-color": "#d9ffb8", "fill-opacity": 0 } });
       map.addSource("animal-prints", { type: "geojson", data: fc() });
-      map.addLayer({ id: "animal-prints", type: "symbol", source: "animal-prints", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.55, 18, 1], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
+      map.addLayer({ id: "animal-prints", type: "symbol", source: "animal-prints", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, ["*", 0.55, ["coalesce", ["get", "s"], 1]], 18, ["*", 1, ["coalesce", ["get", "s"], 1]]], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
       map.addSource("trails", { type: "geojson", data: fc() });
       // Djurspår: tassavtryck vridna längs spåret mot djuret, omväxlande vänster och höger fot.
-      map.addLayer({ id: "trails", type: "symbol", source: "trails", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 1.1], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
+      map.addLayer({ id: "trails", type: "symbol", source: "trails", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, ["*", 0.6, ["coalesce", ["get", "s"], 1]], 18, ["*", 1.1, ["coalesce", ["get", "s"], 1]]], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
       map.addSource("track", { type: "geojson", data: fc() });
       // Spåret där man gått: ljus kant under och en tydlig orange linje, som på en friluftsapp.
       map.addLayer({ id: "walked-case", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 18, 9], "line-opacity": 0.9 } });
@@ -201,7 +204,7 @@ export default function GameMap(props: GameMapProps) {
     src("trails", fc((props.trails ?? []).flatMap((tr) => tr.points.map((p, i) => {
       const a = tr.points[Math.min(i, tr.points.length - 2)], b = tr.points[Math.min(i + 1, tr.points.length - 1)];
       const r = tr.points.length > 1 ? bearingDeg(a, b) : 0;
-      return { type: "Feature", properties: { o: 0.4 + (0.6 * (i + 1)) / tr.points.length, r, off: [i % 2 ? 5 : -5, 0], ...(tr.rarity ? { img: pawImageId(MEDAL[tr.rarity]) } : {}) }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } } as GeoJSON.Feature;
+      return { type: "Feature", properties: { o: 0.4 + (0.6 * (i + 1)) / tr.points.length, r, off: [i % 2 ? 5 : -5, 0], ...(tr.rarity ? { img: pawImageId(MEDAL[tr.rarity]) } : {}), ...(tr.rarity === "legendary" ? { s: GIANT_PRINT } : {}) }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } } as GeoJSON.Feature;
     }))));
   }, [loaded, props.trails]);
   // Observationer: en pulserande ring där arten sågs (ungefärligt).
@@ -246,7 +249,7 @@ export default function GameMap(props: GameMapProps) {
    */
   const animalMarkers = useRef(new Map<string, { m: Marker; el: HTMLDivElement; at: LatLon; from: LatLon; target: LatLon; t0: number; dur: number; lastPrint: LatLon }>());
   /** Avtryck som djuren lämnat efter sig (tonar bort efter PRINT_FADE_S). */
-  const prints = useRef<{ lat: number; lon: number; r: number; t: number; i: number; img?: string }[]>([]);
+  const prints = useRef<{ lat: number; lon: number; r: number; t: number; i: number; img?: string; s?: number }[]>([]);
   useEffect(() => {
     const map = mapRef.current;
     if (!loaded || !map) return;
@@ -358,7 +361,7 @@ export default function GameMap(props: GameMapProps) {
         // Ett avtryck bakom djuret när det flyttat sig en bit: djuret syns som sitt eget spår, som tonar bort.
         if (haversineM(x.lastPrint, x.at) >= PRINT_STEP_M) {
           const rar = x.el.dataset.rarity as Rarity | undefined;
-          prints.current.push({ lat: x.lastPrint.lat, lon: x.lastPrint.lon, r: bearingDeg(x.lastPrint, x.at), t: now, i: prints.current.length, ...(rar && MEDAL[rar] ? { img: pawImageId(MEDAL[rar]) } : {}) });
+          prints.current.push({ lat: x.lastPrint.lat, lon: x.lastPrint.lon, r: bearingDeg(x.lastPrint, x.at), t: now, i: prints.current.length, ...(rar && MEDAL[rar] ? { img: pawImageId(MEDAL[rar]) } : {}), ...(rar === "legendary" ? { s: GIANT_PRINT } : {}) });
           x.lastPrint = { lat: x.at.lat, lon: x.at.lon };
         }
       }
@@ -366,7 +369,7 @@ export default function GameMap(props: GameMapProps) {
         lastPrintDraw = now;
         prints.current = prints.current.filter((p) => now - p.t < PRINT_FADE_S * 1000);
         const ps = map.getSource("animal-prints") as GeoJSONSource | undefined;
-        ps?.setData(fc(prints.current.map((p, k) => ({ type: "Feature", properties: { r: p.r, o: 0.85 * (1 - (now - p.t) / (PRINT_FADE_S * 1000)), off: [k % 2 ? 4 : -4, 0], ...(p.img ? { img: p.img } : {}) }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }) as GeoJSON.Feature)));
+        ps?.setData(fc(prints.current.map((p, k) => ({ type: "Feature", properties: { r: p.r, o: 0.85 * (1 - (now - p.t) / (PRINT_FADE_S * 1000)), off: [k % 2 ? 4 : -4, 0], ...(p.img ? { img: p.img } : {}), ...(p.s ? { s: p.s } : {}) }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }) as GeoJSON.Feature)));
       }
       const h = P.getHeading ? P.getHeading() : P.heading ?? null;
       let turned = false;

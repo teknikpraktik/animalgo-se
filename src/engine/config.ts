@@ -15,6 +15,20 @@ export const WORLD = {
   placeTries: 8,
 } as const;
 
+/**
+ * Det hemliga platinadjuret, mammuten (2026-12-24). Flyttar in när ETT reservat når nivå 6 (SECRET_RESERVE_M2 i levels.ts; inte summan).
+ * Hemmet väljs i reservatet, helst `homeMinM`–`homeMaxM` från spelaren. Finns alltid när spelaren är i reservatet eller inom `presenceM`
+ * från dess kant, utan mötesbudget och utanför taket för antalet djur. Hörs på `soundM` (andra djur 100 m). Hittas ingen plats görs ett
+ * nytt försök efter `retryMs`.
+ */
+export const MAMMOTH = {
+  homeMinM: 100, homeMaxM: 250, presenceM: 100, soundM: 400, retryMs: 30_000,
+  /** Hemmet (2026-12-24): i naturen, minst `buildingM` från närmaste byggnad och högst `pathM` från en gångbar väg eller stig. */
+  buildingM: 100, pathM: 80,
+  /** Den går bara så här långt från hemmet, och aldrig närmare en byggnad än `houseM`. */
+  roamM: 40, houseM: 25,
+} as const;
+
 export const SPAWN = {
   /**
    * Meter gångna per möte. Budgeten växer med 1/meter. Fälttest 1 (barn): för få djur, så ungefär dubbelt så tätt som specens startvärden
@@ -112,4 +126,6 @@ export const EASE = {
   uncommon: { photo: 1.25, detection: 0.85, alarm: 0.75, flees: 2 },
   rare: { photo: 1, detection: 0.7, alarm: 0.4, flees: 2 },
   very_rare: { photo: 1, detection: 0.7, alarm: 0.4, flees: 2 },
+  // Mammuten blir aldrig orolig (motorn); värdena används inte.
+  legendary: { photo: 1, detection: 1, alarm: 0, flees: 99 },
 } as const;

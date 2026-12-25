@@ -138,6 +138,13 @@ export function Field() {
             </div>
           );
         })}
+        {/* Testläge (2026-12-24): prova nivå 6 utan att gå ihop 250 ha. En egen testprofil; den riktiga rörs inte. */}
+        <div className="row"><span className="muted">{t("field.level6Test")}</span><button className="btn small" data-testid="level6-test" onClick={() => {
+          if (!ctx || !confirm(t("field.level6Confirm"))) return;
+          navigator.geolocation.getCurrentPosition(
+            (g) => void ctx.session.createLevel6TestProfile(t("field.level6Profile"), { lat: g.coords.latitude, lon: g.coords.longitude }).then((p) => { if (p) location.assign("/"); }),
+            () => alert(t("field.level6NoGps")), { enableHighAccuracy: true, timeout: 20_000 });
+        }}>{t("field.level6Button")}</button></div>
         <div className="row"><span className="muted">{t("field.debug")}</span><button className="btn small" onClick={toggleDebug}>{debug ? t("field.debugOff") : t("field.debugOn")}</button></div>
       </div>
     </main>

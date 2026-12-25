@@ -1,5 +1,5 @@
 import { WATER_CLEARANCE_M, type Habitat } from "@/geo/environment";
-import { EASE } from "./config";
+import { EASE, PHOTO } from "./config";
 
 /**
  * Artdata (spec: Djur och spelvärld → Arter, startvärden). Alla värden är konfigurerbara startvärden som justeras efter fälttest.
@@ -10,8 +10,10 @@ export type SpeciesId =
   | "badger" | "beaver" | "wild_boar" | "moose"
   | "capercaillie" | "otter" | "lynx"
   | "wolf" | "brown_bear" | "white_tailed_eagle"
-  | "reindeer";
-export type Rarity = "common" | "uncommon" | "rare" | "very_rare";
+  | "reindeer"
+  | "mammoth";
+/** `legendary` (platina): bara det hemliga djuret, mammuten (SECRET_SPECIES). Lottas aldrig. */
+export type Rarity = "common" | "uncommon" | "rare" | "very_rare" | "legendary";
 export type DayPhase = "dawn" | "day" | "dusk" | "night";
 /** Hur djuret flyr: springer, dyker undan i vatten (utter, bäver) eller lyfter (fåglar). */
 export type Escape = "run" | "dive" | "fly";
@@ -53,15 +55,20 @@ export interface Species {
   lifetimeS: number;
   /** Sällsynta utseenden (spec: Varianter), med sannolikhet per individ. */
   variants?: Variant[];
+  /**
+   * Eget fotoavstånd (2026-12-24, mammuten): kameraknappen inom `rangeM`, stängning efter `rangeM + closeExtraM`, och bilden skarp ut till
+   * `sharpToM`. Saknas det gäller PHOTO (20 och 30 m). Läs alltid via `photoRange`.
+   */
+  photo?: { rangeM: number; closeExtraM: number; sharpToM?: number };
 }
 
 /** Grundvikt per klass utan reservat (nivå 0). Reservatsnivåerna (fas 2.3) höjer de ovanligare klasserna. */
-export const RARITY_WEIGHT: Record<Rarity, number> = { common: 1, uncommon: 0.3, rare: 0.04, very_rare: 0 };
+export const RARITY_WEIGHT: Record<Rarity, number> = { common: 1, uncommon: 0.3, rare: 0.04, very_rare: 0, legendary: 0 };
 
 /** Vattenzonen (spec: Vatten): på land minst 12 m och högst 100 m från större vatten. */
 export const WATER_ZONE = { minM: WATER_CLEARANCE_M, maxM: 100, defaultAreaM2: 5000 } as const;
 
-const L = { common: 1500, uncommon: 2400, rare: 3600, very_rare: 3600 };
+const L = { common: 1500, uncommon: 2400, rare: 3600, very_rare: 3600, legendary: 3600 };
 
 /** Artdatan före lätthetsnivån (`EASE`): specens startvärden. */
 export const BASE_SPECIES: Record<SpeciesId, Species> = {
@@ -179,6 +186,16 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 50, photoM: 30, skittish: 0.35, walkMps: 0.7, fleeMps: 6, heightM: 1.1, lifetimeS: L.uncommon,
     variants: [{ id: "white", chance: 0.03 }],
   },
+  // Det hemliga platinadjuret (2026-12-24): flyttar in när ett enskilt reservat når 250 ha (MAMMOTH.reserveM2). Lottas aldrig: finns
+  // inte i ALL_SPECIES. Lugn (motorn), aktiv dygnet runt i alla miljöer, 4 m hög i kameran.
+  mammoth: {
+    id: "mammoth", rarity: "legendary", escape: "run",
+    habitat: { forest: 1, edge: 1, wetland: 1, grass: 1, field: 1, open: 1, park: 1, urban: 1 },
+    active: { dawn: 1, day: 1, dusk: 1, night: 1 },
+    detectionM: 0, photoM: 100, skittish: 0, walkMps: 0.3, fleeMps: 0, heightM: 4, lifetimeS: L.legendary,
+    // Så stor att den syns och går att fota på långt håll: knappen vid 100 m, stängning vid 120 m, skarp ut till 100 m.
+    photo: { rangeM: 100, closeExtraM: 20, sharpToM: 100 },
+  },
 };
 
 /** Artdatan i spelet: fotoavstånd och upptäcktsradie justerade per klass (`EASE`; oron i motorn). */
@@ -209,9 +226,25 @@ export const GAIT: Record<SpeciesId, { mps: [number, number]; pause: number }> =
   brown_bear: { mps: [0.3, 1.0], pause: 0.35 },
   white_tailed_eagle: { mps: [0, 0], pause: 1 },
   reindeer: { mps: [0.3, 1.3], pause: 0.3 },
+  mammoth: { mps: [0.15, 0.4], pause: 0.5 },
 };
 
-export const ALL_SPECIES = Object.keys(SPECIES) as SpeciesId[];
+/**
+ * Artens fotoavstånd: `rangeM` (kameraknappen, avtryckaren, stjärnorna), `closeM` (den öppna kameran stängs efter detta) och `blurRefM`
+ * (bildens skärpa räknas mot detta; distanceQuality är 1 ut till halva). Standard är PHOTO; mammuten har egna.
+ */
+export function photoRange(id: SpeciesId): { rangeM: number; closeM: number; blurRefM: number } {
+  const p = BASE_SPECIES[id].photo;
+  const rangeM = p?.rangeM ?? PHOTO.rangeM, closeM = rangeM + (p?.closeExtraM ?? PHOTO.closeExtraM);
+  return { rangeM, closeM, blurRefM: p?.sharpToM ? 2 * p.sharpToM : closeM };
+}
+
+/** Hemliga arter: lottas aldrig (inte som vanligt djur, reservatsdjur eller observation) och räknas inte i samlingens "av 16". */
+export const SECRET_SPECIES = ["mammoth"] as const satisfies readonly SpeciesId[];
+export type SecretSpeciesId = (typeof SECRET_SPECIES)[number];
+export const isSecret = (id: SpeciesId): boolean => (SECRET_SPECIES as readonly SpeciesId[]).includes(id);
+/** De vanliga arterna, i specens ordning. Mammuten är inte med. */
+export const ALL_SPECIES = (Object.keys(SPECIES) as SpeciesId[]).filter((id) => !isSecret(id));
 
 /** Var platsen ligger i förhållande till vatten, för vattenarterna. */
 export interface WaterContext {
@@ -225,7 +258,7 @@ export interface WeightContext {
   water: WaterContext;
   phase: DayPhase;
   /** Reservatsnivå på platsen (0 utanför reservat). */
-  level: 0 | 1 | 2 | 3 | 4 | 5;
+  level: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** Platsen ligger i höglänt terräng (`geo/regions.ts`). */
   upland?: boolean;
   /** Klassvikter för nivån (fas 2.3); standard RARITY_WEIGHT. */

@@ -1,4 +1,4 @@
-import { ALL_SPECIES, SPECIES, type SpeciesId } from "./species";
+import { ALL_SPECIES, SECRET_SPECIES, SPECIES, type SpeciesId } from "./species";
 
 /**
  * Fältdagboken: samlingen per art (unika individer, foton, varianter, första och senaste fynd). Inga poäng, titlar eller nivåer.
@@ -21,8 +21,11 @@ export interface SpeciesEntry {
 
 export interface FieldBook {
   entries: SpeciesEntry[];
+  /** Vanliga arter (ALL_SPECIES, 16): mammuten räknas aldrig här, så räknaren blir aldrig 17/16. */
   speciesFound: number;
   total: number;
+  /** De hemliga arterna (mammuten), sist och för sig (2026-12-24). */
+  secrets: SpeciesEntry[];
 }
 
 export function fieldBook(obs: ObservationLike[]): FieldBook {
@@ -36,7 +39,7 @@ export function fieldBook(obs: ObservationLike[]): FieldBook {
   }
   // Ordning: klass (vanliga först), sedan specens ordning.
   const order: Record<string, number> = { common: 0, uncommon: 1, rare: 2, very_rare: 3 };
-  const entries = [...ALL_SPECIES].sort((a, b) => order[SPECIES[a].rarity] - order[SPECIES[b].rarity]).map((species): SpeciesEntry => {
+  const entryOf = (species: SpeciesId): SpeciesEntry => {
     const l = (by.get(species) ?? []).sort((a, b) => b.tMs - a.tMs);
     return {
       species,
@@ -48,7 +51,8 @@ export function fieldBook(obs: ObservationLike[]): FieldBook {
       firstMs: l.length ? Math.min(...l.map((o) => o.tMs)) : null,
       lastMs: l.length ? Math.max(...l.map((o) => o.tMs)) : null,
     };
-  });
+  };
+  const entries = [...ALL_SPECIES].sort((a, b) => order[SPECIES[a].rarity] - order[SPECIES[b].rarity]).map(entryOf);
   const speciesFound = entries.filter((e) => e.found).length;
-  return { entries, speciesFound, total: ALL_SPECIES.length };
+  return { entries, speciesFound, total: ALL_SPECIES.length, secrets: SECRET_SPECIES.map(entryOf) };
 }

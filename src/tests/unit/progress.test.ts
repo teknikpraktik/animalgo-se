@@ -14,7 +14,7 @@ describe("fältdagboken", () => {
     expect(fb.entries.find((e) => e.species === "moose")!.found).toBe(false);
     expect(fb.speciesFound).toBe(1);
     expect(fb.total).toBe(16);
-    expect(Object.keys(fb).sort()).toEqual(["entries", "speciesFound", "total"]);
+    expect(Object.keys(fb).sort()).toEqual(["entries", "secrets", "speciesFound", "total"]);
     // Vanliga först.
     expect(fb.entries[0].species).toBe("squirrel");
     expect(fb.entries[fb.entries.length - 1].species).toBe("brown_bear");

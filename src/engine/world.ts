@@ -1,7 +1,7 @@
 import { fromLocal, toLocal, type LatLon } from "@/geo/geometry";
-import { safeSegment, safeSpot, type Environment } from "@/geo/environment";
+import { safeSegment, safeSpot, type Environment, type Habitat } from "@/geo/environment";
 import { rand, type RngHolder } from "./core/rng";
-import { BEHAVIOR, SPAWN, WORLD } from "./config";
+import { BEHAVIOR, MAMMOTH, SPAWN, WORLD } from "./config";
 import { hash32, idOf } from "./hash";
 import { ALL_SPECIES, GAIT, SPECIES, WATER_ZONE, inWaterZone, speciesWeight, type DayPhase, type Rarity, type SpeciesId, type WaterContext } from "./species";
 import { LEVELS, inside, type Level, type LevelIndex } from "./levels";
@@ -165,7 +165,8 @@ export interface Resident {
   home: LatLon;
   reserveId: string;
   since: number;
-  reason: "moved_in" | "level2" | "level3" | "level4" | "level5";
+  /** "secret": det hemliga platinadjuret (mammuten), när ett reservat nått MAMMOTH.reserveM2. */
+  reason: "moved_in" | "level2" | "level3" | "level4" | "level5" | "secret";
 }
 
 /** Den inflyttades kandidat i ett fönster: samma individ, ny tomgångsbana per fönster. */
@@ -251,7 +252,16 @@ export function idlePose(c: Candidate, tMs: number, env: Environment): IdlePose 
     if (byEnv.size > LEG_CACHE_MAX) byEnv.delete(byEnv.keys().next().value!);
   }
   const g = GAIT[c.species];
-  const zoneOk = (p: LatLon) => !sp.needs?.waterZone || inWaterZone(sp, waterAt(env, p));
+  // Mammuten (2026-12-24) går bara på naturmark nära hemmet, aldrig in bland hus, i vatten, på järnväg eller större väg.
+  const secret = sp.rarity === "legendary", homePark = secret && env.habitat(c.home) === "park";
+  const zoneOk = (p: LatLon) => (!sp.needs?.waterZone || inWaterZone(sp, waterAt(env, p))) && (!secret || secretGroundOk(env, p, homePark));
+  const roamMax = secret ? MAMMOTH.roamM : 80;
+  // Hela sträckan (var 5:e meter), inte bara målet, ska vara naturmark för mammuten.
+  const segmentOk = (a: LatLon, b: LatLon) => {
+    const d = toLocal(a, b), n = Math.max(1, Math.ceil(Math.hypot(d.x, d.y) / 5));
+    for (let i = 1; i < n; i++) if (!secretGroundOk(env, fromLocal(a, { x: (d.x * i) / n, y: (d.y * i) / n }), homePark)) return false;
+    return true;
+  };
   const [p0, p1] = BEHAVIOR.idlePauseS, [w0, w1] = BEHAVIOR.wanderM;
   // Bygg ut banan tills den når tMs (högst ett fönster).
   for (let guard = 0; tr.t <= tMs && guard < 4000; guard++) {
@@ -268,11 +278,11 @@ export function idlePose(c: Candidate, tMs: number, env: Environment): IdlePose 
     // Riktningen ändras mjukt (±60° från förra), och vänder hemåt när djuret är långt från hemmet.
     const off = toLocal(c.home, tr.pos);
     const homeward = (Math.atan2(-off.x, -off.y) * 180) / Math.PI;
-    const dir = Math.hypot(off.x, off.y) > 50 ? homeward + (rand(r) - 0.5) * 60 : tr.heading + (rand(r) - 0.5) * 120;
+    const dir = Math.hypot(off.x, off.y) > (secret ? MAMMOTH.roamM * 0.6 : 50) ? homeward + (rand(r) - 0.5) * 60 : tr.heading + (rand(r) - 0.5) * 120;
     const a = (dir * Math.PI) / 180;
     const nx = off.x + Math.sin(a) * dist, ny = off.y + Math.cos(a) * dist;
     const tgt = fromLocal(c.home, { x: nx, y: ny });
-    const ok = Math.hypot(nx, ny) <= 80 && safeSegment(env, tr.pos, tgt, SPAWN.maxFromWalkM) && zoneOk(tgt);
+    const ok = Math.hypot(nx, ny) <= roamMax && safeSegment(env, tr.pos, tgt, secret ? MAMMOTH.pathM + MAMMOTH.roamM : SPAWN.maxFromWalkM) && zoneOk(tgt) && (!secret || segmentOk(tr.pos, tgt));
     if (!ok) {
       // Vägen är spärrad: stå kvar en kort stund och vänd.
       const dur = p0 * 1000;
@@ -295,4 +305,46 @@ export function idlePose(c: Candidate, tMs: number, env: Environment): IdlePose 
   if (L.from === L.to || tMs <= L.t0) return { pos: L.from, state: L.state, headingDeg: L.heading };
   const k = Math.min(1, (tMs - L.t0) / (L.t1 - L.t0));
   return { pos: { lat: L.from.lat + (L.to.lat - L.from.lat) * k, lon: L.from.lon + (L.to.lon - L.from.lon) * k }, state: L.state, headingDeg: L.heading };
+}
+
+/** Naturmark för mammuten: skog, fält, äng, våtmark och annan öppen mark. Aldrig bebyggelse; parken bara som sista utväg. */
+export const NATURE: ReadonlySet<Habitat> = new Set<Habitat>(["forest", "field", "grass", "wetland", "open"]);
+
+/** Får mammuten stå eller gå här? Naturmark (eller park om hemmet är i en park), inte vid hus, inte i vatten, på järnväg eller större väg. */
+export function secretGroundOk(env: Environment, p: LatLon, homeIsPark = false): boolean {
+  const h = env.habitat(p);
+  if (!(NATURE.has(h) || (homeIsPark && h === "park")) || env.inUrban(p)) return false;
+  return !env.blocked(p) && !env.hazard(p) && env.buildingDistM(p, MAMMOTH.houseM) === Infinity;
+}
+
+/**
+ * Mammutens hem (MAMMOTH, 2026-12-24): i reservatet, på naturmark, säkert (inte i vatten, vid järnväg eller större väg) och högst
+ * `pathM` från en gångbar väg eller stig. Bäst är minst `buildingM` från närmaste byggnad (helst 100–250 m från spelaren); annars den
+ * naturplats som ligger längst från byggnader; en park är sista utvägen. Bara platser som `covered` (inläst karta) prövas.
+ * `tier`: 1 = bra plats, 2 = natur nära hus, 3 = park. Null om ingen plats finns. Deterministisk ur `seed`.
+ */
+export function chooseSecretHome(env: Environment, rings: LatLon[][], player: LatLon, seed: number, covered: (p: LatLon) => boolean = () => true): { home: LatLon; tier: 1 | 2 | 3 } | null {
+  const r = rng(seed);
+  let s = 90, n = -90, w = 180, e = -180;
+  for (const p of rings[0] ?? []) { s = Math.min(s, p.lat); n = Math.max(n, p.lat); w = Math.min(w, p.lon); e = Math.max(e, p.lon); }
+  const pts: LatLon[] = [];
+  for (let t = 0; t < 300; t++) {
+    const d = 40 + 460 * rand(r), a = rand(r) * 2 * Math.PI;
+    pts.push(fromLocal(player, { x: Math.sin(a) * d, y: Math.cos(a) * d }));
+  }
+  for (let t = 0; t < 300; t++) pts.push({ lat: s + (n - s) * rand(r), lon: w + (e - w) * rand(r) });
+  let best: { home: LatLon; tier: 1 | 2 | 3; score: number } | null = null;
+  for (const p of pts) {
+    if (!inside(p, rings) || !covered(p) || env.blocked(p) || env.hazard(p) || env.walkableDistM(p, MAMMOTH.pathM) > MAMMOTH.pathM) continue;
+    const h = env.habitat(p);
+    if ((!NATURE.has(h) && h !== "park") || env.inUrban(p)) continue;
+    const bd = env.buildingDistM(p, MAMMOTH.buildingM);
+    const tier: 1 | 2 | 3 = h === "park" ? 3 : bd === Infinity ? 1 : 2;
+    const dp = Math.hypot(toLocal(player, p).x, toLocal(player, p).y);
+    // Lägre är bättre: först nivån, sedan (nivå 1) närheten till bandet 100–250 m, annars (nivå 2–3) avståndet till husen.
+    const band = dp < MAMMOTH.homeMinM ? MAMMOTH.homeMinM - dp : dp > MAMMOTH.homeMaxM ? dp - MAMMOTH.homeMaxM : 0;
+    const score = tier * 1e6 + (tier === 1 ? band : -Math.min(bd, MAMMOTH.buildingM));
+    if (!best || score < best.score) best = { home: p, tier, score };
+  }
+  return best ? { home: best.home, tier: best.tier } : null;
 }

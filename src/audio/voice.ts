@@ -1,5 +1,5 @@
 import type { Lang } from "@/i18n";
-import { ALL_SPECIES, type SpeciesId } from "@/engine/species";
+import { ALL_SPECIES, SECRET_SPECIES, type SpeciesId } from "@/engine/species";
 
 /**
  * Röstens repliker (plan fas 3, del 1F). Filerna skapas i förväg (ElevenLabs) och ligger i `public/voice/<språk>/<id>.mp3`: inga anrop
@@ -25,7 +25,7 @@ export const speciesLine = (sp: SpeciesId) => `name_${sp}`;
 
 /** Alla repliker som ska finnas som filer för ett språk med röst. */
 export function allVoiceLines(): string[] {
-  return [...VOICE_INTRO, ...Object.values(VOICE_HELP).flat(), ...ALL_SPECIES.map(speciesLine)];
+  return [...VOICE_INTRO, ...Object.values(VOICE_HELP).flat(), ...[...ALL_SPECIES, ...SECRET_SPECIES].map(speciesLine)];
 }
 
 /**

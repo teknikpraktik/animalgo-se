@@ -1,5 +1,6 @@
 import type { EngineEvent } from "@/engine/engine";
-import { SPECIES, type SpeciesId } from "@/engine/species";
+import { SPECIES, isSecret, type SpeciesId } from "@/engine/species";
+import { MAMMOTH } from "@/engine/config";
 import type { Habitat } from "@/geo/environment";
 import { bearingDeg, haversineM, type LatLon } from "@/geo/geometry";
 import { hash32 } from "@/engine/hash";
@@ -66,7 +67,7 @@ export const cameraCallRoll = (id: string, situation: "calm" | "alert", chance: 
 
 /** Närhetsljud per art: varningsläte för rådjur (skall), skrik för räv, kvitter för ekorre, grymtning för vildsvin, annars prassel/kvist. */
 const PROXIMITY: Partial<Record<SpeciesId, SoundKind>> = {
-  roe_deer: "call", red_fox: "call", squirrel: "chatter", wild_boar: "grunt", capercaillie: "hoot", white_tailed_eagle: "hoot", moose: "twig", brown_bear: "twig", reindeer: "grunt",
+  mammoth: "grunt", roe_deer: "call", red_fox: "call", squirrel: "chatter", wild_boar: "grunt", capercaillie: "hoot", white_tailed_eagle: "hoot", moose: "twig", brown_bear: "twig", reindeer: "grunt",
 };
 
 /** Panorering ur djurets bäring relativt den riktning spelaren tittar (null = okänd riktning: mitten). */
@@ -76,7 +77,11 @@ export function panFor(player: LatLon, animal: LatLon, headingDeg: number | null
 }
 
 /** Starkare nära, svagt vid hörhållets gräns. */
-export const gainFor = (distM: number) => Math.max(0.15, Math.min(1, 1 - distM / (AUDIO.hearM * 1.15)));
+export const gainFor = (distM: number, hearM: number = AUDIO.hearM) => Math.max(hearM > AUDIO.hearM ? 0.06 : 0.15, Math.min(1, 1 - distM / (hearM * 1.15)));
+/** Hörhåll per art: mammuten hörs på MAMMOTH.soundM (400 m), övriga på AUDIO.hearM (100 m). */
+export const hearFor = (sp: SpeciesId): number => (isSecret(sp) ? MAMMOTH.soundM : AUDIO.hearM);
+/** Mammuten låter igen så här ofta medan man är inom hörhåll (den bor kvar och går inte undan). */
+export const SECRET_REPEAT_MS = 90_000;
 
 export interface HeardAnimal { id: string; species: SpeciesId; pos: LatLon; gone?: boolean }
 
@@ -118,11 +123,13 @@ export class SoundDirector {
     if (player) {
       for (const a of o.animals) {
         if (a.gone) continue;
-        const d = haversineM(player, a.pos);
-        if (d > AUDIO.hearM * AUDIO.rearmFactor) { this.heard.delete(a.id); continue; }
-        if (d > AUDIO.hearM || this.heard.has(a.id)) continue;
+        const d = haversineM(player, a.pos), hearM = hearFor(a.species);
+        if (d > hearM * AUDIO.rearmFactor) { this.heard.delete(a.id); continue; }
+        const last = this.heard.get(a.id);
+        if (isSecret(a.species) && last != null && o.tMs - last >= SECRET_REPEAT_MS) this.heard.delete(a.id);
+        if (d > hearM || this.heard.has(a.id)) continue;
         this.heard.set(a.id, o.tMs);
-        const cue: SoundCue = { kind: PROXIMITY[a.species] ?? (a.id.charCodeAt(a.id.length - 1) % 2 ? "rustle" : "twig"), pan: panFor(player, a.pos, o.headingDeg), gain: gainFor(d), species: a.species, sample: a.species };
+        const cue: SoundCue = { kind: PROXIMITY[a.species] ?? (a.id.charCodeAt(a.id.length - 1) % 2 ? "rustle" : "twig"), pan: panFor(player, a.pos, o.headingDeg), gain: gainFor(d, hearM), species: a.species, sample: a.species };
         this.waiting.push({ id: a.id, cue });
       }
     }

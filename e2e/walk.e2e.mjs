@@ -212,7 +212,7 @@ try {
   await page.waitForURL(/\/reserves\/#r=/, { timeout: 5000 }).catch(() => undefined);
   await page.getByTestId("level-ladder").waitFor({ timeout: 5000 });
   const resHead = await page.getByTestId("reserves-head").innerText();
-  check("ett tryck på ytan öppnar Mina reservat med reservatets storlek och nivåstegen", (await page.locator("h1").first().innerText()).trim() === "Mina reservat" && resHead.includes(chipTxt.trim()) && (await page.locator('[data-testid^="ladder-step-"]').count()) === 5, resHead.replace(/\n/g, " "));
+  check("ett tryck på ytan öppnar Mina reservat med reservatets storlek och nivåstegen", (await page.locator("h1").first().innerText()).trim() === "Mina reservat" && resHead.includes(chipTxt.trim()) && (await page.locator('[data-testid^="ladder-step-"]').count()) === 6, resHead.replace(/\n/g, " "));
   check("under 2 ha: ingen nivå än, och det som saknas till nivå 1 visas", /Ingen nivå än/.test(resHead) && /0,\d ha kvar till nivå 1/.test(resHead), resHead.replace(/\n/g, " "));
   check("storlekarna i skala med ditt reservat och en fotbollsplan", (await page.getByTestId("size-me").count()) === 1 && /fotbollsplan/.test(await page.getByTestId("size-squares").innerText()));
   await page.locator('[data-testid="reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
@@ -253,7 +253,12 @@ try {
   const head = await page.getByTestId("fieldbook-head").innerText({ timeout: 5000 });
   check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 16 arter fotograferade/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
   const found = page.locator(".fbcell.found");
-  check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing").count()) === 15);
+  // 16 vanliga arter (15 silhuetter) och sist det hemliga djuret: en platinaruta med bara ett frågetecken, ingen bild och inget namn.
+  check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing:not(.secret)").count()) === 15);
+  const secret = page.getByTestId("fb-secret");
+  const secretHtml = await secret.evaluate((el) => el.outerHTML);
+  check("sist en platinaruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").last().getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth/i.test(secretHtml), secretHtml.slice(0, 200));
+  check("räknaren är av 16, utan \"+1\"", /1 av 16|1\/16/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 0);
   const cellTxt = await found.first().innerText();
   const missTxt = await page.locator(".fbcell.missing").first().innerText();
   check("fältdagbokens rutor: \"1 individ\" för funnen art, \"Ej upptäckt\" för saknad", /1 individ\b/.test(cellTxt) && /Ej upptäckt/.test(missTxt), `${cellTxt.replace(/\n/g, " ")} | ${missTxt.replace(/\n/g, " ")}`);

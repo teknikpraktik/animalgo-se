@@ -1,7 +1,7 @@
 // Mönster från teknikpraktik/solosurvival@033a121 src/sim/* (simulerade spelare mot motorn). Nytt innehåll.
 import type { Environment } from "@/geo/environment";
 import { newEngineState, WorldEngine, type EngineEvent } from "@/engine/engine";
-import { SPECIES, type SpeciesId } from "@/engine/species";
+import { ALL_SPECIES, type SpeciesId } from "@/engine/species";
 import { simEnvironment, simPoint } from "./env";
 
 /**
@@ -68,4 +68,4 @@ export function balanceReport(seeds = 6, minutes = 60): Record<Route, { minPerEn
   return out;
 }
 
-export const speciesNames = Object.keys(SPECIES);
+export const speciesNames = ALL_SPECIES as string[];
