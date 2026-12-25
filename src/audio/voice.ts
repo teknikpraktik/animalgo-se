@@ -34,7 +34,7 @@ export function allVoiceLines(): string[] {
  * Språk vars röstfiler finns. Ett språk läggs till här först när alla dess filer har godkänts och lagts in (testet `voice.test.ts`
  * kräver det). Profiler med ett språk som inte finns här spelar utan röst, som tidigare.
  */
-export const VOICE_LANGS: readonly Lang[] = ["sv"];
+export const VOICE_LANGS: readonly Lang[] = ["sv", "en"];
 
 export const hasVoice = (lang: Lang) => VOICE_LANGS.includes(lang);
 export const voiceUrl = (lang: Lang, id: string) => `/voice/${lang}/${id}.mp3`;

@@ -15,7 +15,7 @@ Repo `teknikpraktik/animalgo-se`, Vercel-projektet `animalgo-se`, produktion dri
 | Område | Beslut |
 | --- | --- |
 | Namn | Animal Go. Databasen heter `animal-go`, lagringsnycklarna `animal-go.*`, exportformatet `animal-go-profile` |
-| Marknad | Sverige först, möjligen kommersiellt. Svenska som standard, engelska komplett (röst bara på svenska) |
+| Marknad | Sverige först, möjligen kommersiellt. Svenska som standard, engelska komplett, även rösten |
 | Användare | Barn med egen telefon och familjer med delad telefon. Barn- och vuxenläge per spelare |
 | Progression | Inga poäng, titlar, valutor eller uppdrag. Man samlar arter, individer och foton |
 | Reservat och djur | Reservatets storlek styr sällsynthet (nivåer), inte antal möten. Effekten gäller i reservatet och 100 m runt det |
@@ -270,7 +270,7 @@ Flera spelare per telefon. En ny spelare måste vara barn eller vuxen (inget fö
 
 ### Språk
 
-Svenska och engelska, all användartext på båda (ett test jämför nycklarna). Röstfilerna finns bara på svenska; en profil på engelska spelar utan röst.
+Svenska och engelska, all användartext på båda (ett test jämför nycklarna). Röstfilerna finns på båda språken (`public/voice/sv` och `public/voice/en`), med samma repliker.
 
 ### Lagring
 
@@ -289,7 +289,7 @@ Next.js (statisk export) som PWA, React, MapLibre, IndexedDB, Vitest och Playwri
 - Batteriförbrukning under 60 minuter, dokumenterad på iPhone och Android.
 - Determinism mellan Safari och Chrome (flyttal), provad med två telefoner.
 - Varumärkeskontroll av "Animal Go" (EUIPO/TMview, PRV; klasserna 9, 28, 41) och domäner, före publik lansering.
-- Engelsk röst, variantbilder för fem varianter och mammutens bilder.
+- Variantbilder för fem varianter och mammutens bilder.
 
 ## Utanför spelet
 
