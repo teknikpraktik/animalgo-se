@@ -7,6 +7,7 @@ import { ALL_SPECIES, GAIT, SPECIES, WATER_ZONE, inWaterZone, speciesWeight, typ
 import { LEVELS, inside, type Level, type LevelIndex } from "./levels";
 import { dayPhase } from "./sun";
 import { isUpland } from "@/geo/regions";
+import { UPLAND_PROMINENCE_M } from "@/geo/terrain";
 
 /**
  * Den delade, deterministiska världen (spec: Djur och spelvärld → Deterministisk värld). Ingen server: varje telefon räknar fram samma
@@ -107,13 +108,21 @@ export function candidates(c: Cell, window: number, env: Environment): Candidate
 }
 
 /**
+ * Höglänt terräng (renen): fjällregionen, eller (Per 2026-12-25) en plats som är minst `UPLAND_PROMINENCE_M` högre än omgivningen, som
+ * toppen av Bryngfjordsbacken i Karlstad.
+ */
+export function uplandAt(env: Environment, p: LatLon): boolean {
+  return isUpland(p) || (env.prominenceM?.(p) ?? -Infinity) >= UPLAND_PROMINENCE_M;
+}
+
+/**
  * Lotta art (och ev. variant) för en plats: habitat, skogsbryn, vattenzon, dygnsfas och reservatsnivå. `only` begränsar till vissa klasser
  * (inflyttning vid nivå 2 och 3). Samma slumpföljd som tidigare för basvärlden, så att den inte ändras.
  */
 export function pickSpecies(r: RngHolder, env: Environment, home: LatLon, phase: DayPhase, level: Level, only?: Rarity[] | ((id: SpeciesId) => boolean)): { species: SpeciesId; variant?: string } | null {
   const hab = env.habitat(home);
   const forestNear = hab !== "forest" && env.forestWithin(home, 40);
-  const ctx = { habitat: hab, forestNear, water: waterAt(env, home), phase, level, upland: isUpland(home), rarityWeight: LEVELS.rarity[level] };
+  const ctx = { habitat: hab, forestNear, water: waterAt(env, home), phase, level, upland: uplandAt(env, home), rarityWeight: LEVELS.rarity[level] };
   const allowed = (id: SpeciesId) => !only || (typeof only === "function" ? only(id) : only.includes(SPECIES[id].rarity));
   const weights = ALL_SPECIES.map((id) => (allowed(id) ? speciesWeight(SPECIES[id], ctx) : 0));
   const total = weights.reduce((a, x) => a + x, 0);

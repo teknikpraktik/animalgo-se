@@ -177,7 +177,8 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     needs: { waterZone: true, waterAreaM2: 500_000 },
     detectionM: 80, photoM: 50, skittish: 0.6, walkMps: 0, fleeMps: 0, heightM: 0.9, lifetimeS: L.very_rare,
   },
-  // Tillägg utöver specens 15 arter (Pers önskemål 2026-11-21): bara i höglänt terräng, till exempel Sälen, Idre, Branäs och fjällen.
+  // Tillägg utöver specens 15 arter (Pers önskemål 2026-11-21): bara i höglänt terräng, till exempel Sälen, Idre, Branäs och fjällen,
+  // och sedan 2026-12-25 även på toppen av en backe som är minst 20 m högre än omgivningen (Bryngfjordsbacken i Karlstad).
   reindeer: {
     id: "reindeer", rarity: "uncommon", escape: "run",
     habitat: { open: 1, grass: 1, wetland: 0.8, forest: 0.6, edge: 0.8, field: 0.3, park: 0.05, urban: 0 },
