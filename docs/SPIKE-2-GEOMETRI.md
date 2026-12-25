@@ -1,5 +1,7 @@
 # Spik 2 – reservatsgeometri
 
+> **Historiskt dokument.** Det beskriver läget när det skrevs. Det som gäller nu står i `docs/SPEC.md` och `docs/BESLUT.md`.
+
 Status: **klar i Node och headless Chromium. Ej mätt på riktig telefon och ej provad mot riktiga spår** (inga riktiga spår har lämnats ännu). Tidmätning på telefon: **Start → Test (fas 1) → Geometritest (spik 2)**.
 
 ## Valt bibliotek: Clipper2 via `clipper2-ts` 2.0.1
