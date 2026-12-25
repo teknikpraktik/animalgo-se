@@ -151,8 +151,9 @@ export const en: Record<MessageKey, string> = {
   "animal.state.calm": "calm",
   "animal.state.alert": "alert",
   "animal.state.flee": "fleeing",
-  "hint.trail": "Paw prints! Animal tracks lead to an animal. Follow them.",
-  "hint.animal": "An animal nearby! The ring with the question mark is the animal. Go there and take a photo to find out what it is.",
+  "hint.trail": "The paw prints are tracks of an animal. They lead to it.",
+  "hint.animal": "The ring with the question mark is an animal. The camera button appears when you are close enough, and the photo shows which animal it is.",
+  "camera.lost": "The animal got too far away, so the camera closed.",
   // Röstens repliker (plan fas 3, 1F); samma text visas som textning.
   "voice.intro_1": "There are wild animals around here.",
   "voice.intro_2": "Follow the paw prints on the map.",

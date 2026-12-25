@@ -112,9 +112,9 @@ export function Walk() {
       if (why || !c) {
         ctx.session.logEvent("camera_lost", { id: camera.id, state: c?.state ?? "missing", distM: c ? Math.round(c.distM) : null });
         setCamera(null);
-        // Texter som nämner 20 m visas inte för mammuten (eget fotoavstånd).
-        // Ingen textruta (Per 2026-12-25); rösten säger till.
         helpRef.current("camera_lost");
+        // Förklaringen som text bara i vuxenläget (barnen hör rösten), och bara när djuret kom för långt bort: flykten syns på kartan.
+        if (textHelpRef.current && why === "far") { setToast(t("camera.lost")); setTimeout(() => setToast(null), 4000); }
         return;
       }
       const sp = SPECIES[c.species];
@@ -143,6 +143,11 @@ export function Walk() {
   useEffect(() => { if (!picked) return; const h = setTimeout(() => setPicked(null), 6000); return () => clearTimeout(h); }, [picked]);
   // Tips första gången spår och djur syns (en gång per telefon).
   const [hint, setHint] = useState<string | null>(null);
+  /** Förklaringen som visas som text (vuxenläget, en gång per telefon); rösten och övriga tips finns bara för skärmläsare. */
+  const [shownHint, setShownHint] = useState<string | null>(null);
+  const textHelp = modeOf(v?.profile).textHelp;
+  const textHelpRef = useRef(textHelp);
+  textHelpRef.current = textHelp;
   const hasTrail = (v?.trails.length ?? 0) > 0, hasAnimal = (v?.animals.length ?? 0) > 0;
   // Röstguidningen (plan fas 3, 1F): bara när språket har röst. Det som sägs visas i tipsrutan.
   const voice = useVoiceGuide({ profile: v?.profile ?? null, lang, walkId: v?.walk?.id ?? null, caption: setHint, text: (id) => t(id as MessageKey) });
@@ -166,10 +171,12 @@ export function Walk() {
   useEffect(() => {
     const key = hasAnimal ? "animal" : hasTrail ? "trail" : null;
     // Med röstguidning (barnläget) sköter rösten tipsen om spår och djur.
-    if (!key || hint || voice.guiding) return;
+    if (!key || hint || shownHint || voice.guiding) return;
     try { if (localStorage.getItem(`animal-go.hint.${key}`)) return; localStorage.setItem(`animal-go.hint.${key}`, "1"); } catch { return; }
     setHint(t(`hint.${key}`));
-  }, [hasTrail, hasAnimal, hint, t, voice.guiding]);
+    if (textHelp) setShownHint(t(`hint.${key}`));
+  }, [hasTrail, hasAnimal, hint, shownHint, t, voice.guiding, textHelp]);
+  useEffect(() => { if (!shownHint) return; const h = setTimeout(() => setShownHint(null), 8000); return () => clearTimeout(h); }, [shownHint]);
   useEffect(() => { if (!hint) return; const h = setTimeout(() => setHint(null), 7000); return () => clearTimeout(h); }, [hint]);
   const reserves = useMemo(() => (v?.reserves ?? []).map((r) => r.rings), [v?.reserves]);
   const reserveLevels = useMemo(() => (v?.reserves ?? []).map((r) => levelForArea(r.areaM2)), [v?.reserves]);
@@ -270,7 +277,7 @@ export function Walk() {
       // Ett tryck utanför djurkortet eller tipset stänger det (Per). Ett tryck på ett djur öppnar i stället dess kort.
       const el = e.target as Element;
       if (!el.closest?.('.animalcard, [data-testid="animal"]')) setPicked(null);
-      if (!el.closest?.(".toast.hint")) setHint(null);
+      if (!el.closest?.(".toast.hint")) { setHint(null); setShownHint(null); }
     }}>
       <GameMap player={v.pos} accuracyM={v.accuracyM} heading={v.headingDeg} getHeading={getHeading} trackUp={trackUp} follow={follow} onUserMove={() => setFollow(false)} scale track={v.trackMap} reserves={reserves} reserveLevels={reserveLevels} closure={closure} animals={animals} sightings={sightings} trails={trails} onAnimalTap={setPicked} needle={needle} />
       <div className="statusbar" data-testid="status">
@@ -291,8 +298,9 @@ export function Walk() {
       {v.stage === "walking" && v.env === "missing" && <div className="toast" role="alert">{t("walk.envMissing")}</div>}
       {v.storage === "none" && <div className="toast" role="alert">{t("walk.noStorage")}</div>}
       {toast && <div className="toast good" role="status" data-testid="reserve-toast">{toast}</div>}
-      {/* Inga textinstruktioner på skärmen (Per 2026-12-25: barnen kan oftast inte läsa; rösten och bilderna räcker). Tipset och rösten
-          finns bara för skärmläsare, som en dold levande region. */}
+      {shownHint && !toast && !pickedAnimal && <button className="toast hint" onClick={() => setShownHint(null)} data-testid="hint">{shownHint}</button>}
+      {/* Inga uppmaningar på skärmen (Per 2026-12-25: barnen kan oftast inte läsa; rösten och bilderna räcker). I vuxenläget visas bara
+          förklaringarna ovan, där spelet annars är svårt att förstå. Tipset och rösten finns för skärmläsare, som en dold levande region. */}
       <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
       {pickedAnimal && (
         <button className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} onClick={() => setPicked(null)} data-testid="animal-card">

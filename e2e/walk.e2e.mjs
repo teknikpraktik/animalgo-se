@@ -114,8 +114,17 @@ try {
   if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer inom 30 m, utan att stå still (Per)", d > 6 && d <= 30.5, `${Math.round(d)} m`); }
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
-    // Inga textinstruktioner på skärmen (Per 2026-12-25); tipset finns bara för skärmläsare.
-    check("inga tipsrutor på skärmen", (await page.locator(".toast.hint:not(.intro-offer)").count()) === 0);
+    // Barnläget visar inga tipsrutor; vuxenläget (2026-12-25) en kort förklaring av frågeteckenringen, en gång per telefon.
+    const kindWas = await page.evaluate(() => window.__animalGo.getView().profile?.kind);
+    await page.evaluate(async () => { localStorage.removeItem("animal-go.hint.animal"); localStorage.removeItem("animal-go.hint.trail"); await window.__animalGo.updateProfile({ kind: "child" }); });
+    await page.waitForTimeout(1500);
+    check("barnläget: inga tipsrutor på skärmen", (await page.locator(".toast.hint:not(.intro-offer)").count()) === 0);
+    await page.evaluate(async () => { localStorage.removeItem("animal-go.hint.animal"); localStorage.removeItem("animal-go.hint.trail"); await window.__animalGo.updateProfile({ kind: "adult" }); });
+    // Rösten i barnläget kan ha en replik kvar för skärmläsare i upp till 7 s; förklaringen kommer när den är borta.
+    const adultHint = await page.getByTestId("hint").innerText({ timeout: 12000 }).catch(() => "");
+    check("vuxenläget: förklaringen av ringen visas som text", /Ringen med frågetecken är ett djur/.test(adultHint), adultHint);
+    await page.getByTestId("hint").click().catch(() => {});
+    await page.evaluate(async (k) => { await window.__animalGo.updateProfile({ kind: k }); }, kindWas ?? "adult");
     await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).click({ force: true });
     const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
     check("tryck på djuret visar ett kort (okänt djur, avstånd)", /Okänt/.test(card) && /m bort/.test(card), card.replace(/\n/g, " · "));
