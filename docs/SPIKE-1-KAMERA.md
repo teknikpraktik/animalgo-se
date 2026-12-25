@@ -1,5 +1,7 @@
 # Spik 1 – kamera på iPhone
 
+> **Historiskt dokument.** Det beskriver läget när det skrevs. Det som gäller nu står i `docs/SPEC.md` och `docs/BESLUT.md`.
+
 Status: **byggd och verifierad i headless Chromium. Inte verifierad på riktig iPhone eller Android** – det kräver Pers telefontest (testlista nedan). Rekommendationen är därför preliminär tills testlistan är genomgången.
 
 ## Vad som är byggt

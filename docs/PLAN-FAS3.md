@@ -15,8 +15,9 @@ Profilens typ (`Profile.kind`) styr. Spelmekanik, svårighet, djurvärld, gräns
 | Artnamnet läses upp | Vid varje lyckat foto | Nej |
 | Ljud efter avtryckaren (högst ett) | Artnamnet | Ljudsignatur vid ny art eller variant |
 | Upplästa fakta i Mina djur (fas 2) | Knapp | Knapp |
+| Förklaringar som text (2026-12-25) | Nej | Bara där spelet annars är svårt att förstå |
 
-Rösten följer appens ljudreglage och telefonens tysta läge. Spelet är fullt spelbart utan ljud: det som sägs visas också som text i den befintliga tipsrutan.
+Rösten följer appens ljudreglage och telefonens tysta läge. Sedan 2026-12-25 visas det rösten säger inte som text (barnen läser oftast inte); det finns för skärmläsare. Vuxenläget, som saknar röstguidning, får i stället korta förklaringar som text där spelet annars är svårt att förstå. Se `docs/BESLUT.md`.
 
 ## Fas 1
 

@@ -1,5 +1,7 @@
 # Status fas 1
 
+> **Historiskt dokument.** Det beskriver läget när det skrevs. Det som gäller nu står i `docs/SPEC.md` och `docs/BESLUT.md`.
+
 Datum: 2026-11-20. Fas 1 steg 1–6 är byggda och levererade som sex staplade PR:er. **Stopp: fas 2 påbörjas inte förrän Per har granskat och fälttestat.**
 
 Det viktigaste att veta: allt är verifierat i Node och i headless Chromium med mockad GPS, fejkad kamera och riktiga OpenStreetMap-tiles som fixturer. **Ingenting är provat på en riktig telefon eller utomhus.** De acceptanskriterier som kräver fält eller manuellt test är därför markerade som delvis uppfyllda.
@@ -8,14 +10,14 @@ Det viktigaste att veta: allt är verifierat i Node och i headless Chromium med 
 
 ## PR:er (mergas i ordning)
 
-| Steg | PR | Gren |
-| --- | --- | --- |
-| 1 Grund | teknikpraktik/tiptoe#1 | `claude/tiptoe-01-grund` → `main` |
-| 2 Spik 1 kamera | teknikpraktik/tiptoe#2 | `claude/tiptoe-02-spik-kamera` → steg 1 |
-| 3 Spik 2 reservatsgeometri | teknikpraktik/tiptoe#3 | `claude/tiptoe-03-spik-geometri` → steg 2 |
-| 4 Deterministisk värld och djur | teknikpraktik/tiptoe#4 | `claude/tiptoe-04-varld` → steg 3 |
-| 5 Spelloopen | teknikpraktik/tiptoe#5 | `claude/tiptoe-05-spelloop` → steg 4 |
-| 6 Fälttestversion och den här rapporten | teknikpraktik/tiptoe#6 | `claude/tiptoe-06-falttest` → steg 5 |
+| Steg | PR |
+| --- | --- |
+| 1 Grund | teknikpraktik/animalgo-se#1 |
+| 2 Spik 1 kamera | teknikpraktik/animalgo-se#2 |
+| 3 Spik 2 reservatsgeometri | teknikpraktik/animalgo-se#3 |
+| 4 Deterministisk värld och djur | teknikpraktik/animalgo-se#4 |
+| 5 Spelloopen | teknikpraktik/animalgo-se#5 |
+| 6 Fälttestversion och den här rapporten | teknikpraktik/animalgo-se#6 |
 
 Varje PR har gröna typecheck, lint, test och build. Mergas #1 först blir varje följande PR:s diff bara det egna steget. Förhandsdeploy från Vercel på PR-grenarna går att använda för telefontestet om Vercel-projektet är kopplat.
 
@@ -108,7 +110,7 @@ Gör testet på **både iPhone och Android**, med appen **installerad** och star
 
 ### Förberedelse
 
-1. Öppna adressen i Safari (iPhone) / Chrome (Android). Startsidan ska visa **Installera Tiptoe först**. Installera (iPhone: Dela → Lägg till på hemskärmen).
+1. Öppna adressen i Safari (iPhone) / Chrome (Android). Startsidan ska visa **Installera Animal Go först**. Installera (iPhone: Dela → Lägg till på hemskärmen).
 2. Starta från hemskärmen. Rutan om installation ska vara borta.
 3. **Test (fas 1) → Fälttest:** kontrollera *Säker anslutning: ja*, *Installerad app: ja*, *Skärmlås: ja*. Tryck **Begär beständig lagring** och notera svaret. Tryck **Testa GPS**, **Testa stegräknaren** (gå några steg, stå still, smyg) och **Testa kompassen** (vrid dig). Notera vad som visas.
 4. Gör **Kameratest (spik 1)** enligt listan i `docs/SPIKE-1-KAMERA.md` och **Geometritest (spik 2)** (tryck Kör jämförelsen, skicka siffrorna).

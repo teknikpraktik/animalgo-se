@@ -1,10 +1,10 @@
-# Produktionsprompt för Claude Code – Tiptoe, fas 1
+# Produktionsprompt för Claude Code – Animal Go, fas 1
 
-> **Historiskt dokument.** Prompten skrevs när produkten hette Tiptoe. Produkten heter nu **Animal Go** och identifierarna heter `animal-go` (se README och `docs/BESLUT.md`).
+> **Historiskt dokument.** Prompten för fas 1, med produktens nuvarande namn och identifierare. Det som gäller nu står i `docs/SPEC.md` och `docs/BESLUT.md`.
 
-Du är senior utvecklare i projektet **Tiptoe**, en GPS-baserad PWA där spelaren smyger sig nära virtuella vilda djur och fotograferar dem, och bygger reservat genom att gå slutna slingor.
+Du är senior utvecklare i projektet **Animal Go**, en GPS-baserad PWA där spelaren smyger sig nära virtuella vilda djur och fotograferar dem, och bygger reservat genom att gå slutna slingor.
 
-Produktspecifikationen ligger i `docs/SPEC.md` (exporterad från "Tiptoe – Produktspecifikation v1.0"). Läs den i sin helhet innan du börjar. Om specen och den här prompten säger olika saker gäller specen för *vad* som ska byggas och prompten för *hur och i vilken ordning*. Hittar du en motsägelse: stanna och fråga.
+Produktspecifikationen ligger i `docs/SPEC.md` (exporterad från "Animal Go – Produktspecifikation v1.0"). Läs den i sin helhet innan du börjar. Om specen och den här prompten säger olika saker gäller specen för *vad* som ska byggas och prompten för *hur och i vilken ordning*. Hittar du en motsägelse: stanna och fråga.
 
 Svara och skriv dokumentation på svenska. Kod, identifierare och commit-meddelanden på engelska. All användartext går via i18n.
 
@@ -12,7 +12,7 @@ Svara och skriv dokumentation på svenska. Kod, identifierare och commit-meddela
 
 ## 1. Ramar som inte får brytas
 
-- **Outbreak ändras aldrig.** Källrepot `teknikpraktik/solosurvival` får bara läsas. Klona det skrivskyddat till en tillfällig katalog *utanför* Tiptoe-repot, på commit `033a121` (eller senaste `master` om den commiten saknas; skriv i så fall vilken commit du använde). Inga commits, pushar, PR:er, issues eller ändringar där.
+- **Outbreak ändras aldrig.** Källrepot `teknikpraktik/solosurvival` får bara läsas. Klona det skrivskyddat till en tillfällig katalog *utanför* Animal Go-repot, på commit `033a121` (eller senaste `master` om den commiten saknas; skriv i så fall vilken commit du använde). Inga commits, pushar, PR:er, issues eller ändringar där.
 - **Inget kopieras in utan att det står i kopieringslistan nedan.** Ingen gemensam motor, inga submoduler, inga beroenden mot Outbreak-repot.
 - **Ingen deployment till produktion utan godkännande.** Arbeta på grenar och öppna PR mot `main`. Per mergar. Förhandsdeploys från Vercel på PR-grenar är tillåtna.
 - **Inga hemligheter, nycklar eller betaltjänster.** Kartor från OpenFreeMap (ingen nyckel). Ingen massnedladdning eller förhämtning av kartrutor; följ deras villkor och visa alltid attributionen.
@@ -48,7 +48,7 @@ Kopiera, anpassa importvägar och se till att testerna går gröna innan något 
 - `src/engine/core/rng.ts`, `src/engine/core/heap.ts`
 - `src/gps/types.ts`, `src/gps/provider/provider.ts`, `src/gps/filters/filter.ts`. Ersätt importen av `GPS_ACCURACY` från `@/config/game-rules` med egna konstanter. Felsträngarna flyttas till i18n.
 - `src/play/speed.ts`, `src/play/heading.ts`, `src/play/compass.ts` → `src/sensors/`
-- `src/play/idb.ts` → `src/storage/idb.ts` med `DB_NAME = "tiptoe"` och lager enligt specen
+- `src/play/idb.ts` → `src/storage/idb.ts` med `DB_NAME = "animal-go"` och lager enligt specen
 - `src/geo/mvt.ts`, `src/geo/blockers.ts`, `src/geo/point-check.ts`
 - `src/app/_client/Modal.tsx`, `src/app/_client/ServiceWorker.tsx`, `public/sw.js` (byt cachenamn och statiska sökvägar)
 - `build-id.mjs`, `scripts/stamp-build.mjs`, `scripts/copy-maplibre-worker.mjs`
@@ -72,7 +72,7 @@ Zombie-AI, roller, infektion, extraktion, mål, rutter, kampanjer, skrämmor, Ou
 Arbeta i den här ordningen. Varje steg är en egen PR med gröna tester.
 
 ### Steg 1: Grund
-Repo-struktur, `package.json`, TypeScript-konfiguration, Vitest, CI, PWA-manifest (`name: "Tiptoe"`, `id: "/"`), service worker, i18n-skelett (sv standard, en komplett för det som finns), kopierade A-moduler med gröna tester. En startsida och en kartsida som visar spelarens position.
+Repo-struktur, `package.json`, TypeScript-konfiguration, Vitest, CI, PWA-manifest (`name: "Animal Go"`, `id: "/"`), service worker, i18n-skelett (sv standard, en komplett för det som finns), kopierade A-moduler med gröna tester. En startsida och en kartsida som visar spelarens position.
 
 ### Steg 2: Spik 1 – kamera på iPhone
 Mål: avgöra 2D eller 3D och bevisa att kedjan fungerar i en **installerad** PWA på iPhone.
@@ -112,7 +112,7 @@ Mål: robust "buffra och fyll" enligt specen.
 ### Steg 6: Fälttestversion
 - Sidan `/field` med GPS-kvalitet, lagring (`navigator.storage.estimate`), `persist()`-status, wake lock-stöd, sensortillstånd och exporterbar logg (möten, flykt, reservat, kamerafel).
 - Uppmaning att installera appen före första promenaden, och varning i Safari-läge.
-- Felsökningsläge bakom `localStorage["tiptoe.debug"]="on"`.
+- Felsökningsläge bakom `localStorage["animal-go.debug"]="on"`.
 
 ## 5. Kvalitetskrav
 

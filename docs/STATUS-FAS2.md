@@ -1,5 +1,7 @@
 # Status fas 2
 
+> **Historiskt dokument.** Det beskriver läget när det skrevs. Det som gäller nu står i `docs/SPEC.md` och `docs/BESLUT.md`.
+
 Datum: 2026-11-21. Fas 2 är byggd i åtta PR:er (#8–#15) och mergad till `main` (den sista efter CI och Vercels förhandsdeploy). Beslut: `docs/BESLUT.md`.
 
 Som i fas 1: allt är verifierat i Node och i headless Chromium med mockad GPS, fejkad kamera och riktiga OpenStreetMap-tiles som fixturer. **Inget är provat på telefon eller utomhus, och fältloggar från fas 1 saknas.** Balansvärdena (tempo, oro, frys, mötesfrekvens) är startvärden.
@@ -8,14 +10,14 @@ Som i fas 1: allt är verifierat i Node och i headless Chromium med mockad GPS, 
 
 | Del | PR | Innehåll |
 | --- | --- | --- |
-| 2.1 | teknikpraktik/tiptoe#8 | Städning efter spikarna (3D, JSTS, clipper2-js bort; `npm audit` 0), beslutslogg |
-| 2.2 | teknikpraktik/tiptoe#9 | 15 arter, tid på dygnet (solens höjd), vattenzoner, varianter, platshållarbilder per art med manifest |
-| 2.3 | teknikpraktik/tiptoe#10 | Reservatsnivåer, reservatsdjur per profil, inflyttning, sällsynta invånare, observationer |
-| 2.4 | teknikpraktik/tiptoe#11 | Frys-moment, spår på kartan, titta upp |
-| 2.5 | teknikpraktik/tiptoe#12 | Ljud: närhet med panorering, frys-varning, flykt, ambient (syntetiskt, WebAudio) |
-| 2.6 | teknikpraktik/tiptoe#13 | Fältdagbok, titlar, varianter |
-| 2.7 | teknikpraktik/tiptoe#14 | Flera profiler, språk per profil, hemområde, inställningar |
-| 2.8 | teknikpraktik/tiptoe#15 | Export/import (zip), lagringsvarningar, exportpåminnelse, den här rapporten |
+| 2.1 | teknikpraktik/animalgo-se#8 | Städning efter spikarna (3D, JSTS, clipper2-js bort; `npm audit` 0), beslutslogg |
+| 2.2 | teknikpraktik/animalgo-se#9 | 15 arter, tid på dygnet (solens höjd), vattenzoner, varianter, platshållarbilder per art med manifest |
+| 2.3 | teknikpraktik/animalgo-se#10 | Reservatsnivåer, reservatsdjur per profil, inflyttning, sällsynta invånare, observationer |
+| 2.4 | teknikpraktik/animalgo-se#11 | Frys-moment, spår på kartan, titta upp |
+| 2.5 | teknikpraktik/animalgo-se#12 | Ljud: närhet med panorering, frys-varning, flykt, ambient (syntetiskt, WebAudio) |
+| 2.6 | teknikpraktik/animalgo-se#13 | Fältdagbok, titlar, varianter |
+| 2.7 | teknikpraktik/animalgo-se#14 | Flera profiler, språk per profil, hemområde, inställningar |
+| 2.8 | teknikpraktik/animalgo-se#15 | Export/import (zip), lagringsvarningar, exportpåminnelse, den här rapporten |
 
 ## Specens fas 2-lista
 
