@@ -1,7 +1,8 @@
 import type { LatLon } from "./geometry";
 
 /**
- * Höglänt terräng (för renen). Vektortilesen har ingen höjddata, så det är en grov region: fjällkedjan och de högre delarna av norra
+ * Fjällregionen (för renen). Sedan 2026-12-25 räknas även en plats som är högre än omgivningen (`geo/terrain.ts`, `uplandAt` i
+ * `engine/world.ts`). Regionen är grov: fjällkedjan och de högre delarna av norra
  * Dalarna och Värmland (Branäs, Sälen, Idre), Härjedalen, Jämtlandsfjällen och Lappland. Tolkningen är generös; polygonens östra kant går
  * ungefär där fjällnära skog övergår i lägre land. Den västra kanten följer inte riksgränsen utan tar med de närmaste norska fjällen.
  * Punkterna är [lat, lon].

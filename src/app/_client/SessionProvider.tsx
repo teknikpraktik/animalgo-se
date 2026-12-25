@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { openFreeMap } from "@/geo/blockers";
 import { loadEnvironment } from "@/geo/environment";
+import { demFetcher } from "@/geo/terrain";
 import { cachedFetcher } from "@/play/tile-cache";
 import { WalkSession, type WalkView } from "@/play/session";
 import { Repo } from "@/storage/repo";
@@ -34,10 +35,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const db = await appDb();
       const ofm = openFreeMap();
       const tile = cachedFetcher(db, ofm.tile, ofm.version);
+      // Höjddata för höglänt terräng (renen), i samma lokala cache; nyckeln har en egen version.
+      const dem = cachedFetcher(db, demFetcher(), () => Promise.resolve("dem-terrarium"));
       session = new WalkSession({
         geo: typeof navigator !== "undefined" ? navigator.geolocation : undefined,
         repo: db ? new Repo(db) : null,
-        loadEnv: (c, r) => loadEnvironment(c, r, tile),
+        loadEnv: (c, r) => loadEnvironment(c, r, tile, dem),
         motion: createMotionSource(),
         wakeLock: "wakeLock" in navigator ? { request: () => (navigator as Navigator & { wakeLock: { request(t: "screen"): Promise<{ release(): Promise<void> }> } }).wakeLock.request("screen") } : undefined,
         build: BUILD_ID,

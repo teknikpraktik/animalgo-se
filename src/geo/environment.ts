@@ -3,6 +3,7 @@ import { decodeFeatures, type MvtFeature } from "./mvt";
 import type { TileFetcher } from "./blockers";
 import { MAJOR_ROAD_CLASSES, ROAD_CLEARANCE_M } from "./point-check";
 import { tileRange } from "./blockers";
+import { loadTerrain, type Terrain } from "./terrain";
 
 /**
  * Miljöuppslag ur samma vektortiles som kartan (spec: Djur och spelvärld → Miljö; OpenMapTiles-schema): habitat för arternas vikter,
@@ -44,6 +45,8 @@ export interface Environment {
   buildingDistM(p: LatLon, maxM: number): number;
   /** I bebyggelse: i en byggnad eller på bostads-, industri- eller annan tätortsmark, även om där också finns gräs (habitat ger då gräs). */
   inUrban(p: LatLon): boolean;
+  /** Hur mycket högre platsen är än omgivningen (m, `geo/terrain.ts`), eller null utan höjddata. Renen (2026-12-25). */
+  prominenceM?(p: LatLon): number | null;
   /** Antal objekt (för diagnostik). */
   size: number;
 }
@@ -115,7 +118,7 @@ function ringAreaM2(r: Ring): number {
 /** Prioritet när flera ytor överlappar (det mest specifika vinner). */
 const HABITAT_ORDER: Habitat[] = ["water", "wetland", "forest", "park", "field", "grass", "urban"];
 
-export function makeEnvironment(features: MvtFeature[]): Environment {
+export function makeEnvironment(features: MvtFeature[], terrain?: Terrain | null): Environment {
   const polys = new Map<string, PolyRec[]>();
   const lines = new Map<string, LineRec[]>();
   const key = (i: number, j: number) => `${i},${j}`;
@@ -210,11 +213,16 @@ export function makeEnvironment(features: MvtFeature[]): Environment {
     forestWithin: (p, r) => polyDist(p, "forest", r) <= r,
     buildingDistM: (p, maxM) => polyDist(p, "building", maxM),
     inUrban: (p) => containing(p).some((r) => r.kind === "urban" || r.kind === "building"),
+    prominenceM: (p) => terrain?.prominenceM(p) ?? null,
   };
 }
 
-/** Miljön runt en punkt ur vektortiles (z14). Null om någon ruta inte kunde hämtas (då spawnar inga djur där). */
-export async function loadEnvironment(center: LatLon, radiusM: number, fetchTile: TileFetcher): Promise<Environment | null> {
+/**
+ * Miljön runt en punkt ur vektortiles (z14). Null om någon ruta inte kunde hämtas (då spawnar inga djur där). Med `fetchDem` läses även
+ * höjddata (höglänt terräng för renen); saknas den räknas bara fjällregionen, och bara arter som kräver höglänt terräng påverkas.
+ */
+export async function loadEnvironment(center: LatLon, radiusM: number, fetchTile: TileFetcher, fetchDem?: TileFetcher): Promise<Environment | null> {
+  const terrain = fetchDem ? loadTerrain(center, radiusM, fetchDem) : Promise.resolve(null);
   const r = tileRange(center, radiusM, ENV_ZOOM);
   const feats: MvtFeature[] = [];
   for (let x = r.x0; x <= r.x1; x++) for (let y = r.y0; y <= r.y1; y++) {
@@ -222,7 +230,7 @@ export async function loadEnvironment(center: LatLon, radiusM: number, fetchTile
     try { buf = await fetchTile(ENV_ZOOM, x, y); } catch { return null; }
     if (buf) feats.push(...decodeFeatures(buf, ENV_ZOOM, x, y, ENV_LAYERS));
   }
-  return makeEnvironment(feats);
+  return makeEnvironment(feats, await terrain);
 }
 
 /** Säker plats för ett djur (spec: Säkerhet för barn): inte i vatten/byggnad, inte nära större väg/järnväg eller vatten, inom `maxWalkM` från gångbar linje. */

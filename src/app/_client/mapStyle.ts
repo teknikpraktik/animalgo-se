@@ -1,5 +1,6 @@
 // Origin: teknikpraktik/solosurvival@033a121 src/app/_client/mapStyle.ts (omskriven: ljus friluftsstil med terrängskuggning)
 import type { StyleSpecification } from "maplibre-gl";
+import { DEM_URL } from "@/geo/terrain";
 
 /**
  * Ljus friluftskarta för dagsljus. Data från OpenFreeMap (OpenMapTiles-schema, OpenStreetMap), samma tiles som spelets miljö läser, så att
@@ -17,7 +18,7 @@ export const MAP_ATTRIBUTION = { text: "© OpenStreetMap · OpenFreeMap · © Op
 export const OMT_TILEJSON = "https://tiles.openfreemap.org/planet";
 export const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 /** Terrain Tiles (terrarium-kodade PNG, 256 px, CORS öppet). */
-export const DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+export const DEM_TILES = DEM_URL;
 /** Myrens streckmönster ritas i koden (inga sprites att hämta), se `marshPattern`. */
 export const MARSH_PATTERN = "marsh";
 

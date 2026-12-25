@@ -134,12 +134,14 @@ Spelet har 16 svenska arter och ett hemligt djur. Miljön styr vilka arter som k
 | Tjäder | vanlig | skog | gryning, dag | – |
 | Utter | vanlig | nära vatten | skymning | vattenzon (även bäckar) |
 | Älg | ovanlig | skog, våtmark | gryning, skymning | – |
-| Ren | ovanlig | fjäll, gräs, våtmark | gryning, skymning | höglänt terräng |
+| Ren | ovanlig | fjäll, gräs, våtmark | gryning, skymning | höglänt terräng: fjällen, eller minst 20 m högre än omgivningen (toppen av en backe) |
 | Havsörn | sällsynt | nära stora vatten | dag | kust eller sjö på minst 50 ha |
 | Lodjur | mycket sällsynt | skog | skymning | reservatsnivå 4 |
 | Varg | mycket sällsynt | skog | skymning | reservatsnivå 4 |
 | Brunbjörn | mycket sällsynt | skog | dag, skymning | reservatsnivå 5 |
 | Mammut | hemlig | natur i reservatet | dygnet runt | ett reservat på nivå 6 |
+
+Höglänt terräng räknas ur samma höjddata som kartans terrängskuggning (Terrain Tiles, EU-DEM, zoom 12): platsens höjd jämförs med medelhöjden på en ring 400 m runt den. Toppen av Bryngfjordsbacken i Karlstad (34 m fallhöjd) räcker. Utan höjddata gäller bara fjällregionen.
 
 Sex arter har sällsynta varianter (svart ekorre, vit skogshare, stor rådjursbock, mörk räv, stor älgtjur, vit ren), som markeras i Mina djur.
 
