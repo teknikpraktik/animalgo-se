@@ -48,7 +48,7 @@ export interface Animal {
   /** Strövande för ett stört djur: mål (eller paus till `untilMs`). */
   roam?: { target?: LatLon; untilMs: number; n: number };
   /** Går sin väg efter ett foto. */
-  leave?: { target: LatLon; leftM: number };
+  leave?: { target: LatLon; leftM: number; mps?: number };
 }
 
 export interface EngineState {
@@ -185,9 +185,15 @@ export class WorldEngine {
     // Mammuten stannar kvar efter ett foto och går att fota igen (samma individ).
     if (isSecret(a.species)) return false;
     a.disturbed = true;
+    this.walkOff(a, player, t);
+    return true;
+  }
+
+  /** Går bort från `from` (spelaren, eller där flykten började) och tonas bort på kartan. Ingen väg bort: försvinner där det står. */
+  private walkOff(a: Animal, from: LatLon, t: number, mps?: number): void {
     a.roam = undefined;
     const r = { rngState: hash32(a.seed, "leave", Math.floor(t / 1000)) };
-    const away = toLocal(player, a.pos), base = Math.atan2(away.x, away.y);
+    const away = toLocal(from, a.pos), base = Math.atan2(away.x, away.y);
     const [l0, l1] = BEHAVIOR.leaveM, dist = l0 + (l1 - l0) * rand(r);
     let target: LatLon | null = null;
     for (const offDeg of [0, -40, 40, -80, 80, -120, 120]) {
@@ -196,9 +202,7 @@ export class WorldEngine {
       if (safeSpot(this.env, p, SPAWN.maxFromWalkM) && !this.env.segmentBlocked(a.pos, p)) { target = p; break; }
     }
     a.state = "leave";
-    // Ingen väg bort: djuret försvinner där det står (tonas bort på kartan).
-    a.leave = { target: target ?? a.pos, leftM: target ? dist : 0 };
-    return true;
+    a.leave = { target: target ?? a.pos, leftM: target ? dist : 0, mps };
   }
 
   /** Djur som syns på kartan. Mammuten syns i hela sitt reservat, oavsett avstånd. */
@@ -405,7 +409,7 @@ export class WorldEngine {
     const f = a.leave;
     if (!f || f.leftM <= 0) { this.gone(a, t, "left", ev); return; }
     const v = toLocal(a.pos, f.target), len = Math.hypot(v.x, v.y);
-    const step = Math.min(len, Math.max(BEHAVIOR.retreatMinMps, GAIT[a.species].mps[1] * BEHAVIOR.retreatFrac) * dt);
+    const step = Math.min(len, (f.mps ?? Math.max(BEHAVIOR.retreatMinMps, GAIT[a.species].mps[1] * BEHAVIOR.retreatFrac)) * dt);
     const next = len < 0.5 ? f.target : fromLocal(a.pos, { x: (v.x / len) * step, y: (v.y / len) * step });
     if (len < 0.5 || !this.okStep(a, a.pos, next)) { this.gone(a, t, "left", ev); return; }
     a.headingDeg = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360;
@@ -482,10 +486,20 @@ export class WorldEngine {
     a.flee = { target: best?.p ?? a.pos, leftM: best ? dist : 0, kind: "run", from: a.pos };
   }
 
-  /** Slutet på en springande flykt: djuret stannar vaksamt (och lämnar flyktvägen som spår) om det har flykter kvar, annars försvinner det. */
+  /**
+   * Slutet på en springande flykt: djuret stannar vaksamt (och lämnar flyktvägen som spår) om det har flykter kvar. Annars fortsätter det
+   * bort på kartan och tonas bort, i stället för att bara försvinna där det slutade springa (Per 2026-12-25, fälttest: älgen var plötsligt borta).
+   */
   private endRun(a: Animal, t: number, ev: EngineEvent[]): void {
     a.flees = (a.flees ?? 0) + 1;
-    if (a.flees >= EASE[SPECIES[a.species].rarity].flees || a.flee?.kind !== "run") { this.gone(a, t, "fled", ev); return; }
+    if (a.flee?.kind !== "run") { this.gone(a, t, "fled", ev); return; }
+    if (a.flees >= EASE[SPECIES[a.species].rarity].flees) {
+      const from = a.flee.from ?? a.pos;
+      a.flee = undefined;
+      // I halv flyktfart, så att man ser det springa undan medan det tonas bort.
+      this.walkOff(a, from, t, SPECIES[a.species].fleeMps / 2);
+      return;
+    }
     const from = a.flee.from;
     a.flee = undefined;
     a.state = "alert";

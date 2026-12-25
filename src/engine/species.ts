@@ -159,8 +159,8 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     habitat: { forest: 1, edge: 0.3, wetland: 0.3 },
     active: { dusk: 1, night: 0.6, dawn: 0.7, day: 0.1 },
     needs: { minLevel: 4 },
-    // 57 m (förut 80) blir 40 m efter EASE (0,7): med fotoavståndet 20 m ska vargen gå att fota i gångtakt (2026-12-24).
-    detectionM: 57, photoM: 45, skittish: 0.8, walkMps: 1.2, fleeMps: 9, heightM: 0.8, lifetimeS: L.very_rare,
+    // 80 m igen (2026-12-25), som före fotoavståndet 20 m (då 57 m); blir 56 m efter EASE (0,7).
+    detectionM: 80, photoM: 45, skittish: 0.8, walkMps: 1.2, fleeMps: 9, heightM: 0.8, lifetimeS: L.very_rare,
   },
   brown_bear: {
     id: "brown_bear", rarity: "very_rare", escape: "run",

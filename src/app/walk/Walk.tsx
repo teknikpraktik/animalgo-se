@@ -4,7 +4,6 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelForArea } from "@/engine/levels";
-import { PHOTO } from "@/engine/config";
 import { cameraCloseReason, shutterState } from "@/play/cameraRules";
 import { photoRange, isSecret, SPECIES, type SpeciesId } from "@/engine/species";
 import type { PhotoPreview, PhotoResult, WalkSummary } from "@/play/session";
@@ -114,9 +113,8 @@ export function Walk() {
         ctx.session.logEvent("camera_lost", { id: camera.id, state: c?.state ?? "missing", distM: c ? Math.round(c.distM) : null });
         setCamera(null);
         // Texter som nämner 20 m visas inte för mammuten (eget fotoavstånd).
-        setToast(c && isSecret(c.species) ? t("camera.lostNear") : t("camera.lost", { m: PHOTO.rangeM }));
+        // Ingen textruta (Per 2026-12-25); rösten säger till.
         helpRef.current("camera_lost");
-        setTimeout(() => setToast(null), 4000);
         return;
       }
       const sp = SPECIES[c.species];
@@ -293,15 +291,14 @@ export function Walk() {
       {v.stage === "walking" && v.env === "missing" && <div className="toast" role="alert">{t("walk.envMissing")}</div>}
       {v.storage === "none" && <div className="toast" role="alert">{t("walk.noStorage")}</div>}
       {toast && <div className="toast good" role="status" data-testid="reserve-toast">{toast}</div>}
-      {hint && !toast && !pickedAnimal && <button className="toast hint" onClick={() => setHint(null)} data-testid="hint">{hint}</button>}
-      {/* Skärmläsare: tipset läses upp (knappen ovan är inte en levande region). */}
+      {/* Inga textinstruktioner på skärmen (Per 2026-12-25: barnen kan oftast inte läsa; rösten och bilderna räcker). Tipset och rösten
+          finns bara för skärmläsare, som en dold levande region. */}
       <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
       {pickedAnimal && (
         <button className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} onClick={() => setPicked(null)} data-testid="animal-card">
           {isSecret(pickedAnimal.species) && <><i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /></>}
           <b>{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
-          <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : isSecret(pickedAnimal.species) ? t(pickedAnimal.distM <= photoRange(pickedAnimal.species).rangeM ? "animal.tip.nearEnough" : "animal.tip.closer") : t(`animal.tip.${stateOf(pickedAnimal)}`, { m: PHOTO.rangeM })}</span>
         </button>
       )}
 
@@ -389,7 +386,6 @@ export function Walk() {
         <CameraView target={target} orientation={camera.orientation} canShoot={shutter.canShoot}
           blockedReason={shutter.blocked === "gps" ? t("walk.gpsTooWeak") : null}
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)}
-          message={hint ?? toast}
           onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; watchFrame(inFrame); }} />
       )}
       {moment && (() => {

@@ -301,7 +301,9 @@ export function CameraView(props: {
           <span className="sr-only" role="status">{t(`camera.turn.${turn}`)}</span>
         </div>
       )}
-      {!error && (props.message || props.blockedReason || (hint === "out" && !turn) || hint === "searching") && <div className="cam-hint" role="status" data-testid="cam-hint">{props.message ?? props.blockedReason ?? (hint === "out" ? t("camera.outOfFrame") : t("camera.searching"))}</div>}
+      {/* Bara status (för svag GPS), inga instruktioner (Per 2026-12-25); pilarna visar vart man ska vända telefonen. */}
+      {!error && props.blockedReason && <div className="cam-hint" role="status" data-testid="cam-hint">{props.blockedReason}</div>}
+      <span className="sr-only" role="status">{!error && hint === "out" && !turn ? t("camera.outOfFrame") : !error && hint === "searching" ? t("camera.searching") : ""}</span>
       <div className="cam-bottom">
         <button className="xbtn" onClick={props.onClose} aria-label={t("camera.close")}>✕</button>
         <button className="shutter" onClick={shoot} disabled={!props.canShoot || !!error || busy} aria-label={t("camera.shutter")} data-testid="shutter" />
