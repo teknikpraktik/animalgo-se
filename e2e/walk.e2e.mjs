@@ -111,10 +111,11 @@ try {
     }
   }
   check("gå fram i gångtakt ger aktiv kameraknapp", !!target);
-  if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer inom 20 m, utan att stå still (Per)", d > 6 && d <= 20.5, `${Math.round(d)} m`); }
+  if (target) { const d = (await view()).animals.find((x) => x.id === target.id)?.distM ?? 0; check("kameraknappen kommer inom 30 m, utan att stå still (Per)", d > 6 && d <= 30.5, `${Math.round(d)} m`); }
   if (target) {
     // Tips första gången ett djur syns, och kortet när man trycker på djuret (arten är okänd tills den fotograferats).
-    check("tips visas första gången ett djur syns", (await page.getByTestId("hint").count()) > 0 || (await page.evaluate(() => localStorage.getItem("animal-go.hint.animal"))) === "1");
+    // Inga textinstruktioner på skärmen (Per 2026-12-25); tipset finns bara för skärmläsare.
+    check("inga tipsrutor på skärmen", (await page.locator(".toast.hint:not(.intro-offer)").count()) === 0);
     await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).click({ force: true });
     const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
     check("tryck på djuret visar ett kort (okänt djur, avstånd)", /Okänt/.test(card) && /m bort/.test(card), card.replace(/\n/g, " · "));

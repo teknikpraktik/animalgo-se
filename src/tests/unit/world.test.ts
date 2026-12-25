@@ -228,9 +228,9 @@ describe("motorn: budget, upptäckt och flykt", () => {
     const a = { id: "x", species: "hedgehog" as SpeciesId, seed: 1, cell: cellOf(home), window: windowOf(T0), n: 0, home, pos: home, headingDeg: 0, state: "graze" as const, alarm: 0, disturbed: true, appearedAtMs: T0 };
     expect(e.canPhotograph(a, simPoint(500, -500 - (PHOTO.rangeM - 1)))).toBe(true);
     expect(e.canPhotograph(a, simPoint(500, -500 - (PHOTO.rangeM + 1)))).toBe(false);
-    // Fotoavståndet 20 m (2026-12-24): kameraknappen visas vid 19 m men inte vid 21 m.
-    expect(e.canPhotograph(a, simPoint(500, -519))).toBe(true);
-    expect(e.canPhotograph(a, simPoint(500, -521))).toBe(false);
+    // Fotoavståndet 30 m igen (2026-12-25): kameraknappen visas vid 29 m men inte vid 31 m.
+    expect(e.canPhotograph(a, simPoint(500, -529))).toBe(true);
+    expect(e.canPhotograph(a, simPoint(500, -531))).toBe(false);
   });
   it("skygga djur (Per): en räv står inte still när man står nära, den går undan", () => {
     const s = newEngineState(T0), e = new WorldEngine(s, env), home = simPoint(500, -500);
@@ -266,7 +266,7 @@ describe("motorn: budget, upptäckt och flykt", () => {
     expect(ev.some((x) => x.type === "gone" && x.id === "deer" && x.reason === "left")).toBe(true);
     expect(far).toBeGreaterThan(45);
   });
-  it("ett djur som springer iväg stannar en kort bit bort med flyktvägen som spår; sista gången försvinner det (ovanligt: 2 flykter)", () => {
+  it("ett djur som springer iväg stannar en kort bit bort med flyktvägen som spår; sista gången går det bort på kartan och tonas bort (ovanligt: 2 flykter)", () => {
     const r = approach("run", "wild_boar", 5);
     expect(r.fledAt).not.toBeNull();
     let t = r.t;
@@ -280,16 +280,19 @@ describe("motorn: budget, upptäckt och flykt", () => {
     expect(far).toBeGreaterThan(BEHAVIOR.fleeDistM[0] - 5);
     expect(far).toBeLessThan(BEHAVIOR.fleeDistM[1] + 5);
     expect(r.e.trails(me).some((x) => x.id === "test")).toBe(true);
-    // Spring rakt mot det igen: nu försvinner det.
-    let p = me;
+    // Spring rakt mot det igen: nu springer det, och sedan går det vidare bort på kartan (tonas bort) i stället för att bara försvinna (Per 2026-12-25).
+    let p = me, leaveFrom: LatLon | null = null, leaveTo: LatLon | null = null;
     for (let i = 0; i < 120 && r.e.s.active.find((x) => x.id === "test")?.state !== "gone" && r.e.s.active.some((x) => x.id === "test"); i++) {
       t += 1000;
       const v = r.e.s.active.find((x) => x.id === "test")!;
+      if (v.state === "leave") { leaveFrom ??= v.pos; leaveTo = v.pos; }
       if (v.state !== "flee" && haversineM(p, v.pos) > 8) { const k = 2 / haversineM(p, v.pos); p = { lat: p.lat + (v.pos.lat - p.lat) * k, lon: p.lon + (v.pos.lon - p.lon) * k }; }
       r.e.step({ tMs: t, pos: p, tempo: "run", posOk: true, tempoFromMotion: true });
     }
     const after = r.e.s.active.find((x) => x.id === "test");
     expect(after === undefined || after.state === "gone").toBe(true);
+    expect(leaveFrom).not.toBeNull();
+    expect(haversineM(leaveFrom!, leaveTo!)).toBeGreaterThan(10);
   });
   it("ett sällsynt djur som springer iväg första gången stannar en bit bort och försvinner inte (2 flykter)", () => {
     const r = approach("run", "lynx", 5);

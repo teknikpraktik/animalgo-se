@@ -187,16 +187,16 @@ describe("mammuten i motorn", () => {
     expect(e.canPhotograph(hare, fromLocal(m.pos, { x: 0, y: PHOTO.rangeM + 1 }))).toBe(false);
   });
 
-  it("fotoavstånd per art: mammuten 100/120 m, skarp till 100 m; övriga 20/30 m", () => {
+  it("fotoavstånd per art: mammuten 100/120 m, skarp till 100 m; övriga 30/35 m", () => {
     expect(photoRange("mammoth")).toMatchObject({ rangeM: 100, closeM: 120 });
     expect(photoRange("hare")).toMatchObject({ rangeM: PHOTO.rangeM, closeM: PHOTO.rangeM + PHOTO.closeExtraM });
-    expect(photoRange("wolf").rangeM).toBe(20);
+    expect(photoRange("wolf").rangeM).toBe(30);
     const close = (sp: "mammoth" | "moose", d: number) => cameraCloseReason({ state: "graze", distM: d }, "walk", photoRange(sp).closeM);
     expect(close("mammoth", 115)).toBeNull();
     expect(close("mammoth", 120)).toBeNull();
     expect(close("mammoth", 120.5)).toBe("far");
-    expect(close("moose", 29)).toBeNull();
-    expect(close("moose", 31)).toBe("far");
+    expect(close("moose", 34)).toBeNull();
+    expect(close("moose", 36)).toBe("far");
   });
 
   it("knappen: ett ofotat vanligt djur inom 20 m går före mammuten, annars mammuten", () => {

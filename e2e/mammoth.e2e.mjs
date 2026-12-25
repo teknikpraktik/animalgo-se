@@ -144,8 +144,12 @@ try {
     }
     return (await mammoth()).distM;
   };
+  // Vanliga djur inom fotoavståndet (30 m) går före mammuten (regeln i pickPhotoTarget, testas i mammoth.test.ts). Här ska bara mammuten
+  // fotograferas, så de andra djuren i närheten tas bort ur testvärlden.
+  const onlyMammoth = () => page.evaluate(() => { const e = window.__animalGo.engine; if (e) e.s.active = e.s.active.filter((a) => a.species === "mammoth"); });
   const shoot = async (dM, file) => {
     const d = await walkTo(dM);
+    await onlyMammoth();
     for (let i = 0; i < 5; i++) await fix(p, 300);
     const v = await view();
     check(`kameraknappen gäller mammuten på ${dM} m`, v.photoTarget?.id === m.id && v.photoTarget.ready, `${Math.round(d)} m, mål ${v.photoTarget?.id ?? "inget"}`);
