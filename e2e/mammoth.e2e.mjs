@@ -1,4 +1,4 @@
-// Det hemliga platinadjuret (2026-12-24) i headless Chromium: testprofilen med ett reservat på nivå 6, inget namn före första fotot
+// Det hemliga diamantdjuret (2026-12-24) i headless Chromium: testprofilen med ett reservat på nivå 6, inget namn före första fotot
 // (startsidan, hjälpen, Mina reservat, kartan, Mina djur), inflyttningen, kameran på 100, 50, 20 och 10 m, fotot och räknaren 16/16 + 1.
 // GPS:en är mockad som i walk.e2e.mjs (injektion med simulerad klocka). Skärmbilder till PR:en i e2e/out/mammoth.
 import { destPoint } from "./geo.mjs";
@@ -76,6 +76,8 @@ try {
   await page.goto(base + "/fieldbook");
   await page.getByTestId("fb-secret").waitFor({ timeout: 10000 });
   check("Mina djur före: \"Hemligt djur\" och frågetecken", /Hemligt djur/.test(await page.getByTestId("fb-secret").innerText()));
+  const gem = await page.getByTestId("fb-secret").evaluate((el) => ({ gem: !!el.querySelector(".gem .fbsecret-q"), sparks: el.querySelectorAll(".spark").length, img: el.querySelectorAll("img").length, border: getComputedStyle(el).backgroundImage.includes("conic-gradient") }));
+  check("diamantrutan: slipad diamant med frågetecken, gnistor och skimrande kant, ingen bild", gem.gem && gem.sparks === 3 && gem.img === 0 && gem.border, JSON.stringify(gem));
   await noName("Mina djur");
   await page.screenshot({ path: `${OUT}/02-list-before.png`, fullPage: true });
 
@@ -100,12 +102,15 @@ try {
   check("mammuten finns på kartan", !!m, m ? `${Math.round(m.distM)} m bort` : "");
   const marker = page.locator('[data-testid="animal"][data-rarity="legendary"]');
   await marker.waitFor({ timeout: 5000 }).catch(() => undefined);
-  check("på kartan: en stor platinaring med frågetecken", (await marker.count()) === 1 && (await marker.getAttribute("data-known")) === "0" && ((await marker.boundingBox())?.width ?? 0) >= 56);
+  check("på kartan: en stor diamantring med frågetecken", (await marker.count()) === 1 && (await marker.getAttribute("data-known")) === "0" && ((await marker.boundingBox())?.width ?? 0) >= 56);
   await noName("kartan");
   await page.screenshot({ path: `${OUT}/03-map-moved-in.png` });
   await marker.dispatchEvent("click"); // kan ligga utanför bilden (hemmet beror på profilens id)
   const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
   check("kortet: \"Okänt jättedjur\"", /Okänt jättedjur/.test(card), card.replace(/\n/g, " · "));
+  const cardBox = await page.getByTestId("animal-card").boundingBox();
+  check("kortet på kartan har diamanttema och ligger i bild nertill", ((await page.getByTestId("animal-card").getAttribute("class"))?.includes("diamond") ?? false) && !!cardBox && cardBox.y > 400 && cardBox.width > 300, JSON.stringify(cardBox));
+  await page.getByTestId("animal-card").screenshot({ path: `${OUT}/03b-map-card.png` }).catch((e) => check("skärmbild av kortet", false, String(e)));
   await noName("djurkortet");
   await page.mouse.click(60, 300);
 
@@ -161,12 +166,12 @@ try {
   await shoot(10, "07-camera-10m.png");
   const seen = page.evaluate(() => new Promise((ok) => {
     const t0 = performance.now();
-    const look = () => { const n = document.querySelector(".pm-label.named.platinum .pm-name"); if (n) return ok(n.textContent); if (performance.now() - t0 > 5000) return ok(""); requestAnimationFrame(look); };
+    const look = () => { const n = document.querySelector(".pm-label.named.diamond .pm-name"); if (n) return ok(n.textContent); if (performance.now() - t0 > 5000) return ok(""); requestAnimationFrame(look); };
     look();
   }));
   await page.getByTestId("shutter").click();
   const named = await seen;
-  check("fotoögonblicket visar namnet med platinaring", named === "Mammut", named);
+  check("fotoögonblicket visar namnet med diamantring", named === "Mammut", named);
   await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
   await page.screenshot({ path: `${OUT}/08-result.png` });
   await page.getByTestId("result-ok").click();
@@ -180,7 +185,7 @@ try {
   const after = await page.getByTestId("fb-secret").innerText();
   check("Mina djur efter fotot: bild och namn", /Mammut/.test(after) && (await page.getByTestId("fb-secret").locator("img").count()) === 1, after.replace(/\n/g, " "));
   const fbHead = await page.getByTestId("fieldbook-head").innerText();
-  check("räknaren: av 16 och \"+1\" i platina", /av 16 arter/.test(fbHead) && !/17/.test(fbHead) && (await page.getByTestId("fb-plus").innerText()) === "+1", fbHead.replace(/\n/g, " "));
+  check("räknaren: av 16 och \"+1\" i diamant", /av 16 arter/.test(fbHead) && !/17/.test(fbHead) && (await page.getByTestId("fb-plus").innerText()) === "+1", fbHead.replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/09-list-after-photo.png`, fullPage: true });
 
   // Alla 16 vanliga arter och mammuten fotade: 16/16 + 1, aldrig 17/16.

@@ -10,8 +10,8 @@ import { useWalkView } from "../_client/SessionProvider";
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
 const MINS = LEVELS.minAreaM2 as readonly number[];
-/** Samma färger som reservaten på kartan (GameMap), nivå 0–6. Nivå 6 är platina. */
-export const LEVEL_COLOR = ["#b4f57c", "#a6f06c", "#8fe85a", "#ffd84a", "#ffc94a", "#ffb347", "#dfeaf2"] as const;
+/** Samma färger som reservaten på kartan (GameMap), nivå 0–6. Nivå 6 är diamant. */
+export const LEVEL_COLOR = ["#b4f57c", "#a6f06c", "#8fe85a", "#ffd84a", "#ffc94a", "#ffb347", "#c8f0ff"] as const;
 /** En fotbollsplan, 105 × 68 m. */
 const PITCH_M: [number, number] = [105, 68];
 

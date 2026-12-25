@@ -297,7 +297,8 @@ export function Walk() {
       {/* Skärmläsare: tipset läses upp (knappen ovan är inte en levande region). */}
       <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
       {pickedAnimal && (
-        <button className="animalcard" onClick={() => setPicked(null)} data-testid="animal-card">
+        <button className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} onClick={() => setPicked(null)} data-testid="animal-card">
+          {isSecret(pickedAnimal.species) && <><i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /></>}
           <b>{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
           <span className="muted">{pickedAnimal.caught ? t("animal.tip.caught") : isSecret(pickedAnimal.species) ? t(pickedAnimal.distM <= photoRange(pickedAnimal.species).rangeM ? "animal.tip.nearEnough" : "animal.tip.closer") : t(`animal.tip.${stateOf(pickedAnimal)}`, { m: PHOTO.rangeM })}</span>
@@ -398,7 +399,7 @@ export function Walk() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={moment.url} alt="" />
             <div className="pm-flash" />
-            <div className={`pm-label ${moment.named ? "named" : ""} ${moment.named && ring ? "ring" : ""} ${moment.named && moment.r && isSecret(moment.r.species) ? "platinum" : ""}`}>
+            <div className={`pm-label ${moment.named ? "named" : ""} ${moment.named && ring ? "ring" : ""} ${moment.named && moment.r && isSecret(moment.r.species) ? "diamond" : ""}`}>
               <span className="pm-q">?</span>
               {moment.r && <span className="pm-name">{t(`species.${moment.r.species}`)}</span>}
             </div>

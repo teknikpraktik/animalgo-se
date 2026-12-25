@@ -87,7 +87,7 @@ export function Home() {
   // I webbläsarläge varnas en gång per sidvisning innan en ny promenad (spec: varnar i Safari-läge).
   const start = () => (!standalone && !going ? setWarn(true) : void go());
 
-  // Räknaren är av de 16 vanliga arterna; det hemliga djuret visas som "+1" i platina, aldrig som 17/16.
+  // Räknaren är av de 16 vanliga arterna; det hemliga djuret visas som "+1" i diamant, aldrig som 17/16.
   const found = (v?.collection.species ?? []).filter((id) => !isSecret(id)).length;
   const secretFound = (v?.collection.species ?? []).some(isSecret);
   const individuals = v?.collection.individuals ?? 0;

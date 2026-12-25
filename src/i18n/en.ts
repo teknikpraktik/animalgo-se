@@ -360,7 +360,7 @@ export const en: Record<MessageKey, string> = {
   "fieldbook.class.uncommon": "Uncommon",
   "fieldbook.class.rare": "Rare",
   "fieldbook.class.very_rare": "Very rare",
-  "fieldbook.class.legendary": "Platinum – secret animal",
+  "fieldbook.class.legendary": "Diamond – secret animal",
 
   "settings.switchWhileWalking": "A walk is in progress. It will be paused and saved, and you can continue it when you switch back. Switch profile?",
   "settings.advanced": "Field test and more",

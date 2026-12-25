@@ -76,18 +76,21 @@ export function FieldBookPage() {
               </button>
             );
           })}
-          {/* Det hemliga djuret (2026-12-24): sist, en platinaruta med bara ett frågetecken tills det är fotograferat. Ingen bild, silhuett
+          {/* Det hemliga djuret (2026-12-24): sist, en diamantruta med bara ett frågetecken tills det är fotograferat. Ingen bild, silhuett
               eller namn i förväg, inte heller i skärmläsartext eller data-attribut; bilden läses inte in förrän det är fotat. */}
           {fb.secrets.map((e, i) => e.found ? (
-            <button key="secret" className="fbcell found r-legendary" onClick={() => setOpen(e)} data-testid="fb-secret">
+            <button key="secret" className="fbcell found r-legendary diamondcard" onClick={() => setOpen(e)} data-testid="fb-secret">
+              <i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /><i className="spark s3" aria-hidden="true" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {manifest?.species[e.species] && <img src={manifest.species[e.species]!.views.side.calm.src} alt="" />}
               <span className="fbname">{t(`species.${e.species}`)}</span>
               <span className="fbcount">{t(`fieldbook.individuals.${plural(e.individuals)}`, { n: e.individuals })}</span>
             </button>
           ) : (
-            <div key={`secret${i}`} className="fbcell missing secret r-legendary" data-testid="fb-secret">
-              <span className="fbsecret-q" aria-hidden="true">?</span>
+            <div key={`secret${i}`} className="fbcell missing secret r-legendary diamondcard" data-testid="fb-secret">
+              <i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /><i className="spark s3" aria-hidden="true" />
+              {/* En slipad diamant med frågetecknet i (dekor, inte en kontur av djuret). */}
+              <span className="gem" aria-hidden="true"><span className="fbsecret-q">?</span></span>
               <span className="fbcount">{v?.secretHere ? t("fieldbook.secretHere") : t("fieldbook.secret")}</span>
             </div>
           ))}

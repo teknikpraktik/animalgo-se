@@ -16,7 +16,7 @@ export const WORLD = {
 } as const;
 
 /**
- * Det hemliga platinadjuret, mammuten (2026-12-24). Flyttar in när ETT reservat når nivå 6 (SECRET_RESERVE_M2 i levels.ts; inte summan).
+ * Det hemliga diamantdjuret, mammuten (2026-12-24). Flyttar in när ETT reservat når nivå 6 (SECRET_RESERVE_M2 i levels.ts; inte summan).
  * Hemmet väljs i reservatet, helst `homeMinM`–`homeMaxM` från spelaren. Finns alltid när spelaren är i reservatet eller inom `presenceM`
  * från dess kant, utan mötesbudget och utanför taket för antalet djur. Hörs på `soundM` (andra djur 100 m). Hittas ingen plats görs ett
  * nytt försök efter `retryMs`.

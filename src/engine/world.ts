@@ -165,7 +165,7 @@ export interface Resident {
   home: LatLon;
   reserveId: string;
   since: number;
-  /** "secret": det hemliga platinadjuret (mammuten), när ett reservat nått MAMMOTH.reserveM2. */
+  /** "secret": det hemliga diamantdjuret (mammuten), när ett reservat nått MAMMOTH.reserveM2. */
   reason: "moved_in" | "level2" | "level3" | "level4" | "level5" | "secret";
 }
 

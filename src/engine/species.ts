@@ -12,7 +12,7 @@ export type SpeciesId =
   | "wolf" | "brown_bear" | "white_tailed_eagle"
   | "reindeer"
   | "mammoth";
-/** `legendary` (platina): bara det hemliga djuret, mammuten (SECRET_SPECIES). Lottas aldrig. */
+/** `legendary` (diamant): bara det hemliga djuret, mammuten (SECRET_SPECIES). Lottas aldrig. */
 export type Rarity = "common" | "uncommon" | "rare" | "very_rare" | "legendary";
 export type DayPhase = "dawn" | "day" | "dusk" | "night";
 /** Hur djuret flyr: springer, dyker undan i vatten (utter, bäver) eller lyfter (fåglar). */
@@ -186,7 +186,7 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 50, photoM: 30, skittish: 0.35, walkMps: 0.7, fleeMps: 6, heightM: 1.1, lifetimeS: L.uncommon,
     variants: [{ id: "white", chance: 0.03 }],
   },
-  // Det hemliga platinadjuret (2026-12-24): flyttar in när ett enskilt reservat når 250 ha (MAMMOTH.reserveM2). Lottas aldrig: finns
+  // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når 250 ha (MAMMOTH.reserveM2). Lottas aldrig: finns
   // inte i ALL_SPECIES. Lugn (motorn), aktiv dygnet runt i alla miljöer, 4 m hög i kameran.
   mammoth: {
     id: "mammoth", rarity: "legendary", escape: "run",
