@@ -48,8 +48,8 @@ function expectNatureHome(env: Environment, home: LatLon) {
 }
 const mammoths = (s: WalkSession) => s.getView().animals.filter((a) => a.species === "mammoth");
 
-describe("mammuten, det hemliga platinadjuret", () => {
-  it("finns inte bland de vanliga arterna och är platina, 4 m hög", () => {
+describe("mammuten, det hemliga diamantdjuret", () => {
+  it("finns inte bland de vanliga arterna och är diamant, 4 m hög", () => {
     expect(ALL_SPECIES).not.toContain("mammoth");
     expect(ALL_SPECIES.length).toBe(16);
     expect(SECRET_SPECIES).toEqual(["mammoth"]);

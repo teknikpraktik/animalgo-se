@@ -361,7 +361,7 @@ export const sv = {
   "fieldbook.class.uncommon": "Ovanlig",
   "fieldbook.class.rare": "Sällsynt",
   "fieldbook.class.very_rare": "Mycket sällsynt",
-  "fieldbook.class.legendary": "Platina – hemligt djur",
+  "fieldbook.class.legendary": "Diamant – hemligt djur",
 
   "settings.switchWhileWalking": "En promenad pågår. Den pausas och sparas, och du kan fortsätta den när du byter tillbaka. Byta profil?",
   "settings.advanced": "Fälttest och mer",

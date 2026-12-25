@@ -253,11 +253,11 @@ try {
   const head = await page.getByTestId("fieldbook-head").innerText({ timeout: 5000 });
   check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 16 arter fotograferade/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
   const found = page.locator(".fbcell.found");
-  // 16 vanliga arter (15 silhuetter) och sist det hemliga djuret: en platinaruta med bara ett frågetecken, ingen bild och inget namn.
+  // 16 vanliga arter (15 silhuetter) och sist det hemliga djuret: en diamantruta med bara ett frågetecken, ingen bild och inget namn.
   check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing:not(.secret)").count()) === 15);
   const secret = page.getByTestId("fb-secret");
   const secretHtml = await secret.evaluate((el) => el.outerHTML);
-  check("sist en platinaruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").last().getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth/i.test(secretHtml), secretHtml.slice(0, 200));
+  check("sist en diamantruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").last().getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth/i.test(secretHtml), secretHtml.slice(0, 200));
   check("räknaren är av 16, utan \"+1\"", /1 av 16|1\/16/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 0);
   const cellTxt = await found.first().innerText();
   const missTxt = await page.locator(".fbcell.missing").first().innerText();

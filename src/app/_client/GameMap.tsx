@@ -46,7 +46,7 @@ const ANIMAL_SNAP_M = 15;
 const PRINT_STEP_M = 6;
 const DOT_SVG = `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="#f4e9cf" stroke="#2b2f27" stroke-width="3"/></svg>`;
 
-/** Mammutens fotspår: mycket större än andra djurs (platina, 2026-12-24). */
+/** Mammutens fotspår: mycket större än andra djurs (diamant, 2026-12-24). */
 const GIANT_PRINT = 2.4;
 
 export interface MapAnimal { id: string; lat: number; lon: number; state: string; label: string; rarity: string; escape?: string; headingDeg?: number; known?: boolean; caught?: boolean; img?: string }
@@ -145,9 +145,9 @@ export default function GameMap(props: GameMapProps) {
       map.addLayer({ id: "acc", type: "fill", source: "acc", paint: { "fill-color": "#2f7fd8", "fill-opacity": 0.1 } });
       map.addSource("reserves", { type: "geojson", data: fc() });
       // Reservatet: ett ljust, klargrönt genomskinligt lager som syns tydligt också över skogens grönt (fälttest 1), med ljus kant.
-      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], 6, "#dfeaf2", 5, "#ffb347", 4, "#ffc94a", 3, "#ffd84a", 2, "#8fe85a", 1, "#a6f06c", "#b4f57c"], "fill-opacity": 0.5 } });
+      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], 6, "#c8f0ff", 5, "#ffb347", 4, "#ffc94a", 3, "#ffd84a", 2, "#8fe85a", 1, "#a6f06c", "#b4f57c"], "fill-opacity": 0.5 } });
       map.addLayer({ id: "reserves-glow", type: "line", source: "reserves", paint: { "line-color": "#f3ffe6", "line-width": 6, "line-opacity": 0.8 } });
-      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], 6, "#7f93a3", 5, "#a0522d", 4, "#b8860b", 3, "#b8860b", "#2e9a1e"], "line-width": ["match", ["get", "level"], 6, 4.5, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
+      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], 6, "#3aa6dc", 5, "#a0522d", 4, "#b8860b", 3, "#b8860b", "#2e9a1e"], "line-width": ["match", ["get", "level"], 6, 4.5, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
       map.addSource("closure", { type: "geojson", data: fc() });
       map.addLayer({ id: "closure", type: "fill", source: "closure", paint: { "fill-color": "#d9ffb8", "fill-opacity": 0 } });
       map.addSource("animal-prints", { type: "geojson", data: fc() });
