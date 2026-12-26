@@ -1109,434 +1109,434 @@
     "side": {
      "calm": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "alert": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "rest": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      }
     },
     "quarter": {
      "calm": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "alert": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "rest": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      }
     },
     "front": {
      "calm": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "alert": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "rest": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      }
     },
     "back": {
      "calm": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "alert": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      },
      "rest": {
       "src": "/animals/perch/side.webp",
-      "aspect": 2.738
+      "aspect": 1.976
      }
     }
    },
-   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
-   "placeholder": true
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   },
   "pike": {
    "views": {
     "side": {
      "calm": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "alert": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "rest": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      }
     },
     "quarter": {
      "calm": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "alert": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "rest": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      }
     },
     "front": {
      "calm": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "alert": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "rest": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      }
     },
     "back": {
      "calm": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "alert": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      },
      "rest": {
       "src": "/animals/pike/side.webp",
-      "aspect": 4.972
+      "aspect": 2.89
      }
     }
    },
-   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
-   "placeholder": true
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   },
   "roach": {
    "views": {
     "side": {
      "calm": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "alert": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "rest": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      }
     },
     "quarter": {
      "calm": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "alert": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "rest": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      }
     },
     "front": {
      "calm": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "alert": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "rest": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      }
     },
     "back": {
      "calm": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "alert": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      },
      "rest": {
       "src": "/animals/roach/side.webp",
-      "aspect": 2.711
+      "aspect": 2.485
      }
     }
    },
-   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
-   "placeholder": true
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   },
   "bream": {
    "views": {
     "side": {
      "calm": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "alert": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "rest": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      }
     },
     "quarter": {
      "calm": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "alert": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "rest": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      }
     },
     "front": {
      "calm": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "alert": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "rest": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      }
     },
     "back": {
      "calm": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "alert": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      },
      "rest": {
       "src": "/animals/bream/side.webp",
-      "aspect": 1.739
+      "aspect": 1.921
      }
     }
    },
-   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
-   "placeholder": true
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   },
   "zander": {
    "views": {
     "side": {
      "calm": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "alert": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "rest": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      }
     },
     "quarter": {
      "calm": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "alert": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "rest": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      }
     },
     "front": {
      "calm": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "alert": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "rest": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      }
     },
     "back": {
      "calm": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "alert": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      },
      "rest": {
       "src": "/animals/zander/side.webp",
-      "aspect": 4.077
+      "aspect": 2.511
      }
     }
    },
-   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
-   "placeholder": true
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   },
   "brown_trout": {
    "views": {
     "side": {
      "calm": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "alert": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "rest": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      }
     },
     "quarter": {
      "calm": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "alert": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "rest": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      }
     },
     "front": {
      "calm": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "alert": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "rest": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      }
     },
     "back": {
      "calm": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "alert": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      },
      "rest": {
       "src": "/animals/brown_trout/side.webp",
-      "aspect": 3.156
+      "aspect": 2.665
      }
     }
    },
-   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
-   "placeholder": true
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   },
   "salmon": {
    "views": {
     "side": {
      "calm": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "alert": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "rest": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      }
     },
     "quarter": {
      "calm": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "alert": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "rest": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      }
     },
     "front": {
      "calm": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "alert": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "rest": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      }
     },
     "back": {
      "calm": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "alert": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      },
      "rest": {
       "src": "/animals/salmon/side.webp",
-      "aspect": 3.203
+      "aspect": 2.875
      }
     }
    },
-   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
-   "placeholder": true
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   }
  }
 }
