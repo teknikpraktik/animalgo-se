@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ALL_SPECIES, FISH_SPECIES, LAND_SPECIES } from "@/engine/species";
+import { ALL_SPECIES } from "@/engine/species";
 
 const root = path.join(import.meta.dirname, "..", "..", "..", "public");
 const manifest = JSON.parse(readFileSync(path.join(root, "animals", "manifest.json"), "utf8"));
@@ -24,11 +24,9 @@ describe("djurbilder (manifestet)", () => {
 });
 
 describe("riktiga bilder", () => {
-  it("alla arter har riktiga bilder med alla vyer och poser; platshållare bara för fiskarna, tills Pers ark finns", () => {
+  it("alla arter har riktiga bilder med alla vyer och poser; inga platshållare kvar", () => {
     const real = ALL_SPECIES.filter((id) => manifest.species[id].placeholder === false);
-    // Fiskarnas bilder kommer från Per (2026-12-26). Den här raden töms när de är importerade.
-    expect(ALL_SPECIES.filter((id) => !real.includes(id))).toEqual(FISH_SPECIES.filter((id) => manifest.species[id].placeholder !== false));
-    expect(LAND_SPECIES.filter((id) => !real.includes(id))).toEqual([]);
+    expect(ALL_SPECIES.filter((id) => !real.includes(id))).toEqual([]);
     for (const id of real) {
       const v = manifest.species[id].views;
       for (const view of ["side", "quarter", "front", "back"] as const) for (const pose of ["calm", "alert", "rest"] as const) {
