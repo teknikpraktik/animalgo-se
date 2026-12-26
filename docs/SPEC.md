@@ -165,7 +165,7 @@ Miljön slås upp i samma vektortiles som kartan (OpenFreeMap, OpenMapTiles-sche
 
 Fisk räknas som de andra djuren i samlingen: 23 arter, 16 på land och 7 fiskar (Per 2026-12-26). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
 
-- Man fiskar från land, minst 12 m och högst 80 m från ett vatten som är stort nog. Ligger positionen i vatten (is, brygga, GPS-fel) går det inte.
+- Man fiskar vid strandkanten, högst 10 m från ett vatten som är stort nog (fälttestet 2026-12-26; förut 12–80 m). En position i vattnet högst 10 m från stranden räknas som stranden (GPS-fel), och kastet går då ut från stranden. Längre ut i vattnet (is, båt) går det inte.
 - Nivå efter vattnets yta: minst 1 ha, 5 ha eller 10 ha. Havet räknas bara längs Östersjökusten (öster om longitud 13), som nivå 3. Bäckar, diken och bassänger räknas inte.
 
 | Fisk | Klass | Nappar i |
@@ -186,7 +186,7 @@ Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), 
 
 - Fiskeknappen syns vid en fiskeplats när ingen kameraknapp syns. Fiskevyn har kamerabilden i bakgrunden (vatten om kameran saknas). Man trycker på vattnet för att kasta: högre upp på skärmen når längre ut. Med kompass går kastet bara åt vattnet (högst 60° vid sidan), annars visas en pil. Testsidan finns under Diagnostik → Testa fiskevyn.
 - Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.
-- Man vevar in med veven (medurs). Fisken rusar ibland och tar lina; vevar man samtidigt stiger spänningen över gränsen och linan går av (barnläget: mätaren är förlåtande, men linan kan gå av även där). Vevar man inte alls tar fisken till slut all lina. Utan napp: efter en stund, eller när man vevat in, är kastet tomt.
+- Man vevar in med veven (medurs). Handtaget ligger under fingret, och en pil runt veven visar riktningen. Fisken rusar ibland och tar lina; vevar man samtidigt stiger spänningen över gränsen och linan går av (barnläget: mätaren är förlåtande, men linan kan gå av även där). Vevar man inte alls tar fisken till slut all lina. Utan napp: efter en stund, eller när man vevat in, är kastet tomt.
 - I land: artens namn och bild, och vad fångsten betydde för samlingen. I barnläget läses artnamnet upp. Fiskarna har inget läte; Om arten visar vattnet de nappar i.
 
 ### Deterministisk värld

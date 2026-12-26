@@ -68,46 +68,62 @@ describe("fiskeplatser", () => {
     expect(fishingTier({ areaM2: 100_000, cls: "lake", at: O })).toBe(3);
     expect(FISHING.tierM2).toEqual([10_000, 50_000, 100_000]);
   });
-  it("40 m från en sjö på 2,25 ha: fiskeplats nivå 1, kastet går mot sjön", () => {
-    const r = fishingAt(lake(150), at(75, -40));
+  it("8 m från en sjö på 2,25 ha: fiskeplats nivå 1, kastet går mot sjön", () => {
+    const r = fishingAt(lake(150), at(75, -8));
     expect(r.kind).toBe("spot");
     if (r.kind !== "spot") return;
     expect(r.tier).toBe(1);
     expect(r.water).toBe("lake");
-    expect(r.distM).toBeCloseTo(40, 0);
+    expect(r.distM).toBeCloseTo(8, 0);
     expect(Math.abs(r.bearingDeg)).toBeLessThan(2); // norrut
   });
   it("större sjöar ger högre nivå", () => {
-    expect(fishingAt(lake(250), at(125, -40))).toMatchObject({ kind: "spot", tier: 2 });
-    expect(fishingAt(lake(400), at(200, -40))).toMatchObject({ kind: "spot", tier: 3 });
+    expect(fishingAt(lake(250), at(125, -5))).toMatchObject({ kind: "spot", tier: 2 });
+    expect(fishingAt(lake(400), at(200, -5))).toMatchObject({ kind: "spot", tier: 3 });
   });
   it("en damm under 1 ha räknas inte", () => {
-    expect(fishingAt(lake(80), at(40, -30)).kind).toBe("none");
+    expect(fishingAt(lake(80), at(40, -5)).kind).toBe("none");
   });
-  it("för långt bort (över 80 m): ingen fiskeplats", () => {
-    expect(fishingAt(lake(400), at(200, -FISHING.maxM - 5)).kind).toBe("none");
+  it("fälttestet: bara 0–10 m från strandkanten (förut 12–80 m)", () => {
+    expect(FISHING.maxM).toBe(10);
+    expect(fishingAt(lake(400), at(200, -1)).kind).toBe("spot");
+    expect(fishingAt(lake(400), at(200, -9.5)).kind).toBe("spot");
+    expect(fishingAt(lake(400), at(200, -12)).kind).toBe("none");
+    expect(fishingAt(lake(400), at(200, -40)).kind).toBe("none");
   });
-  it("närmare än 12 m från vattnet: för nära", () => {
-    expect(fishingAt(lake(150), at(75, -8)).kind).toBe("tooClose");
-    expect(fishingAt(lake(150), at(75, -13)).kind).toBe("spot");
+  it("GPS:en i vattnet nära stranden räknas som stranden, och kastet går ut från stranden", () => {
+    const r = fishingAt(lake(400), at(200, 6));
+    expect(r).toMatchObject({ kind: "spot", tier: 3, distM: 0 });
+    const w180 = (b: number) => ((b + 540) % 360) - 180;
+    if (r.kind === "spot") expect(Math.abs(w180(r.bearingDeg))).toBeLessThan(2); // stranden i söder, vattnet norrut
+    const e = fishingAt(lake(400), at(394, 200)); // 6 m från östra stranden
+    if (e.kind === "spot") expect(Math.abs(w180(e.bearingDeg) + 90)).toBeLessThan(2); // västerut, ut i sjön
+    expect(e.kind).toBe("spot");
   });
-  it("en bäck närmare än 12 m gör också platsen för nära", () => {
-    const stream: MvtFeature = { layer: "waterway", type: 2, props: { class: "stream" }, lines: [[at(-50, -40), at(200, -40)]] };
-    const env = makeEnvironment([water(square(0, 0, 150)), stream]);
-    expect(fishingAt(env, at(75, -45)).kind).toBe("tooClose");
-  });
-  it("i vattnet (is, brygga, GPS-fel): ingen fiskeplats", () => {
+  it("längre ut i vattnet (is, båt): ingen fiskeplats", () => {
     expect(fishingAt(lake(150), at(75, 75)).kind).toBe("onWater");
+    expect(fishingAt(lake(400), at(200, 15)).kind).toBe("onWater");
+  });
+  it("rutans buffert räknas inte som strand", () => {
+    // En sjö som korsar en rutgräns: mitt på gränsen, långt från stranden, ligger buffertens kant bara några meter bort.
+    const z = 14, y = 4811, n = 2 ** z, edge = ((8805 / n) * 360) - 180, lat0 = 59.405;
+    const m = (dx: number) => dx / (111_320 * Math.cos((lat0 * Math.PI) / 180)), dLat = 300 / 111_320;
+    const rect = (w: number, e: number): LatLon[] => [{ lat: lat0, lon: w }, { lat: lat0, lon: e }, { lat: lat0 + dLat, lon: e }, { lat: lat0 + dLat, lon: w }];
+    const env = makeEnvironment([
+      water(rect(edge - m(200), edge + m(20)), { class: "lake", id: 7 }, { z, x: 8804, y }),
+      water(rect(edge - m(20), edge + m(200)), { class: "lake", id: 7 }, { z, x: 8805, y }),
+    ]);
+    expect(fishingAt(env, { lat: lat0 + dLat / 2, lon: edge + m(15) }).kind).toBe("onWater");
   });
   it("älv räknas som älv", () => {
-    expect(fishingAt(lake(250, { class: "river" }), at(125, -30))).toMatchObject({ kind: "spot", water: "river" });
+    expect(fishingAt(lake(250, { class: "river" }), at(125, -5))).toMatchObject({ kind: "spot", water: "river" });
   });
   it("havet: Östersjökusten ja (nivå 3), västkusten nej", () => {
     const baltic = { lat: 59.3, lon: 18.1 }, westCoast = { lat: 57.7, lon: 11.8 };
-    expect(fishingAt(lake(400, { class: "ocean" }, baltic), at(200, -30, baltic))).toMatchObject({ kind: "spot", tier: 3, water: "sea" });
-    expect(fishingAt(lake(400, { class: "ocean" }, westCoast), at(200, -30, westCoast)).kind).toBe("none");
+    expect(fishingAt(lake(400, { class: "ocean" }, baltic), at(200, -5, baltic))).toMatchObject({ kind: "spot", tier: 3, water: "sea" });
+    expect(fishingAt(lake(400, { class: "ocean" }, westCoast), at(200, -5, westCoast)).kind).toBe("none");
   });
   it("bassänger räknas aldrig", () => {
-    expect(fishingAt(lake(400, { class: "swimming_pool" }), at(200, -30)).kind).toBe("none");
+    expect(fishingAt(lake(400, { class: "swimming_pool" }), at(200, -5)).kind).toBe("none");
   });
 });

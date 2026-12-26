@@ -248,7 +248,6 @@ export const sv = {
   "field.fishing.sea": "Ja: Östersjökusten, {dist} m bort",
   "field.fishing.water.lake": "sjö",
   "field.fishing.water.river": "älv",
-  "field.fishing.tooClose": "För nära vattnet (under 12 m)",
   "field.fishing.onWater": "Positionen ligger i vattnet",
   "field.fishing.none": "Nej",
   "field.quality": "Kvalitet",

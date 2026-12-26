@@ -1,16 +1,17 @@
 import { bearingDeg, type LatLon } from "@/geo/geometry";
-import { WATER_CLEARANCE_M, type Environment, type WaterNear } from "@/geo/environment";
+import { type Environment, type WaterNear } from "@/geo/environment";
 import { BASE_SPECIES, FISH_SPECIES, type SpeciesId } from "./species";
 
 /**
- * Fiskeplatser (fiske, steg 1; Per 2026-12-26). Man fiskar från land: minst 12 m från vatten (samma marginal som djuren håller, spec:
- * Säkerhet för barn) och högst 80 m från ett vatten som är stort nog. Kastet når vattnet, så ingen behöver gå ner till strandkanten.
- * Storleken avgör vilka fiskar som kan nappa: minst 1, 5 eller 10 ha (Per: "gör det till 1, 5, 10"). Havet räknas bara längs
+ * Fiskeplatser (fiske, steg 1; Per 2026-12-26). Efter fälttestet (Per 2026-12-26): man fiskar vid strandkanten, högst 10 m från ett
+ * vatten som är stort nog (förut 12–80 m). GPS:en hamnar ofta i vattnet när man står vid kanten, så en position i vattnet högst
+ * `inWaterM` från stranden räknas som stranden; längre ut (is, båt) går det inte. Storleken avgör vilka fiskar som kan nappa: minst 1, 5 eller 10 ha (Per: "gör det till 1, 5, 10"). Havet räknas bara längs
  * Östersjökusten (bräckt vatten); de svenska sötvattensfiskarna finns inte på västkusten.
  */
 export const FISHING = {
-  minM: WATER_CLEARANCE_M,
-  maxM: 80,
+  maxM: 10,
+  /** En position i vattnet så här nära stranden räknas som stranden (GPS-fel). */
+  inWaterM: 10,
   /** Ytgränserna för nivå 1, 2 och 3 (m²). */
   tierM2: [10_000, 50_000, 100_000] as const,
   /** Havet öster om denna longitud räknas som Östersjön (Skåne öster om Malmö, ostkusten). Västkusten och Öresund norr därom gör det inte. */
@@ -29,8 +30,8 @@ export interface FishingSpot {
   bearingDeg: number;
   water: "lake" | "river" | "sea";
 }
-/** `tooClose`: ett vatten finns, men spelaren står närmare än 12 m vatten eller ett vattendrag. `onWater`: positionen ligger i vatten (is, brygga, båt eller GPS-fel). */
-export type FishingCheck = FishingSpot | { kind: "tooClose" } | { kind: "onWater" } | { kind: "none" };
+/** `onWater`: positionen ligger mer än `inWaterM` ut i vattnet (is, brygga, båt). */
+export type FishingCheck = FishingSpot | { kind: "onWater" } | { kind: "none" };
 
 /** Nivån för ett vatten, eller null om man inte kan fiska där. */
 export function fishingTier(w: Pick<WaterNear, "areaM2" | "cls" | "at">): FishingTier | null {
@@ -39,15 +40,22 @@ export function fishingTier(w: Pick<WaterNear, "areaM2" | "cls" | "at">): Fishin
   return w.areaM2 >= t3 ? 3 : w.areaM2 >= t2 ? 2 : w.areaM2 >= t1 ? 1 : null;
 }
 
-/** Kan man fiska här? Det närmaste vattnet som är stort nog (inom 80 m) gäller. */
+/** Kan man fiska här? Det närmaste vattnet som är stort nog (inom 10 m) gäller. */
 export function fishingAt(env: Environment, p: LatLon): FishingCheck {
   const waters = env.watersNear(p, FISHING.maxM);
-  if (waters.some((w) => w.distM === 0)) return { kind: "onWater" };
+  const inside = waters.find((w) => w.distM === 0);
+  if (inside) {
+    if (inside.edgeM === undefined || inside.edgeM > FISHING.inWaterM || !inside.edgeAt) return { kind: "onWater" };
+    const tier = fishingTier(inside);
+    if (tier === null) return { kind: "none" };
+    // Kastet går från stranden ut över vattnet, alltså bort från närmaste strandpunkt.
+    return { kind: "spot", tier, distM: 0, at: p, bearingDeg: inside.edgeM < 0.5 ? 0 : bearingDeg(inside.edgeAt, p), water: kindOf(inside) };
+  }
   const w = waters.find((x) => fishingTier(x) !== null);
   if (!w) return { kind: "none" };
-  if (env.waterDistM(p, FISHING.minM, 0, true) < FISHING.minM) return { kind: "tooClose" };
-  return { kind: "spot", tier: fishingTier(w)!, distM: w.distM, at: w.at, bearingDeg: bearingDeg(p, w.at), water: w.cls === "ocean" ? "sea" : w.cls === "river" ? "river" : "lake" };
+  return { kind: "spot", tier: fishingTier(w)!, distM: w.distM, at: w.at, bearingDeg: bearingDeg(p, w.at), water: kindOf(w) };
 }
+const kindOf = (w: Pick<WaterNear, "cls">): FishingSpot["water"] => (w.cls === "ocean" ? "sea" : w.cls === "river" ? "river" : "lake");
 
 /**
  * Var fiskarna nappar (fiske steg 3; Per 2026-12-26). Abborre, gädda och mört i allt fiskevatten (1 ha), braxen från 5 ha, gös från 10 ha.

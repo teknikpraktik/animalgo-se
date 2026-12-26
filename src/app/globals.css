@@ -604,3 +604,9 @@ p.good { color: var(--good); margin: 0; }
 .fish-result.diamond .s1 { top: 14px; left: 18px; }
 .fish-result.diamond .s2 { top: 30px; right: 20px; width: 10px; height: 10px; animation-delay: .9s; }
 .fish-result.diamond .s3 { bottom: 70px; left: 24px; width: 8px; height: 8px; animation-delay: 1.7s; }
+/* Vevens pil (fälttestet 2026-12-26): två bågar medurs runt veven, åt det håll linan vevas in. */
+.fish-crank-arrow { position: absolute; inset: -22px; width: calc(100% + 44px); height: calc(100% + 44px); pointer-events: none; overflow: visible; animation: crankarrow 1.6s ease-in-out infinite; }
+.fish-crank-arrow path { fill: none; stroke: #f3e9d2; stroke-width: 9; stroke-linecap: round; filter: drop-shadow(0 1px 2px #000a); }
+.fish-crank-arrow path.head { fill: #f3e9d2; stroke: none; }
+@keyframes crankarrow { 0%, 100% { opacity: .55; transform: rotate(0deg); } 50% { opacity: 1; transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .fish-crank-arrow { animation: none; opacity: .85; } }

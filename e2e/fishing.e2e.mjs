@@ -37,6 +37,19 @@ try {
   await waitPhase("float", 3000);
   check("flötet ligger på vattnet", await page.getByTestId("fish-float").isVisible());
   check("veven syns när flötet ligger", await page.getByTestId("fish-crank").isVisible());
+  check("pilen visar vevriktningen", await page.getByTestId("fish-crank-arrow").isVisible());
+  // Handtaget hamnar under fingret (fälttestet: förut mitt emot), i alla fyra riktningar.
+  {
+    const r = await page.getByTestId("fish-crank").boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+    const miss = [];
+    for (const [dx, dy] of [[0, -55], [55, 0], [0, 55], [-55, 0]]) {
+      await page.mouse.move(cx + dx, cy + dy); await page.mouse.down();
+      const k = await page.getByTestId("fish-knob").boundingBox();
+      miss.push(Math.round(Math.hypot(k.x + k.width / 2 - (cx + dx), k.y + k.height / 2 - (cy + dy))));
+      await page.mouse.up();
+    }
+    check("handtaget hamnar under fingret", miss.every((d) => d < 22), `avstånd ${miss.join(", ")} px`);
+  }
   await waitPhase("bite", 8000);
   await tapWater(0.3, 0.5);
   check("ett tryck vid nappet hugger", (await phase()) === "fight");
