@@ -68,9 +68,9 @@ Varje art har en klass med en metallfärg (`src/config/medals.ts`), så att man 
 
 | Metall | Klass | Arter |
 | --- | --- | --- |
-| Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter |
-| Silver | ovanlig och sällsynt | älg, ren, havsörn |
-| Guld | mycket sällsynt | lodjur, varg, brunbjörn |
+| Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter; abborre, gädda, mört, braxen, gös |
+| Silver | ovanlig och sällsynt | älg, ren, havsörn; öring |
+| Guld | mycket sällsynt | lodjur, varg, brunbjörn; lax |
 | Diamant | hemligt | mammut |
 
 ## Reservat
@@ -161,16 +161,27 @@ Miljön slås upp i samma vektortiles som kartan (OpenFreeMap, OpenMapTiles-sche
 - Havsörn och tjäder flyr genom att lyfta. Lyftet är en animation, ingen rörelse över vatten.
 - Ett vattens yta är hela vattnets yta: delar som kartan delar vid rutgränser (samma OSM-id) summeras, och vatten av samma klass inom 30 m från varandra räknas som ett (en älv delad vid broar, en sjö delad av en vägbank). Sjö och älv slås inte ihop.
 
-### Fiske (under uppbyggnad)
+### Fiske
 
-Fisk räknas som de andra djuren (fångst och släpp). Steg 1 och 2 finns: fiskeplatsen beräknas under promenaden och fiskevyn finns, men inte i spelet för alla ännu.
+Fisk räknas som de andra djuren i samlingen: 23 arter, 16 på land och 7 fiskar (Per 2026-12-26). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
 
 - Man fiskar från land, minst 12 m och högst 80 m från ett vatten som är stort nog. Ligger positionen i vatten (is, brygga, GPS-fel) går det inte.
 - Nivå efter vattnets yta: minst 1 ha, 5 ha eller 10 ha. Havet räknas bara längs Östersjökusten (öster om longitud 13), som nivå 3. Bäckar, diken och bassänger räknas inte.
-- Fiskevyn (steg 2) öppnas med fiskeknappen vid en fiskeplats, tills vidare bara med diagnostikläget på; testsidan finns under Diagnostik → Testa fiskevyn. Kamerabilden visas i bakgrunden (vatten om kameran saknas). Man trycker på vattnet för att kasta: högre upp på skärmen når längre ut. Med kompass går kastet bara åt vattnet (högst 60° vid sidan), annars visas en pil.
+
+| Fisk | Klass | Nappar i |
+| --- | --- | --- |
+| Abborre, gädda, mört | vanlig | allt fiskevatten (1 ha) |
+| Braxen | vanlig | från 5 ha |
+| Gös | vanlig | från 10 ha och Östersjökusten |
+| Öring | ovanlig | älvar, sjöar från 5 ha, Östersjökusten |
+| Lax | mycket sällsynt | älvar, sjöar från 10 ha, Östersjökusten; bara i reservat på nivå 4, som de andra guldarterna |
+
+Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), och arten avgör hur hårt den drar. Den syns först när den är i land.
+
+- Fiskeknappen syns vid en fiskeplats när ingen kameraknapp syns. Fiskevyn har kamerabilden i bakgrunden (vatten om kameran saknas). Man trycker på vattnet för att kasta: högre upp på skärmen når längre ut. Med kompass går kastet bara åt vattnet (högst 60° vid sidan), annars visas en pil. Testsidan finns under Diagnostik → Testa fiskevyn.
 - Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.
 - Man vevar in med veven (medurs). Fisken rusar ibland och tar lina; vevar man samtidigt stiger spänningen över gränsen och linan går av (barnläget: mätaren är förlåtande, men linan kan gå av även där). Vevar man inte alls tar fisken till slut all lina. Utan napp: efter en stund, eller när man vevat in, är kastet tomt.
-- Fångst och släpp: fisken släpps tillbaka. Fiskarterna och samlingen kommer i steg 3.
+- I land: artens namn och bild, och vad fångsten betydde för samlingen. I barnläget läses artnamnet upp. Fiskarna har inget läte; Om arten visar vattnet de nappar i.
 
 ### Deterministisk värld
 

@@ -13,10 +13,10 @@ describe("fältdagboken", () => {
     expect(roe).toMatchObject({ found: true, individuals: 2, photos: 3, variants: ["big_buck"], photoIds: ["p3", "p2", "p1"] });
     expect(fb.entries.find((e) => e.species === "moose")!.found).toBe(false);
     expect(fb.speciesFound).toBe(1);
-    expect(fb.total).toBe(16);
+    expect(fb.total).toBe(23);
     expect(Object.keys(fb).sort()).toEqual(["entries", "secrets", "speciesFound", "total"]);
     // Vanliga först.
     expect(fb.entries[0].species).toBe("squirrel");
-    expect(fb.entries[fb.entries.length - 1].species).toBe("brown_bear");
+    expect(fb.entries[fb.entries.length - 1].species).toBe("salmon");
   });
 });

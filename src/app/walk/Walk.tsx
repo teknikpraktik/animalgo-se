@@ -15,7 +15,7 @@ import { Modal } from "../_client/Modal";
 import { useLang, useT } from "../_client/i18n";
 import type { OrientationStatus } from "../_client/orientationSource";
 import { mapCompass } from "../_client/mapCompass";
-import { debugEnabled, useSession, useWalkView } from "../_client/SessionProvider";
+import { useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { audio } from "../_client/audio";
 import { NOUNS } from "@/i18n/nouns";
@@ -129,10 +129,8 @@ export function Walk() {
     const h = setInterval(upd, 250);
     return () => clearInterval(h);
   }, [camera, ctx, manifest, t]);
-  // Fiskeknappen (fiske steg 2): syns vid en fiskeplats, tills vidare bara med diagnostikläget på (fiskarterna och samlingen kommer i
-  // steg 3; en fångst som inte sparas ska inte nå spelarna). Vyn behåller platsen den öppnades för, så att GPS-brus inte stänger den.
-  const [fishDebug, setFishDebug] = useState(false);
-  useEffect(() => setFishDebug(debugEnabled()), []);
+  // Fiskeknappen (fiske, Per 2026-12-26): syns vid en fiskeplats (`engine/fishing.ts`). Kameraknappen går före när ett djur är inom
+  // fotoavstånd. Vyn behåller platsen den öppnades för, så att GPS-brus inte stänger den.
   const [fishing, setFishing] = useState<FishingTarget | null>(null);
   const spot = v?.fishing?.kind === "spot" ? v.fishing : null;
   // Springer spelaren stängs kameran som förut (cameraRules), och fiskevyn likaså.
@@ -340,8 +338,8 @@ export function Walk() {
         {v.stage === "idle" && <button className="btn primary" onClick={() => { audio.unlock(); void mapCompass.requestPermission(); void s.start(); }} data-testid="start">{t("walk.start")}</button>}
         {v.stage === "walking" && (
           <>
-            {fishDebug && spot && !camera && !fishing && !v.photoTarget && (
-              <button className="btn camera ready fishbtn" onClick={() => { audio.unlock(); setFishing({ distM: spot.distM, bearingDeg: spot.bearingDeg, tier: spot.tier }); }} data-testid="fish-btn" aria-label={t("fishing.open")}>
+            {spot && !camera && !fishing && !v.photoTarget && (
+              <button className="btn camera ready fishbtn" onClick={() => { audio.unlock(); setFishing({ distM: spot.distM, bearingDeg: spot.bearingDeg, tier: spot.tier, water: spot.water }); }} data-testid="fish-btn" aria-label={t("fishing.open")}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3.2-4.2 8.6-5 12.6-2.2L20 6.5v11l-4.4-3.3C11.6 17 6.2 16.2 3 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="8" cy="11.2" r="1.1" fill="currentColor" /></svg>
               </button>
             )}
@@ -411,7 +409,10 @@ export function Walk() {
       )}
       {fishing && (
         <FishingView target={fishing} child={modeOf(v.profile).forgivingFishing} textHelp={textHelp} getHeading={getHeading}
-          onClose={() => setFishing(null)} onLog={(e, d) => s.logEvent(e, d)} />
+          onClose={() => setFishing(null)} onLog={(e, d) => s.logEvent(e, d)}
+          pickSpecies={() => s.pickFish(fishing)} fishImage={(sp) => manifest?.species[sp]?.views.side.calm.src}
+          onCatch={(sp, shot) => s.recordCatch(sp, shot, fishing.distM)}
+          onLanded={(sp) => { if (modeOf(v.profile).speakSpeciesName) voice.speakName(sp); }} />
       )}
       {moment && (() => {
         const ring = !!moment.r && (moment.r.newSpecies || !!moment.r.newVariant);

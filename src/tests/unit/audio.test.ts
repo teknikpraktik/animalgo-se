@@ -2,7 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BACKGROUND, BACKGROUND_SAMPLES, sampleUrl } from "@/audio/samples";
-import { ALL_SPECIES } from "@/engine/species";
+import { LAND_SPECIES } from "@/engine/species";
 import { AUDIO, SoundDirector, ambienceFor, panFor, type HeardAnimal } from "@/audio/director";
 import { simPoint } from "@/sim/env";
 
@@ -76,8 +76,8 @@ describe("ljudregi", () => {
     for (let t = 0; t <= 600_000; t += 1000) k += none.update({ tMs: t, player: me, headingDeg: 0, animals: [], events: [], ambience: "none" }).length;
     expect(k).toBe(0);
   });
-  it("varje art och varje bakgrundsläte har en ljudfil (högst 100 kB)", () => {
-    for (const id of [...ALL_SPECIES, ...BACKGROUND_SAMPLES]) {
+  it("varje djur på land och varje bakgrundsläte har en ljudfil (högst 100 kB); fiskarna har inget läte", () => {
+    for (const id of [...LAND_SPECIES, ...BACKGROUND_SAMPLES]) {
       const f = path.join(import.meta.dirname, "..", "..", "..", "public", sampleUrl(id));
       expect(existsSync(f), id).toBe(true);
       expect(statSync(f).size, id).toBeLessThan(100_000);

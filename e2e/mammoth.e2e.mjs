@@ -1,5 +1,5 @@
 // Det hemliga diamantdjuret (2026-12-24) i headless Chromium: testprofilen med ett reservat på nivå 6, inget namn före första fotot
-// (startsidan, hjälpen, Mina reservat, kartan, Mina djur), inflyttningen, kameran på 100, 50, 20 och 10 m, fotot och räknaren 16/16 + 1.
+// (startsidan, hjälpen, Mina reservat, kartan, Mina djur), inflyttningen, kameran på 100, 50, 20 och 10 m, fotot och räknaren 23/23 + 1.
 // GPS:en är mockad som i walk.e2e.mjs (injektion med simulerad klocka). Skärmbilder till PR:en i e2e/out/mammoth.
 import { destPoint } from "./geo.mjs";
 import { setup, START } from "./lib.mjs";
@@ -183,30 +183,30 @@ try {
   check("mammuten stannar kvar efter fotot", !!(await mammoth()) && (await mammoth()).state !== "gone");
   await page.evaluate(() => window.__animalGo.onPageHide?.());
 
-  // Efter fotot: Mina djur med bild och namn, räknaren 1/16 + 1.
+  // Efter fotot: Mina djur med bild och namn, räknaren 1/23 + 1.
   await page.goto(base + "/fieldbook");
   await page.getByTestId("fb-plus").waitFor({ timeout: 10000 }).catch(() => undefined);
   const after = await page.getByTestId("fb-secret").innerText();
   check("Mina djur efter fotot: bild och namn", /Mammut/.test(after) && (await page.getByTestId("fb-secret").locator("img").count()) === 1, after.replace(/\n/g, " "));
   const fbHead = await page.getByTestId("fieldbook-head").innerText();
-  check("räknaren: av 16 och \"+1\" i diamant", /av 16 arter/.test(fbHead) && !/17/.test(fbHead) && (await page.getByTestId("fb-plus").innerText()) === "+1", fbHead.replace(/\n/g, " "));
+  check("räknaren: av 23 och \"+1\" i diamant", /av 23 arter/.test(fbHead) && !/24/.test(fbHead) && (await page.getByTestId("fb-plus").innerText()) === "+1", fbHead.replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/09-list-after-photo.png`, fullPage: true });
 
-  // Alla 16 vanliga arter och mammuten fotade: 16/16 + 1, aldrig 17/16.
+  // Alla 23 vanliga arter (16 på land och 7 fiskar) och mammuten: 23/23 + 1, aldrig 24/23.
   await page.evaluate(async () => {
     const s = window.__animalGo, pid = s.getView().profile.id, repo = s.d.repo;
-    const ids = ["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "moose", "capercaillie", "otter", "lynx", "wolf", "brown_bear", "reindeer", "white_tailed_eagle"];
+    const ids = ["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "moose", "capercaillie", "otter", "lynx", "wolf", "brown_bear", "reindeer", "white_tailed_eagle", "perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon"];
     let k = 0;
     for (const sp of ids) await repo.addObservation({ id: `t${k}`, profileId: pid, walkId: "w", animalId: `a${k}`, species: sp, photoId: `ph${k}`, stars: 1, distM: 10, tMs: Date.UTC(2026, 5, 2) + k++ * 1000, lat: 59.4, lon: 13.4 });
   });
   await page.goto(base + "/");
   await page.getByTestId("stat-species").waitFor({ timeout: 10000 });
   const stat = await page.getByTestId("stat-species").innerText();
-  check("startsidan: 16/16 + 1", /^16\/16\s*\+1/.test(stat.trim()) && !/17\/16/.test(stat), stat.replace(/\n/g, " "));
-  await page.screenshot({ path: `${OUT}/10-home-16-16.png` });
+  check("startsidan: 23/23 + 1", /^23\/23\s*\+1/.test(stat.trim()) && !/24\/23/.test(stat), stat.replace(/\n/g, " "));
+  await page.screenshot({ path: `${OUT}/10-home-23-23.png` });
   await page.goto(base + "/fieldbook");
   await page.getByTestId("fb-plus").waitFor({ timeout: 10000 }).catch(() => undefined);
-  check("Mina djur: 16 av 16 och +1", /16 av 16 arter/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 1);
+  check("Mina djur: 23 av 23 och +1", /23 av 23 arter/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 1);
 } catch (e) {
   check("inga undantag", false, String(e?.stack ?? e));
 }

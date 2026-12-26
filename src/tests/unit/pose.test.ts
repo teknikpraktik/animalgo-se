@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PoseHold, cameraPose, displayHeading, type Shown } from "@/camera/pose";
 import { viewFor } from "@/camera/projection";
-import { ALL_SPECIES } from "@/engine/species";
+import { LAND_SPECIES } from "@/engine/species";
 import { CAMERA_AUDIO, CAMERA_CALL, SoundDirector, cameraCallChance, cameraCallRoll } from "@/audio/director";
 
 const manifest = JSON.parse(readFileSync(path.join(process.cwd(), "public/animals/manifest.json"), "utf8")) as {
@@ -22,9 +22,9 @@ describe("djurets uttryck i kameran (fas 3, 1C)", () => {
       expect(displayHeading("graze", 123, bearing)).toBe(123);
     }
   });
-  it("alla 16 arter har lugn, vaksam och vilande bild för varje vinkel, och filerna finns", () => {
-    expect(ALL_SPECIES).toHaveLength(16);
-    for (const sp of ALL_SPECIES) {
+  it("alla 16 djur på land har lugn, vaksam och vilande bild för varje vinkel, och filerna finns", () => {
+    expect(LAND_SPECIES).toHaveLength(16);
+    for (const sp of LAND_SPECIES) {
       const views = manifest.species[sp]?.views;
       expect(views, sp).toBeTruthy();
       for (const v of ["side", "quarter", "front", "back"]) for (const pose of ["calm", "alert"]) {

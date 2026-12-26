@@ -21,7 +21,7 @@ export interface SpeciesEntry {
 
 export interface FieldBook {
   entries: SpeciesEntry[];
-  /** Vanliga arter (ALL_SPECIES, 16): mammuten räknas aldrig här, så räknaren blir aldrig 17/16. */
+  /** Vanliga arter (ALL_SPECIES, 23 med fiskarna): mammuten räknas aldrig här, så räknaren blir aldrig 24/23. */
   speciesFound: number;
   total: number;
   /** De hemliga arterna (mammuten), sist och för sig (2026-12-24). */

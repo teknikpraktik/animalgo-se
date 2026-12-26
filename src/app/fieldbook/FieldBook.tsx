@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fieldBook, type SpeciesEntry } from "@/engine/progress";
-import { SPECIES, isSecret } from "@/engine/species";
+import { SPECIES, isFish, isSecret } from "@/engine/species";
 import { Repo, type Observation } from "@/storage/repo";
 import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal, PageHeader } from "../_client/Modal";
@@ -52,7 +52,8 @@ export function FieldBookPage() {
   /** Livsmiljö, aktiv tid och krav som text, ur artdatan. */
   const aboutText = (sp: SpeciesId) => {
     const a = aboutOf(sp), and = t("about.and");
-    const habitat = joinList(a.habitats.map((h) => t(`about.hab.${h}`)), and);
+    // Fisk: vattnen den nappar i (fiske steg 3).
+    const habitat = a.fishWater ? t(`about.fishWater.${a.fishWater}`) : joinList(a.habitats.map((h) => t(`about.hab.${h}`)), and);
     const active = a.active.length === 4 ? t("about.allDay") : joinList(a.active.map((p) => t(`about.phase.${p}`)), and);
     const needs = a.needs.map((n) => (n.kind === "level" ? t("about.needs.level", { ha: n.ha }) : t(`about.needs.${n.kind}`)));
     return { habitat, active, needs };
@@ -147,11 +148,12 @@ export function FieldBookPage() {
                 </ul>
                 {!secret && <dl className="fbfacts">
                   <div><dt>{t("about.habitat")}</dt><dd>{a.habitat}{a.needs.length > 0 && `, ${a.needs.join(", ")}`}</dd></div>
-                  <div><dt>{t("about.active")}</dt><dd>{a.active}</dd></div>
+                  {!isFish(sp) && <div><dt>{t("about.active")}</dt><dd>{a.active}</dd></div>}
                 </dl>}
                 {secret && <p className="muted">{t("about.needs.secret", { ha: SECRET_RESERVE_M2 / 10_000 })}</p>}
                 <div className="fbabout-actions">
-                  <button className="btn" onClick={() => play(`/sounds/${sp}.mp3`)} data-testid="fb-listen">{t("about.listen")}</button>
+                  {/* Fiskarna har inget läte. */}
+                  {!isFish(sp) && <button className="btn" onClick={() => play(`/sounds/${sp}.mp3`)} data-testid="fb-listen">{t("about.listen")}</button>}
                   {hasVoice(lang) && <button className="btn" onClick={() => play(voiceUrl(lang, factLine(sp)))} data-testid="fb-read">{t("about.readAloud")}</button>}
                 </div>
               </details>
@@ -167,7 +169,7 @@ export function FieldBookPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {img && <img className="fbdetail-img fbclue-img" src={img} alt="" />}
             <p className="muted"><span className={`medal m-${SPECIES[clue].rarity}`} aria-hidden="true" />{t(`fieldbook.class.${SPECIES[clue].rarity}`)}</p>
-            <p data-testid="fb-clue"><b>{t("about.clue")}:</b> {t("about.clueText", { habitat: a.habitat.charAt(0).toUpperCase() + a.habitat.slice(1), active: a.active })}{a.needs.length > 0 && ` ${a.needs.map((n) => n.charAt(0).toUpperCase() + n.slice(1) + ".").join(" ")}`}</p>
+            <p data-testid="fb-clue"><b>{t("about.clue")}:</b> {isFish(clue) ? t("about.clueFish", { habitat: a.habitat }) : t("about.clueText", { habitat: a.habitat.charAt(0).toUpperCase() + a.habitat.slice(1), active: a.active })}{a.needs.length > 0 && ` ${a.needs.map((n) => n.charAt(0).toUpperCase() + n.slice(1) + ".").join(" ")}`}</p>
           </Modal>
         );
       })()}
