@@ -24,6 +24,7 @@ import { CHUNK_POINTS, type Observation, type Profile, type Repo, type WalkMeta 
 import { FieldLog, loadLog } from "./fieldlog";
 import { SoundDirector, ambienceFor, type Ambience, type SoundCue } from "@/audio/director";
 import { dayPhase } from "@/engine/sun";
+import { fishingAt, type FishingCheck } from "@/engine/fishing";
 
 export interface MotionSource {
   /** iOS kräver en användargest: anropas från klicket som startar promenaden. */
@@ -97,6 +98,8 @@ export interface WalkView {
   collection: Collection;
   /** Det hemliga djuret har flyttat in (Mina djur: "Finns i ditt reservat"). Bara en flagga, aldrig arten. */
   secretHere: boolean;
+  /** Fiskeplats här (fiske steg 1: visas bara i diagnostiken tills fiskevyn finns). Null utan position eller miljö. */
+  fishing: FishingCheck | null;
   env: "none" | "loading" | "ok" | "missing";
   storage: "ok" | "none";
 }
@@ -123,6 +126,10 @@ export const compassPoint = (deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" 
 /** Det fotoögonblicket behöver, innan fotot är sparat. */
 export interface PhotoPreview { inFrame: boolean; newSpecies: boolean; newVariant: boolean; species: SpeciesId }
 export interface PhotoResult { inFrame: boolean; rating: Rating; newSpecies: boolean; discovery: Discovery | null; speciesIndividuals: number; species: SpeciesId; variant?: string; newVariant?: boolean; photoId: string; observation: Observation | null }
+
+/** Avrundad så att vyn inte byts varje sekund: avståndet på 5 m och bäringen på 5°. */
+const roundFishing = (f: FishingCheck): FishingCheck =>
+  f.kind === "spot" ? { ...f, distM: Math.round(f.distM / 5) * 5, bearingDeg: Math.round(f.bearingDeg / 5) * 5, at: { lat: Math.round(f.at.lat * 1e4) / 1e4, lon: Math.round(f.at.lon * 1e4) / 1e4 } } : f;
 
 const ENV_RADIUS_M = 900;
 const ENV_RELOAD_M = 500;
@@ -178,7 +185,7 @@ export class WalkSession {
     this.provider = new GpsProvider(d.geo, () => this.now());
     this.view = {
       stage: "loading", profile: null, profiles: [], walk: null, pos: null, accuracyM: null, quality: "unavailable", headingDeg: null, tempo: "still", tempoSource: "gps", gpsError: null,
-      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, walkedM: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), secretHere: false, env: "none", storage: d.repo ? "ok" : "none",
+      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, walkedM: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), secretHere: false, fishing: null, env: "none", storage: d.repo ? "ok" : "none",
     };
   }
 
@@ -468,6 +475,8 @@ export class WalkSession {
       for (const c of this.sound.update({ tMs, player: pos, headingDeg: this.heading.heading, animals: heard, events, ambience: this.ambience, night })) this.playSound(c);
       if (pos && this.env) this.setAmbience(ambienceFor(this.env.habitat(pos), this.env.waterDistM(pos, 61, 2000)));
     }
+    const fishing = pos && this.env ? roundFishing(fishingAt(this.env, pos)) : null;
+    if (JSON.stringify(fishing) !== JSON.stringify(this.view.fishing)) this.set({ fishing });
     const inRes = pos ? this.engine.levels.reserveAt(pos) : null;
     const levelInfo = inRes ? { id: inRes.id, level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
@@ -737,4 +746,4 @@ const ll = (p: TrackPoint): LatLon => ({ lat: p.lat, lon: p.lon });
 const areaOf = (rings: [number, number][][]) => { const r = rings[0] ?? []; let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return Math.abs(a) / 2; };
 
 /** Miljö innan tiles har lästs in: allt är spärrat, så inga djur kan dyka upp. */
-const emptyEnv: Environment = { habitat: () => "open", blocked: () => true, segmentBlocked: () => true, hazard: () => true, walkableDistM: () => Infinity, waterDistM: () => Infinity, forestWithin: () => false, buildingDistM: () => 0, inUrban: () => true, size: 0 };
+const emptyEnv: Environment = { habitat: () => "open", blocked: () => true, segmentBlocked: () => true, hazard: () => true, walkableDistM: () => Infinity, waterDistM: () => Infinity, watersNear: () => [], forestWithin: () => false, buildingDistM: () => 0, inUrban: () => true, size: 0 };

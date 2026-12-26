@@ -19,6 +19,7 @@ import { isStandalone } from "../_client/install";
 import { shareOrDownload } from "../_client/share";
 import { Repo } from "@/storage/repo";
 import { asciiFileName } from "@/config/brand";
+import { FISHING, type FishingCheck } from "@/engine/fishing";
 
 /** Diagnostiksidan för fälttestet (spec/prompt steg 6): GPS, lagring, persist(), wake lock, sensorer och exporterbar logg. */
 export function Field() {
@@ -102,6 +103,7 @@ export function Field() {
             <>
               <div className="stat"><span>{t("field.quality")}</span><b>{t(`gps.quality.${v.quality}`)} {v.accuracyM != null ? `±${Math.round(v.accuracyM)} m` : ""}</b></div>
               <div className="stat"><span>{t("field.position")}</span><b>{v.pos ? `${v.pos.lat.toFixed(5)}, ${v.pos.lon.toFixed(5)}` : "–"}</b></div>
+              <div className="stat" data-testid="field-fishing"><span>{t("field.fishing")}</span><b>{fishingText(v.fishing, t)}</b></div>
             </>
           ) : gps ? (
             <>
@@ -149,4 +151,12 @@ export function Field() {
       </div>
     </main>
   );
+}
+
+/** Fiskeplatsen i diagnostiken (fiske steg 1). */
+function fishingText(f: FishingCheck | null, t: ReturnType<typeof useT>): string {
+  if (!f) return "–";
+  if (f.kind !== "spot") return t(`field.fishing.${f.kind}`);
+  if (f.water === "sea") return t("field.fishing.sea", { dist: f.distM });
+  return t("field.fishing.spot", { water: t(`field.fishing.water.${f.water}`), ha: FISHING.tierM2[f.tier - 1] / 10_000, dist: f.distM });
 }

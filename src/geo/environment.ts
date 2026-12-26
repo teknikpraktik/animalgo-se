@@ -1,4 +1,4 @@
-import { toLocal, type LatLon } from "./geometry";
+import { fromLocal, toLocal, type LatLon } from "./geometry";
 import { decodeFeatures, type MvtFeature } from "./mvt";
 import type { TileFetcher } from "./blockers";
 import { MAJOR_ROAD_CLASSES, ROAD_CLEARANCE_M } from "./point-check";
@@ -39,6 +39,11 @@ export interface Environment {
    * obegränsat stort. Med `streams` räknas även åar och bäckar (linjer), oavsett storlek.
    */
   waterDistM(p: LatLon, maxM: number, minAreaM2?: number, streams?: boolean): number;
+  /**
+   * Vattenytor (inte vattendrag som linjer) inom `maxM`, en post per vatten: närmaste punkt, avstånd (0 inne i vattnet), hela ytan och
+   * klassen ur kartan (lake, river, ocean …). Fiskeplatser (`engine/fishing.ts`).
+   */
+  watersNear(p: LatLon, maxM: number): WaterNear[];
   /** Skog inom `r` m (skogsbryn och skydd vid flykt). */
   forestWithin(p: LatLon, r: number): boolean;
   /** Avstånd (m) till närmaste byggnad, högst `maxM` (Infinity om ingen inom `maxM`; 0 inne i en). Mammutens hem (2026-12-24). */
@@ -51,8 +56,12 @@ export interface Environment {
   size: number;
 }
 
+/** Ett vatten nära en punkt (`Environment.watersNear`). */
+export interface WaterNear { distM: number; at: LatLon; areaM2: number; cls: string }
+
 type Ring = LatLon[];
-interface PolyRec { kind: string; rings: Ring[]; s: number; w: number; n: number; e: number; areaM2: number }
+/** `water`: samma nyckel för alla delar av ett vatten (OSM-id), och kartklassen. */
+interface PolyRec { kind: string; rings: Ring[]; s: number; w: number; n: number; e: number; areaM2: number; water?: { key: string; cls: string } }
 interface LineRec { kind: string; pts: LatLon[]; s: number; w: number; n: number; e: number }
 
 /** Rutnätets cell i grader (~110 × 55 m på 59° N). */
@@ -106,13 +115,88 @@ function segDistM(p: LatLon, a: LatLon, b: LatLon): number {
   return Math.hypot(A.x + t * dx, A.y + t * dy);
 }
 
-/** Ytan (m²) av en ring i lat/lon (lokal plan runt första punkten). Vattenytor som delas av tile-gränser blir här mindre än de är. */
+/** Närmaste punkten på sträckan a–b från p, och avståndet dit (m). */
+function segNearest(p: LatLon, a: LatLon, b: LatLon): { d: number; at: LatLon } {
+  const A = toLocal(p, a), B = toLocal(p, b);
+  const dx = B.x - A.x, dy = B.y - A.y, len2 = dx * dx + dy * dy;
+  const t = len2 ? Math.max(0, Math.min(1, (-A.x * dx - A.y * dy) / len2)) : 0;
+  const q = { x: A.x + t * dx, y: A.y + t * dy };
+  return { d: Math.hypot(q.x, q.y), at: fromLocal(p, q) };
+}
+
+/** Rutans gränser i grader (Web Mercator). */
+function tileBounds(z: number, x: number, y: number): { s: number; w: number; n: number; e: number } {
+  const n = 2 ** z, lat = (yy: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * yy) / n))) * 180) / Math.PI;
+  return { w: (x / n) * 360 - 180, e: ((x + 1) / n) * 360 - 180, n: lat(y), s: lat(y + 1) };
+}
+
+/** Ringen klippt mot en rektangel (Sutherland–Hodgman). Ytan blir rätt även för konkava ringar. */
+function clipRing(r: Ring, b: { s: number; w: number; n: number; e: number }): Ring {
+  const edges: [(p: LatLon) => boolean, (p: LatLon, q: LatLon) => LatLon][] = [
+    [(p) => p.lon >= b.w, (p, q) => ({ lat: p.lat + ((q.lat - p.lat) * (b.w - p.lon)) / (q.lon - p.lon), lon: b.w })],
+    [(p) => p.lon <= b.e, (p, q) => ({ lat: p.lat + ((q.lat - p.lat) * (b.e - p.lon)) / (q.lon - p.lon), lon: b.e })],
+    [(p) => p.lat >= b.s, (p, q) => ({ lat: b.s, lon: p.lon + ((q.lon - p.lon) * (b.s - p.lat)) / (q.lat - p.lat) })],
+    [(p) => p.lat <= b.n, (p, q) => ({ lat: b.n, lon: p.lon + ((q.lon - p.lon) * (b.n - p.lat)) / (q.lat - p.lat) })],
+  ];
+  let out = r;
+  for (const [inside, cut] of edges) {
+    const src = out;
+    out = [];
+    for (let i = 0; i < src.length; i++) {
+      const cur = src[i], prev = src[(i + src.length - 1) % src.length];
+      if (inside(cur)) { if (!inside(prev)) out.push(cut(prev, cur)); out.push(cur); }
+      else if (inside(prev)) out.push(cut(prev, cur));
+    }
+    if (!out.length) break;
+  }
+  return out;
+}
+
+/** Ytan (m²) av en ring i lat/lon (lokal plan runt första punkten). */
 function ringAreaM2(r: Ring): number {
   if (r.length < 3) return 0;
   const o = r[0];
   let a = 0;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const P = toLocal(o, r[i]), Q = toLocal(o, r[j]); a += Q.x * P.y - P.x * Q.y; }
   return Math.abs(a) / 2;
+}
+
+/** Vatten av samma klass som ligger närmare varandra än så räknas som ett (en älv delad vid en bro, en sjö delad av en vägbank). */
+export const WATER_JOIN_GAP_M = 30;
+
+/**
+ * Ger varje vattendel hela vattnets yta: delar med samma OSM-id summeras (en sjö som delas av rutgränser), och vatten av samma klass inom
+ * `WATER_JOIN_GAP_M` från varandra slås ihop (Klarälven är flera ytor som delas vid broarna). Sjö och älv slås inte ihop med varandra,
+ * så en liten sjö blir inte stor av älven som rinner ut i den. Havet är redan obegränsat.
+ */
+function joinWaters(recs: PolyRec[]): void {
+  const keys = [...new Set(recs.map((r) => r.water!.key))];
+  const parent = new Map(keys.map((k) => [k, k]));
+  const find = (k: string): string => { let r = k; while (parent.get(r) !== r) r = parent.get(r)!; parent.set(k, r); return r; };
+  const gapDeg = WATER_JOIN_GAP_M / 111_320;
+  const close = (a: PolyRec, b: PolyRec) => {
+    const lonGap = gapDeg / Math.cos((a.s * Math.PI) / 180);
+    if (a.s - gapDeg > b.n || b.s - gapDeg > a.n || a.w - lonGap > b.e || b.w - lonGap > a.e) return false;
+    const near = (p: LatLon, r: PolyRec) => p.lat >= r.s - gapDeg && p.lat <= r.n + gapDeg && p.lon >= r.w - lonGap && p.lon <= r.e + lonGap;
+    for (const [x, y] of [[a, b], [b, a]] as const) {
+      const ring = y.rings[0];
+      for (const p of x.rings[0]) {
+        if (!near(p, y)) continue;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (segDistM(p, ring[j], ring[i]) <= WATER_JOIN_GAP_M) return true;
+      }
+    }
+    return false;
+  };
+  const finite = recs.filter((r) => Number.isFinite(r.areaM2));
+  for (let i = 0; i < finite.length; i++) for (let j = i + 1; j < finite.length; j++) {
+    const a = finite[i], b = finite[j];
+    if (a.water!.cls !== b.water!.cls) continue;
+    const ka = find(a.water!.key), kb = find(b.water!.key);
+    if (ka !== kb && close(a, b)) parent.set(ka, kb);
+  }
+  const total = new Map<string, number>();
+  for (const r of recs) { const k = find(r.water!.key); total.set(k, (total.get(k) ?? 0) + r.areaM2); }
+  for (const r of recs) r.areaM2 = total.get(find(r.water!.key))!;
 }
 
 /** Prioritet när flera ytor överlappar (det mest specifika vinner). */
@@ -131,6 +215,7 @@ export function makeEnvironment(features: MvtFeature[], terrain?: Terrain | null
       }
   };
   let size = 0;
+  const waterRecs: PolyRec[] = [];
   for (const f of features) {
     if (f.type === 3) {
       const kind = polyKind(f);
@@ -139,7 +224,18 @@ export function makeEnvironment(features: MvtFeature[], terrain?: Terrain | null
         if (!rings.length || rings[0].length < 3) continue;
         let s = 90, w = 180, n = -90, e = -180;
         for (const p of rings[0]) { s = Math.min(s, p.lat); n = Math.max(n, p.lat); w = Math.min(w, p.lon); e = Math.max(e, p.lon); }
-        addTo(polys, { kind, rings, s, w, n, e, areaM2: kind === "water" && f.props.class === "ocean" ? Infinity : kind === "water" ? ringAreaM2(rings[0]) - rings.slice(1).reduce((a, h) => a + ringAreaM2(h), 0) : 0 });
+        const rec: PolyRec = { kind, rings, s, w, n, e, areaM2: 0 };
+        if (kind === "water") {
+          // Ett vatten som delas av rutgränser kommer i flera delar med samma OSM-id, var och en med en buffert in i grannrutan.
+          // Varje del klipps mot sin egen ruta och delarna summeras nedan, så att en sjö får hela sin yta (förut bara sin del).
+          const cls = String(f.props.class ?? "");
+          const b = f.tile ? tileBounds(f.tile.z, f.tile.x, f.tile.y) : null;
+          const area = (r: Ring) => ringAreaM2(b ? clipRing(r, b) : r);
+          rec.areaM2 = cls === "ocean" ? Infinity : Math.max(0, area(rings[0]) - rings.slice(1).reduce((a, h) => a + area(h), 0));
+          rec.water = { key: f.props.id !== undefined ? `id:${f.props.id}` : `rec:${size}`, cls };
+          waterRecs.push(rec);
+        }
+        addTo(polys, rec);
         size++;
       }
     } else {
@@ -155,6 +251,7 @@ export function makeEnvironment(features: MvtFeature[], terrain?: Terrain | null
       }
     }
   }
+  joinWaters(waterRecs);
   const polysAt = (p: LatLon) => polys.get(key(Math.floor(p.lat / CELL), Math.floor(p.lon / CELL))) ?? [];
   const containing = (p: LatLon) => polysAt(p).filter((r) => p.lat >= r.s && p.lat <= r.n && p.lon >= r.w && p.lon <= r.e && inRing(p, r.rings[0]) && !r.rings.slice(1).some((h) => inRing(p, h)));
   const near = <T extends { s: number; w: number; n: number; e: number }>(m: Map<string, T[]>, p: LatLon, r: number): T[] => {
@@ -209,6 +306,21 @@ export function makeEnvironment(features: MvtFeature[], terrain?: Terrain | null
         || polyDist(p, "water", WATER_CLEARANCE_M) <= WATER_CLEARANCE_M || lineDist(p, STREAM, WATER_CLEARANCE_M) <= WATER_CLEARANCE_M;
     },
     walkableDistM: (p, maxM) => lineDist(p, WALK, maxM),
+    watersNear(p, maxM) {
+      const best = new Map<string, WaterNear>();
+      for (const r of near(polys, p, maxM)) {
+        if (!r.water) continue;
+        let w: WaterNear | null = null;
+        if (inRing(p, r.rings[0]) && !r.rings.slice(1).some((h) => inRing(p, h))) w = { distM: 0, at: p, areaM2: r.areaM2, cls: r.water.cls };
+        else for (const ring of r.rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const q = segNearest(p, ring[j], ring[i]);
+          if (!w || q.d < w.distM) w = { distM: q.d, at: q.at, areaM2: r.areaM2, cls: r.water.cls };
+        }
+        const prev = best.get(r.water.key);
+        if (w && w.distM <= maxM && (!prev || w.distM < prev.distM)) best.set(r.water.key, w);
+      }
+      return [...best.values()].sort((a, b) => a.distM - b.distM);
+    },
     waterDistM: (p, maxM, minAreaM2 = 0, streams = false) => Math.min(polyDist(p, "water", maxM, minAreaM2), streams ? lineDist(p, STREAM, maxM) : Infinity),
     forestWithin: (p, r) => polyDist(p, "forest", r) <= r,
     buildingDistM: (p, maxM) => polyDist(p, "building", maxM),
