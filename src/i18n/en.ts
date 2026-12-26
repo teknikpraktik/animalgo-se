@@ -247,7 +247,6 @@ export const en: Record<MessageKey, string> = {
   "field.fishing.sea": "Yes: Baltic coast, {dist} m away",
   "field.fishing.water.lake": "lake",
   "field.fishing.water.river": "river",
-  "field.fishing.tooClose": "Too close to the water (under 12 m)",
   "field.fishing.onWater": "The position is in the water",
   "field.fishing.none": "No",
   "field.quality": "Quality",

@@ -154,7 +154,8 @@ export function FishingView(props: {
     }
   };
 
-  // Veven: vinkeln runt vevens mitt. Pekaren fångas, så att veven följer fingret även utanför cirkeln.
+  // Veven: vinkeln runt vevens mitt. Pekaren fångas, så att veven följer fingret även utanför cirkeln. Handtaget ritas under fingret
+  // (fälttestet 2026-12-26: förut hamnade det mitt emot, så man fick ta på andra sidan veven). Armen pekar nedåt utan vridning.
   const crankMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.buttons === 0 && e.pointerType === "mouse") return;
     const el = crankEl.current;
@@ -162,7 +163,7 @@ export function FishingView(props: {
     const r = el.getBoundingClientRect();
     const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
     crank.current.move(dx, dy, performance.now());
-    setCrankAngle((Math.atan2(dy, dx) * 180) / Math.PI + 90);
+    setCrankAngle((Math.atan2(dy, dx) * 180) / Math.PI - 90);
   };
 
   const reset = () => { crank.current.release(); species.current = null; setCaught(null); setS(fishInput(sRef.current, { kind: "reset" }, rules, rand)); };
@@ -219,7 +220,14 @@ export function FishingView(props: {
         <div ref={crankEl} className="fish-crank" data-testid="fish-crank" aria-label={t("fishing.crank")} role="img"
           onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); crank.current.release(); crankMove(e); }}
           onPointerMove={crankMove} onPointerUp={() => crank.current.release()} onPointerCancel={() => crank.current.release()}>
-          <span className="arm" style={{ transform: `rotate(${crankAngle}deg)` }}><span className="knob" /></span>
+          {/* Pilen visar åt vilket håll man vevar in linan (medurs). Ingen text, så att barnen också förstår. */}
+          <svg className="fish-crank-arrow" viewBox="-100 -100 200 200" aria-hidden="true" data-testid="fish-crank-arrow">
+            <path d="M -76 -38 A 85 85 0 0 1 38 -76" />
+            <path className="head" d="M 30 -92 L 56 -70 L 26 -60 Z" />
+            <path d="M 76 38 A 85 85 0 0 1 -38 76" />
+            <path className="head" d="M -30 92 L -56 70 L -26 60 Z" />
+          </svg>
+          <span className="arm" style={{ transform: `rotate(${crankAngle}deg)` }}><span className="knob" data-testid="fish-knob" /></span>
         </div>
       )}
 

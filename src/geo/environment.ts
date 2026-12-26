@@ -56,12 +56,15 @@ export interface Environment {
   size: number;
 }
 
-/** Ett vatten nära en punkt (`Environment.watersNear`). */
-export interface WaterNear { distM: number; at: LatLon; areaM2: number; cls: string }
+/**
+ * Ett vatten nära en punkt (`Environment.watersNear`). Ligger punkten i vattnet är `distM` 0, och `edgeM`/`edgeAt` är avståndet och
+ * närmaste punkten på stranden (fiske: GPS-fel vid strandkanten). Rutans buffert räknas inte som strand.
+ */
+export interface WaterNear { distM: number; at: LatLon; areaM2: number; cls: string; edgeM?: number; edgeAt?: LatLon }
 
 type Ring = LatLon[];
 /** `water`: samma nyckel för alla delar av ett vatten (OSM-id), och kartklassen. */
-interface PolyRec { kind: string; rings: Ring[]; s: number; w: number; n: number; e: number; areaM2: number; water?: { key: string; cls: string } }
+interface PolyRec { kind: string; rings: Ring[]; s: number; w: number; n: number; e: number; areaM2: number; water?: { key: string; cls: string; tile?: { s: number; w: number; n: number; e: number } } }
 interface LineRec { kind: string; pts: LatLon[]; s: number; w: number; n: number; e: number }
 
 /** Rutnätets cell i grader (~110 × 55 m på 59° N). */
@@ -232,7 +235,7 @@ export function makeEnvironment(features: MvtFeature[], terrain?: Terrain | null
           const b = f.tile ? tileBounds(f.tile.z, f.tile.x, f.tile.y) : null;
           const area = (r: Ring) => ringAreaM2(b ? clipRing(r, b) : r);
           rec.areaM2 = cls === "ocean" ? Infinity : Math.max(0, area(rings[0]) - rings.slice(1).reduce((a, h) => a + area(h), 0));
-          rec.water = { key: f.props.id !== undefined ? `id:${f.props.id}` : `rec:${size}`, cls };
+          rec.water = { key: f.props.id !== undefined ? `id:${f.props.id}` : `rec:${size}`, cls, ...(b ? { tile: b } : {}) };
           waterRecs.push(rec);
         }
         addTo(polys, rec);
@@ -311,13 +314,23 @@ export function makeEnvironment(features: MvtFeature[], terrain?: Terrain | null
       for (const r of near(polys, p, maxM)) {
         if (!r.water) continue;
         let w: WaterNear | null = null;
-        if (inRing(p, r.rings[0]) && !r.rings.slice(1).some((h) => inRing(p, h))) w = { distM: 0, at: p, areaM2: r.areaM2, cls: r.water.cls };
-        else for (const ring of r.rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        if (inRing(p, r.rings[0]) && !r.rings.slice(1).some((h) => inRing(p, h))) {
+          // I vattnet: närmaste strand. En kant som helt ligger utanför rutan är bufferten in i grannrutan, ingen strand.
+          w = { distM: 0, at: p, areaM2: r.areaM2, cls: r.water.cls };
+          const tb = r.water.tile, out = (q: LatLon) => !!tb && (q.lon < tb.w || q.lon > tb.e || q.lat < tb.s || q.lat > tb.n);
+          for (const ring of r.rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            if (out(ring[i]) && out(ring[j])) continue;
+            const q = segNearest(p, ring[j], ring[i]);
+            if (w.edgeM === undefined || q.d < w.edgeM) { w.edgeM = q.d; w.edgeAt = q.at; }
+          }
+        } else for (const ring of r.rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
           const q = segNearest(p, ring[j], ring[i]);
           if (!w || q.d < w.distM) w = { distM: q.d, at: q.at, areaM2: r.areaM2, cls: r.water.cls };
         }
         const prev = best.get(r.water.key);
-        if (w && w.distM <= maxM && (!prev || w.distM < prev.distM)) best.set(r.water.key, w);
+        // Samma vatten i flera rutdelar: närmast vinner, och i vattnet den närmaste stranden.
+        if (w && prev && w.distM === 0 && prev.distM === 0) { if (w.edgeM !== undefined && (prev.edgeM === undefined || w.edgeM < prev.edgeM)) best.set(r.water.key, w); }
+        else if (w && w.distM <= maxM && (!prev || w.distM < prev.distM)) best.set(r.water.key, w);
       }
       return [...best.values()].sort((a, b) => a.distM - b.distM);
     },
