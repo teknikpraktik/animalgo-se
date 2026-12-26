@@ -64,7 +64,16 @@ export const FISH_BITE: Record<string, FishBite> = {
   zander: { minTier: 3, weight: 0.4, strength: 0.6 },
   brown_trout: { minTier: 2, riverAnyTier: true, weight: 0.25, strength: 0.7 },
   salmon: { minTier: 3, riverAnyTier: true, weight: 0.12, strength: 0.95 },
+  // Den hemliga fisken lottas för sig (SECRET_FISH); vikten används inte. Drar hårt, men inte som laxen.
+  rainbow_trout: { minTier: 2, riverAnyTier: true, weight: 0, strength: 0.85 },
 };
+
+/**
+ * Den hemliga diamantfisken (Per 2026-12-26): regnbågsöringen nappar i stället för den vanliga fisken med chansen `chance`, i vatten där
+ * öringen finns (älvar, sjöar från 5 ha, Östersjökusten). Inget reservat krävs: det är tur, inte ett mål, så att barnen också kan få den.
+ * Med 2 % blir det ungefär en på 50 napp.
+ */
+export const SECRET_FISH = { species: "rainbow_trout" as const, chance: 0.02 };
 
 /** Arterna som kan nappa vid en fiskeplats, med vikter. `level` = reservatsnivån där spelaren står (0 utanför reservat). */
 export function fishCandidates(spot: Pick<FishingSpot, "tier" | "water">, level: number): { species: SpeciesId; weight: number }[] {
@@ -76,6 +85,8 @@ export function fishCandidates(spot: Pick<FishingSpot, "tier" | "water">, level:
 
 /** Lottar fisken som nappar. */
 export function pickFish(spot: Pick<FishingSpot, "tier" | "water">, level: number, rand: () => number = Math.random): SpeciesId {
+  const b = FISH_BITE[SECRET_FISH.species];
+  if ((spot.tier >= b.minTier || spot.water === "river") && rand() < SECRET_FISH.chance) return SECRET_FISH.species;
   const c = fishCandidates(spot, level), total = c.reduce((a, x) => a + x.weight, 0);
   let x = rand() * total;
   for (const k of c) { x -= k.weight; if (x <= 0) return k.species; }

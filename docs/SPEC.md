@@ -71,7 +71,7 @@ Varje art har en klass med en metallfärg (`src/config/medals.ts`), så att man 
 | Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter; abborre, gädda, mört, braxen, gös |
 | Silver | ovanlig och sällsynt | älg, ren, havsörn; öring |
 | Guld | mycket sällsynt | lodjur, varg, brunbjörn; lax |
-| Diamant | hemligt | mammut |
+| Diamant | hemligt | mammut; regnbågsöring (hemlig fångst) |
 
 ## Reservat
 
@@ -177,6 +177,12 @@ Fisk räknas som de andra djuren i samlingen: 23 arter, 16 på land och 7 fiskar
 | Lax | mycket sällsynt | älvar, sjöar från 10 ha, Östersjökusten; bara i reservat på nivå 4, som de andra guldarterna |
 
 Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), och arten avgör hur hårt den drar. Den syns först när den är i land.
+
+**Den hemliga fisken.** Regnbågsöringen är en diamantfångst, i klass med mammuten (Per 2026-12-26).
+- Den nappar i stället för den vanliga fisken med 2 % chans, ungefär en på 50 napp, i vatten där öringen finns. Inget reservat krävs.
+- Den räknas inte i de 23. Räknaren visar "+1" eller "+2" för de hemliga arterna, aldrig 24/23.
+- I Mina djur är den en diamantruta med frågetecken och "Hemlig fångst" tills den fångats, utan bild och namn.
+- I land får fångstrutan diamantram och "En magisk fångst!".
 
 - Fiskeknappen syns vid en fiskeplats när ingen kameraknapp syns. Fiskevyn har kamerabilden i bakgrunden (vatten om kameran saknas). Man trycker på vattnet för att kasta: högre upp på skärmen når längre ut. Med kompass går kastet bara åt vattnet (högst 60° vid sidan), annars visas en pil. Testsidan finns under Diagnostik → Testa fiskevyn.
 - Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.

@@ -69,14 +69,14 @@ export function FieldBookPage() {
   useEffect(() => { void animalManifest().then(setManifest); }, []);
   useEffect(() => { if (repo && profileId) void repo.observations(profileId).then(setObs); }, [repo, profileId, v?.collection.individuals]);
   const fb = useMemo(() => fieldBook(obs), [obs]);
-  const secretFound = fb.secrets.some((e) => e.found);
+  const secretsFound = fb.secrets.filter((e) => e.found).length, secretFound = secretsFound > 0;
 
   return (
     <main className="page">
       <PageHeader title={t("fieldbook.title")} />
       <div className="pagebody">
         <div className="card fbhead" data-testid="fieldbook-head" style={{ backgroundImage: "linear-gradient(rgba(20,24,18,.55), rgba(20,24,18,.85)), url(/backgrounds/lake.webp)" }}>
-          <h3>{t("fieldbook.found", { found: fb.speciesFound, total: fb.total })}{secretFound && <> <span className="plus-secret" data-testid="fb-plus" aria-label={t("fieldbook.secretPlus")}>+1</span></>}</h3>
+          <h3>{t("fieldbook.found", { found: fb.speciesFound, total: fb.total })}{secretFound && <> <span className="plus-secret" data-testid="fb-plus" aria-label={secretsFound > 1 ? t("fieldbook.secretPlusN", { n: secretsFound }) : t("fieldbook.secretPlus")}>+{secretsFound}</span></>}</h3>
           <span className="homecard-bar fbbar" aria-hidden="true"><i style={{ width: `${Math.round((fb.speciesFound / fb.total) * 100)}%` }} /></span>
           {fb.speciesFound >= fb.total ? <p className="muted">{t("fieldbook.allFound")}</p>
             : fb.speciesFound === fb.total - 1 && !fb.entries.find((e) => e.species === "reindeer")?.found ? <p className="muted">{t("fieldbook.bonusLeft")}</p> : null}
@@ -94,10 +94,11 @@ export function FieldBookPage() {
               </button>
             );
           })}
-          {/* Det hemliga djuret (2026-12-24): sist, en diamantruta med bara ett frågetecken tills det är fotograferat. Ingen bild, silhuett
-              eller namn i förväg, inte heller i skärmläsartext eller data-attribut; bilden läses inte in förrän det är fotat. */}
+          {/* De hemliga arterna (2026-12-24, regnbågsöringen 2026-12-26): sist, diamantrutor med bara ett frågetecken tills arten är
+              fotograferad eller fångad. Ingen bild, silhuett eller namn i förväg, inte heller i skärmläsartext eller data-attribut; bilden
+              läses inte in förrän då. Testid efter plats, inte art. Den andra rutan heter "Hemlig fångst": den fångas med fiske. */}
           {fb.secrets.map((e, i) => e.found ? (
-            <button key="secret" className="fbcell found r-legendary diamondcard" onClick={() => setOpen(e)} data-testid="fb-secret">
+            <button key={`secret${i}`} className="fbcell found r-legendary diamondcard" onClick={() => setOpen(e)} data-testid={i === 0 ? "fb-secret" : `fb-secret-${i + 1}`}>
               <i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /><i className="spark s3" aria-hidden="true" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {manifest?.species[e.species] && <img src={manifest.species[e.species]!.views.side.calm.src} alt="" />}
@@ -105,11 +106,11 @@ export function FieldBookPage() {
               <span className="fbcount">{t(`fieldbook.individuals.${plural(e.individuals)}`, { n: e.individuals })}</span>
             </button>
           ) : (
-            <div key={`secret${i}`} className="fbcell missing secret r-legendary diamondcard" data-testid="fb-secret">
+            <div key={`secret${i}`} className="fbcell missing secret r-legendary diamondcard" data-testid={i === 0 ? "fb-secret" : `fb-secret-${i + 1}`}>
               <i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /><i className="spark s3" aria-hidden="true" />
               {/* En slipad diamant med frågetecknet i (dekor, inte en kontur av djuret). */}
               <span className="gem" aria-hidden="true"><span className="fbsecret-q">?</span></span>
-              <span className="fbcount">{v?.secretHere ? t("fieldbook.secretHere") : t("fieldbook.secret")}</span>
+              <span className="fbcount">{isFish(e.species) ? t("fieldbook.secretCatch") : v?.secretHere ? t("fieldbook.secretHere") : t("fieldbook.secret")}</span>
             </div>
           ))}
         </div>
@@ -150,7 +151,7 @@ export function FieldBookPage() {
                   <div><dt>{t("about.habitat")}</dt><dd>{a.habitat}{a.needs.length > 0 && `, ${a.needs.join(", ")}`}</dd></div>
                   {!isFish(sp) && <div><dt>{t("about.active")}</dt><dd>{a.active}</dd></div>}
                 </dl>}
-                {secret && <p className="muted">{t("about.needs.secret", { ha: SECRET_RESERVE_M2 / 10_000 })}</p>}
+                {secret && <p className="muted">{isFish(sp) ? t("about.needs.secretFish") : t("about.needs.secret", { ha: SECRET_RESERVE_M2 / 10_000 })}</p>}
                 <div className="fbabout-actions">
                   {/* Fiskarna har inget läte. */}
                   {!isFish(sp) && <button className="btn" onClick={() => play(`/sounds/${sp}.mp3`)} data-testid="fb-listen">{t("about.listen")}</button>}

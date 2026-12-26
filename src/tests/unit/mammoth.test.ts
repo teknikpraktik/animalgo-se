@@ -52,7 +52,7 @@ describe("mammuten, det hemliga diamantdjuret", () => {
   it("finns inte bland de vanliga arterna och är diamant, 4 m hög", () => {
     expect(ALL_SPECIES).not.toContain("mammoth");
     expect(ALL_SPECIES.length).toBe(23); // 16 på land och 7 fiskar (2026-12-26)
-    expect(SECRET_SPECIES).toEqual(["mammoth"]);
+    expect(SECRET_SPECIES).toEqual(["mammoth", "rainbow_trout"]); // regnbågsöringen, den hemliga fisken (2026-12-26)
     expect(SPECIES.mammoth.rarity).toBe("legendary");
     expect(SPECIES.mammoth.heightM).toBe(4);
     expect(SECRET_RESERVE_M2).toBe(2_500_000);
@@ -345,7 +345,8 @@ describe("räknaren", () => {
     const fb = fieldBook(obs);
     expect([fb.speciesFound, fb.total]).toEqual([23, 23]);
     expect(fb.entries.map((e) => e.species)).not.toContain("mammoth");
-    expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true]]);
+    expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true], ["rainbow_trout", true]]);
+    expect(fb.entries.map((e) => e.species)).not.toContain("rainbow_trout");
     expect(fieldBook(obs.slice(0, 23)).secrets[0].found).toBe(false);
   });
 });

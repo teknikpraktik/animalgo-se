@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CrankMeter, FISH_RULES, fishDone, fishInput, fishStep, initialFish, type FishPhase, type FishRules, type FishState } from "@/play/fishingGame";
 import { wrap180 } from "@/sensors/heading";
 import { FISH_BITE, pickFish } from "@/engine/fishing";
-import type { SpeciesId } from "@/engine/species";
+import { isSecret, type SpeciesId } from "@/engine/species";
 import type { Discovery } from "@/engine/collection";
 import { NOUNS } from "@/i18n/nouns";
 import { audio } from "./audio";
@@ -224,11 +224,13 @@ export function FishingView(props: {
       )}
 
       {done && (
-        <div className={`fish-result ${s.phase}`} role="status" data-testid="fish-result" data-result={s.phase}>
+        <div className={`fish-result ${s.phase} ${s.phase === "landed" && caught && isSecret(caught.species) ? "diamond" : ""}`} role="status" data-testid="fish-result" data-result={s.phase}>
           {s.phase === "landed" && caught ? (() => {
             const img = props.fishImage(caught.species), noun = NOUNS[lang][caught.species], r = caught.result;
             return (
               <>
+                {/* Den hemliga diamantfisken: diamantram och gnistor, som mammutens kort. */}
+                {isSecret(caught.species) && <><i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /><i className="spark s3" aria-hidden="true" /><b className="fish-magic">{t("fishing.caught.secret")}</b></>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img className="fish-caught" src={img} alt="" />}
                 <b data-testid="fish-species" data-species={caught.species}>{t(`species.${caught.species}`)}</b>

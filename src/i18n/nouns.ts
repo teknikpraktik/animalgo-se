@@ -33,6 +33,7 @@ export const NOUNS: Record<Lang, Record<SpeciesId, Noun>> = {
     zander: { one: "gös", many: "gösar" },
     brown_trout: { one: "öring", many: "öringar" },
     salmon: { one: "lax", many: "laxar" },
+    rainbow_trout: { one: "regnbågsöring", many: "regnbågsöringar" },
   },
   en: {
     squirrel: { one: "red squirrel", many: "red squirrels" },
@@ -59,5 +60,6 @@ export const NOUNS: Record<Lang, Record<SpeciesId, Noun>> = {
     zander: { one: "zander", many: "zander" },
     brown_trout: { one: "brown trout", many: "brown trout" },
     salmon: { one: "salmon", many: "salmon" },
+    rainbow_trout: { one: "rainbow trout", many: "rainbow trout" },
   },
 };
