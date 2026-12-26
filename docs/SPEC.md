@@ -159,6 +159,14 @@ Miljön slås upp i samma vektortiles som kartan (OpenFreeMap, OpenMapTiles-sche
 - Vattenarter (bäver, utter, havsörn) placeras i en zon på land nära vatten.
 - Utter och bäver flyr mot vatten och försvinner med ett plask vid zonens inre gräns ("dyker undan").
 - Havsörn och tjäder flyr genom att lyfta. Lyftet är en animation, ingen rörelse över vatten.
+- Ett vattens yta är hela vattnets yta: delar som kartan delar vid rutgränser (samma OSM-id) summeras, och vatten av samma klass inom 30 m från varandra räknas som ett (en älv delad vid broar, en sjö delad av en vägbank). Sjö och älv slås inte ihop.
+
+### Fiske (under uppbyggnad)
+
+Fisk räknas som de andra djuren (fångst och släpp). Steg 1 finns: fiskeplatsen beräknas under promenaden och syns i diagnostiken (Inställningar → Diagnostik), inte i spelet ännu.
+
+- Man fiskar från land, minst 12 m och högst 80 m från ett vatten som är stort nog. Ligger positionen i vatten (is, brygga, GPS-fel) går det inte.
+- Nivå efter vattnets yta: minst 1 ha, 5 ha eller 10 ha. Havet räknas bara längs Östersjökusten (öster om longitud 13), som nivå 3. Bäckar, diken och bassänger räknas inte.
 
 ### Deterministisk värld
 

@@ -128,6 +128,8 @@ export interface MvtFeature {
   /** Linje: en eller flera delar som lat/lon. Polygon: polygoner, var och en som ringar (första = yttre). */
   lines?: LatLon[][];
   polygons?: LatLon[][][];
+  /** Rutan objektet kom ur. Polygoner sträcker sig en buffert utanför rutan, så ytor klipps mot den innan de summeras (vatten). */
+  tile?: { z: number; x: number; y: number };
 }
 
 /** Linjer och polygoner (med attribut) ur valda lager. Utökning för Animal Go av Outbreaks polygonavkodare ovan. */
@@ -173,7 +175,7 @@ export function decodeFeatures(pbf: Uint8Array, z: number, x: number, y: number,
       if ((type !== 2 && type !== 3) || !geom) continue;
       const props: Record<string, MvtValue> = {};
       for (let i = 0; i + 1 < tags.length; i += 2) props[keys[tags[i]]] = values[tags[i + 1]];
-      if (type === 3) out.push({ layer: name, type: 3, props, polygons: polygonsOf(geom, toLatLon) });
+      if (type === 3) out.push({ layer: name, type: 3, props, polygons: polygonsOf(geom, toLatLon), tile: { z, x, y } });
       else out.push({ layer: name, type: 2, props, lines: linesOf(geom, toLatLon) });
     }
   }
