@@ -9,12 +9,13 @@ import { photoRange, isSecret, SPECIES, type SpeciesId } from "@/engine/species"
 import type { PhotoPreview, PhotoResult, WalkSummary } from "@/play/session";
 import { useRouter } from "next/navigation";
 import { CameraView, prepareCameraView, type CameraTarget, type ShotResult } from "../_client/CameraView";
+import { FishingView, type FishingTarget } from "../_client/FishingView";
 import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal } from "../_client/Modal";
 import { useLang, useT } from "../_client/i18n";
 import type { OrientationStatus } from "../_client/orientationSource";
 import { mapCompass } from "../_client/mapCompass";
-import { useSession, useWalkView } from "../_client/SessionProvider";
+import { debugEnabled, useSession, useWalkView } from "../_client/SessionProvider";
 import { shareOrDownload } from "../_client/share";
 import { audio } from "../_client/audio";
 import { NOUNS } from "@/i18n/nouns";
@@ -128,8 +129,15 @@ export function Walk() {
     const h = setInterval(upd, 250);
     return () => clearInterval(h);
   }, [camera, ctx, manifest, t]);
-  // Springer spelaren stängs kameran som förut (cameraRules).
+  // Fiskeknappen (fiske steg 2): syns vid en fiskeplats, tills vidare bara med diagnostikläget på (fiskarterna och samlingen kommer i
+  // steg 3; en fångst som inte sparas ska inte nå spelarna). Vyn behåller platsen den öppnades för, så att GPS-brus inte stänger den.
+  const [fishDebug, setFishDebug] = useState(false);
+  useEffect(() => setFishDebug(debugEnabled()), []);
+  const [fishing, setFishing] = useState<FishingTarget | null>(null);
+  const spot = v?.fishing?.kind === "spot" ? v.fishing : null;
+  // Springer spelaren stängs kameran som förut (cameraRules), och fiskevyn likaså.
   useEffect(() => { if (camera && cameraCloseReason({ state: "calm", distM: 0 }, v?.tempo) === "run") setCamera(null); }, [camera, v?.tempo]);
+  useEffect(() => { if (fishing && cameraCloseReason({ state: "calm", distM: 0 }, v?.tempo) === "run") setFishing(null); }, [fishing, v?.tempo]);
   // Avtryckaren i den öppna kameran: låst bara av för svag GPS, inte av att ett annat djur är närmare (2026-12-24).
   const shutter = shutterState(v?.quality ?? "unavailable");
 
@@ -332,6 +340,11 @@ export function Walk() {
         {v.stage === "idle" && <button className="btn primary" onClick={() => { audio.unlock(); void mapCompass.requestPermission(); void s.start(); }} data-testid="start">{t("walk.start")}</button>}
         {v.stage === "walking" && (
           <>
+            {fishDebug && spot && !camera && !fishing && !v.photoTarget && (
+              <button className="btn camera ready fishbtn" onClick={() => { audio.unlock(); setFishing({ distM: spot.distM, bearingDeg: spot.bearingDeg, tier: spot.tier }); }} data-testid="fish-btn" aria-label={t("fishing.open")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3.2-4.2 8.6-5 12.6-2.2L20 6.5v11l-4.4-3.3C11.6 17 6.2 16.2 3 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="8" cy="11.2" r="1.1" fill="currentColor" /></svg>
+              </button>
+            )}
             {v.photoTarget && !camera && (
               <button className={`btn camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"} aria-label={v.photoTarget.ready ? t("walk.camera") : t("walk.gpsTooWeak")}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.2 7.4 7H5a2.4 2.4 0 0 0-2.4 2.4v8.2A2.4 2.4 0 0 0 5 20h14a2.4 2.4 0 0 0 2.4-2.4V9.4A2.4 2.4 0 0 0 19 7h-2.4l-1.2-1.8a1.6 1.6 0 0 0-1.3-.7h-4.2a1.6 1.6 0 0 0-1.3.7Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><circle cx="12" cy="13.2" r="3.9" fill="none" stroke="currentColor" strokeWidth="1.7" /><circle cx="18" cy="9.9" r=".95" fill="currentColor" /></svg>
@@ -395,6 +408,10 @@ export function Walk() {
           blockedReason={shutter.blocked === "gps" ? t("walk.gpsTooWeak") : null}
           onClose={() => setCamera(null)} onShot={onShot} onLog={(e, d) => s.logEvent(e, d)}
           onFrame={(inFrame) => { inFrameSince.current = inFrame ? Date.now() : null; watchFrame(inFrame); }} />
+      )}
+      {fishing && (
+        <FishingView target={fishing} child={modeOf(v.profile).forgivingFishing} textHelp={textHelp} getHeading={getHeading}
+          onClose={() => setFishing(null)} onLog={(e, d) => s.logEvent(e, d)} />
       )}
       {moment && (() => {
         const ring = !!moment.r && (moment.r.newSpecies || !!moment.r.newVariant);

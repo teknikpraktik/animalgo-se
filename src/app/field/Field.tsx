@@ -88,6 +88,7 @@ export function Field() {
       <div className="pagebody">
         <p className="muted">{t("field.intro")}</p>
         <Link className="btn small" href="/field/camera">{t("spike.title")}</Link>
+        <Link className="btn small" href="/field/fishing" data-testid="fishing-test">{t("field.fishingTest")}</Link>
         <div className="card stats" data-testid="field-env">
           <div className="stat"><span>{t("field.secure")}</span><b>{yn(env?.secure)}</b></div>
           <div className="stat"><span>{t("field.standalone")}</span><b>{yn(env?.standalone)}</b></div>
