@@ -1537,6 +1537,68 @@
    },
    "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
    "placeholder": false
+  },
+  "rainbow_trout": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "alert": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "rest": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "alert": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "rest": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "alert": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "rest": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "alert": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     },
+     "rest": {
+      "src": "/animals/rainbow_trout/side.webp",
+      "aspect": 2.971
+     }
+    }
+   },
+   "license": "Levererad av Per 2026-12-26 (AI-genererad, ChatGPT; svart bakgrund borttagen med key_black i scripts/import-sheet.py). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false
   }
  }
 }

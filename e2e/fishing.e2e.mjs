@@ -71,6 +71,19 @@ try {
   check("barnläget: jämn vevning tar upp fisken", res2 === "landed", `resultat ${res2}`);
   check("fisken i land visar arten och bilden", (await page.getByTestId("fish-species").getAttribute("data-species")) === "perch" && await page.locator(".fish-caught").isVisible());
   await page.screenshot({ path: `${OUT}/landed.png` });
+
+  // Den hemliga diamantfisken: fångstrutan får diamantram och "En magisk fångst!".
+  await page.goto(base + "/field/fishing/?r=0.1&sp=rainbow_trout");
+  await page.getByTestId("fish-child").click();
+  await page.getByTestId("fish-open").click();
+  await tapWater();
+  await waitPhase("bite", 8000);
+  await tapWater(0.3, 0.5);
+  for (let i = 0; i < 16 && (await phase()) === "fight"; i++) await crank(1.4, 3000);
+  const res3 = await page.getByTestId("fish-result").getAttribute("data-result").catch(() => null);
+  const diamond = await page.getByTestId("fish-result").evaluate((el) => el.classList.contains("diamond")).catch(() => false);
+  check("den hemliga fisken: diamantruta och magisk text", res3 === "landed" && diamond && /magisk fångst/.test(await page.getByTestId("fish-result").innerText()) && (await page.getByTestId("fish-species").innerText()) === "Regnbågsöring", `resultat ${res3}, diamant ${diamond}`);
+  await page.screenshot({ path: `${OUT}/landed-secret.png` });
 } catch (e) {
   check("oväntat fel", false, String(e));
 } finally {

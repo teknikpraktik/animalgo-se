@@ -66,3 +66,29 @@ describe("fångsten sparas", () => {
     expect(LAND_SPECIES).not.toContain("perch");
   });
 });
+
+describe("regnbågsöringen, den hemliga diamantfisken", () => {
+  it("är diamant, hemlig och räknas inte i de 23", async () => {
+    const { SECRET_SPECIES, SPECIES, ALL_SPECIES, isSecret, isFish } = await import("@/engine/species");
+    expect(SECRET_SPECIES).toContain("rainbow_trout");
+    expect(SPECIES.rainbow_trout.rarity).toBe("legendary");
+    expect(isSecret("rainbow_trout") && isFish("rainbow_trout")).toBe(true);
+    expect(ALL_SPECIES).not.toContain("rainbow_trout");
+    expect(FISH_SPECIES).not.toContain("rainbow_trout");
+  });
+  it("är aldrig ett vanligt napp, och nappar bara där öringen finns", () => {
+    for (const lvl of [0, 4]) for (const water of ["lake", "river", "sea"] as const) for (const tier of [1, 2, 3] as const)
+      expect(fishCandidates({ tier, water }, lvl).map((c) => c.species)).not.toContain("rainbow_trout");
+    // Slumpen under chansen: regnbågsöringen; i en liten sjö (1 ha) aldrig.
+    expect(pickFish({ tier: 2, water: "lake" }, 0, () => 0.001)).toBe("rainbow_trout");
+    expect(pickFish({ tier: 1, water: "river" }, 0, () => 0.001)).toBe("rainbow_trout");
+    expect(pickFish({ tier: 1, water: "lake" }, 0, () => 0.001)).not.toBe("rainbow_trout");
+  });
+  it("ungefär en på 50 napp, utan reservat", () => {
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    let n = 0; const N = 50_000;
+    for (let i = 0; i < N; i++) if (pickFish({ tier: 3, water: "lake" }, 0, r) === "rainbow_trout") n++;
+    expect(n / N).toBeGreaterThan(0.015);
+    expect(n / N).toBeLessThan(0.025);
+  });
+});
