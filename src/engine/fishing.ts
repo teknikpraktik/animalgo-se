@@ -1,5 +1,6 @@
 import { bearingDeg, type LatLon } from "@/geo/geometry";
 import { WATER_CLEARANCE_M, type Environment, type WaterNear } from "@/geo/environment";
+import { BASE_SPECIES, FISH_SPECIES, type SpeciesId } from "./species";
 
 /**
  * Fiskeplatser (fiske, steg 1; Per 2026-12-26). Man fiskar från land: minst 12 m från vatten (samma marginal som djuren håller, spec:
@@ -46,4 +47,37 @@ export function fishingAt(env: Environment, p: LatLon): FishingCheck {
   if (!w) return { kind: "none" };
   if (env.waterDistM(p, FISHING.minM, 0, true) < FISHING.minM) return { kind: "tooClose" };
   return { kind: "spot", tier: fishingTier(w)!, distM: w.distM, at: w.at, bearingDeg: bearingDeg(p, w.at), water: w.cls === "ocean" ? "sea" : w.cls === "river" ? "river" : "lake" };
+}
+
+/**
+ * Var fiskarna nappar (fiske steg 3; Per 2026-12-26). Abborre, gädda och mört i allt fiskevatten (1 ha), braxen från 5 ha, gös från 10 ha.
+ * Öring (silver) i älvar och sjöar från 5 ha, lax (guld) i älvar och sjöar från 10 ha och, som de andra guldarterna, bara i ett reservat
+ * på minst nivå 4. Östersjökusten räknas som nivå 3 och har alla. `weight` är hur ofta arten nappar där den finns, `strength` hur hårt den
+ * drar (0–1, fiskevyn).
+ */
+export interface FishBite { minTier: FishingTier; riverAnyTier?: boolean; weight: number; strength: number }
+export const FISH_BITE: Record<string, FishBite> = {
+  perch: { minTier: 1, weight: 1, strength: 0.35 },
+  roach: { minTier: 1, weight: 1, strength: 0.2 },
+  pike: { minTier: 1, weight: 0.6, strength: 0.75 },
+  bream: { minTier: 2, weight: 0.6, strength: 0.45 },
+  zander: { minTier: 3, weight: 0.4, strength: 0.6 },
+  brown_trout: { minTier: 2, riverAnyTier: true, weight: 0.25, strength: 0.7 },
+  salmon: { minTier: 3, riverAnyTier: true, weight: 0.12, strength: 0.95 },
+};
+
+/** Arterna som kan nappa vid en fiskeplats, med vikter. `level` = reservatsnivån där spelaren står (0 utanför reservat). */
+export function fishCandidates(spot: Pick<FishingSpot, "tier" | "water">, level: number): { species: SpeciesId; weight: number }[] {
+  return FISH_SPECIES.filter((sp) => {
+    const b = FISH_BITE[sp], need = BASE_SPECIES[sp].needs?.minLevel ?? 0;
+    return level >= need && (spot.tier >= b.minTier || (!!b.riverAnyTier && spot.water === "river"));
+  }).map((species) => ({ species, weight: FISH_BITE[species].weight }));
+}
+
+/** Lottar fisken som nappar. */
+export function pickFish(spot: Pick<FishingSpot, "tier" | "water">, level: number, rand: () => number = Math.random): SpeciesId {
+  const c = fishCandidates(spot, level), total = c.reduce((a, x) => a + x.weight, 0);
+  let x = rand() * total;
+  for (const k of c) { x -= k.weight; if (x <= 0) return k.species; }
+  return c[c.length - 1].species;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { WORLD } from "@/engine/config";
 import { newEngineState, WorldEngine, type EngineEvent } from "@/engine/engine";
 import { MEDAL } from "@/config/medals";
-import { ALL_SPECIES, BASE_SPECIES, SPECIES, WATER_ZONE, speciesWeight, type SpeciesId } from "@/engine/species";
+import { ALL_SPECIES, BASE_SPECIES, FISH_SPECIES, LAND_SPECIES, SPECIES, type SpeciesId, speciesWeight, WATER_ZONE } from "@/engine/species";
 import { dayPhase } from "@/engine/sun";
 import { candidates, cellOf, idlePose, waterAt, windowOf, type Candidate } from "@/engine/world";
 import { haversineM } from "@/geo/geometry";
@@ -25,8 +25,9 @@ const count = (cs: Candidate[], s: SpeciesId) => cs.filter((c) => c.species === 
 
 describe("specens 15 arter och renen", () => {
   it("alla arter har klass och rimliga värden (inga poäng)", () => {
-    expect(ALL_SPECIES).toHaveLength(16);
-    for (const id of ALL_SPECIES) {
+    expect(ALL_SPECIES).toHaveLength(23);
+    expect(LAND_SPECIES).toHaveLength(16);
+    for (const id of LAND_SPECIES) {
       const s = SPECIES[id];
       expect(["common", "uncommon", "rare", "very_rare"]).toContain(s.rarity);
       expect("points" in s).toBe(false);
@@ -35,7 +36,7 @@ describe("specens 15 arter och renen", () => {
       expect(s.photoM).toBeGreaterThanOrEqual(BASE_SPECIES[id].photoM);
       expect(s.detectionM).toBeLessThanOrEqual(BASE_SPECIES[id].detectionM);
     }
-    expect(ALL_SPECIES.filter((s) => SPECIES[s].rarity === "very_rare")).toEqual(["lynx", "wolf", "brown_bear"]);
+    expect(LAND_SPECIES.filter((s) => SPECIES[s].rarity === "very_rare")).toEqual(["lynx", "wolf", "brown_bear"]);
   });
   it("mycket sällsynta arter finns inte utanför nivå 3", () => {
     const base = { habitat: "forest" as const, forestNear: false, water: { distToWater: () => 50 }, phase: "day" as const };
@@ -47,11 +48,15 @@ describe("specens 15 arter och renen", () => {
 });
 
 describe("brons, silver och guld (2026-11-28)", () => {
-  it("de flesta är brons, guld är exklusivt: 10 brons, 3 silver, 3 guld (varg, brunbjörn, lodjur)", () => {
+  it("de flesta är brons, guld är exklusivt: 15 brons, 4 silver, 4 guld (varg, brunbjörn, lodjur och lax)", () => {
     const by = (m: string) => ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === m);
-    expect(by("bronze")).toEqual(["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "capercaillie", "otter"]);
-    expect(by("silver").sort()).toEqual(["moose", "reindeer", "white_tailed_eagle"]);
-    expect(by("gold").sort()).toEqual(["brown_bear", "lynx", "wolf"]);
+    expect(by("bronze")).toEqual(["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "capercaillie", "otter", "perch", "pike", "roach", "bream", "zander"]);
+    expect(by("silver").sort()).toEqual(["brown_trout", "moose", "reindeer", "white_tailed_eagle"]);
+    expect(by("gold").sort()).toEqual(["brown_bear", "lynx", "salmon", "wolf"]);
+  });
+  it("fiskarna lottas aldrig i världen och kräver inga djurdata", () => {
+    expect(FISH_SPECIES).toEqual(["perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon"]);
+    for (const id of FISH_SPECIES) expect(LAND_SPECIES).not.toContain(id);
   });
 });
 

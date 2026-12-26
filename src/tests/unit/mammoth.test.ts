@@ -51,7 +51,7 @@ const mammoths = (s: WalkSession) => s.getView().animals.filter((a) => a.species
 describe("mammuten, det hemliga diamantdjuret", () => {
   it("finns inte bland de vanliga arterna och är diamant, 4 m hög", () => {
     expect(ALL_SPECIES).not.toContain("mammoth");
-    expect(ALL_SPECIES.length).toBe(16);
+    expect(ALL_SPECIES.length).toBe(23); // 16 på land och 7 fiskar (2026-12-26)
     expect(SECRET_SPECIES).toEqual(["mammoth"]);
     expect(SPECIES.mammoth.rarity).toBe("legendary");
     expect(SPECIES.mammoth.heightM).toBe(4);
@@ -339,13 +339,13 @@ describe("testläget för telefonen", () => {
 });
 
 describe("räknaren", () => {
-  it("16/16 med alla vanliga arter och mammuten fotade; mammuten för sig, aldrig 17/16", async () => {
+  it("23/23 med alla vanliga arter och mammuten fotade; mammuten för sig, aldrig 24/23", async () => {
     const { fieldBook } = await import("@/engine/progress");
     const obs = [...ALL_SPECIES, ...SECRET_SPECIES].map((species, i) => ({ id: `o${i}`, animalId: `a${i}`, species, stars: 1, tMs: i, photoId: `p${i}` }));
     const fb = fieldBook(obs);
-    expect([fb.speciesFound, fb.total]).toEqual([16, 16]);
+    expect([fb.speciesFound, fb.total]).toEqual([23, 23]);
     expect(fb.entries.map((e) => e.species)).not.toContain("mammoth");
     expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true]]);
-    expect(fieldBook(obs.slice(0, 16)).secrets[0].found).toBe(false);
+    expect(fieldBook(obs.slice(0, 23)).secrets[0].found).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ALL_SPECIES, SPECIES, type SpeciesId } from "@/engine/species";
+import { LAND_SPECIES, SPECIES, type SpeciesId } from "@/engine/species";
 import { listPhotos, photoId, savePhoto } from "@/storage/photos";
 import { CameraView, prepareCameraView, type CameraMetrics, type Pose, type ShotResult } from "../../_client/CameraView";
 import { animalManifest, type AnimalManifest } from "../../_client/animalImages";
@@ -81,7 +81,7 @@ export function CameraTest() {
         <label className="field">{t("spike.view", { deg: animalHeading })}<input type="range" min={0} max={359} step={15} value={animalHeading} onChange={(e) => setAnimalHeading(Number(e.target.value))} /></label>
         <label className="field">{t("spike.species")}
           <select value={species} onChange={(e) => setSpecies(e.target.value as SpeciesId)} data-testid="species">
-            {ALL_SPECIES.map((id) => <option key={id} value={id}>{t(`species.${id}`)}{manifest?.species[id]?.placeholder === false ? "" : " *"}</option>)}
+            {LAND_SPECIES.map((id) => <option key={id} value={id}>{t(`species.${id}`)}{manifest?.species[id]?.placeholder === false ? "" : " *"}</option>)}
           </select>
         </label>
         <div className="seg">

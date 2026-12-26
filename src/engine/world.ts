@@ -3,7 +3,7 @@ import { safeSegment, safeSpot, type Environment, type Habitat } from "@/geo/env
 import { rand, type RngHolder } from "./core/rng";
 import { BEHAVIOR, MAMMOTH, SPAWN, WORLD } from "./config";
 import { hash32, idOf } from "./hash";
-import { ALL_SPECIES, GAIT, SPECIES, WATER_ZONE, inWaterZone, speciesWeight, type DayPhase, type Rarity, type SpeciesId, type WaterContext } from "./species";
+import { LAND_SPECIES, GAIT, SPECIES, WATER_ZONE, inWaterZone, speciesWeight, type DayPhase, type Rarity, type SpeciesId, type WaterContext } from "./species";
 import { LEVELS, inside, type Level, type LevelIndex } from "./levels";
 import { dayPhase } from "./sun";
 import { isUpland } from "@/geo/regions";
@@ -124,11 +124,11 @@ export function pickSpecies(r: RngHolder, env: Environment, home: LatLon, phase:
   const forestNear = hab !== "forest" && env.forestWithin(home, 40);
   const ctx = { habitat: hab, forestNear, water: waterAt(env, home), phase, level, upland: uplandAt(env, home), rarityWeight: LEVELS.rarity[level] };
   const allowed = (id: SpeciesId) => !only || (typeof only === "function" ? only(id) : only.includes(SPECIES[id].rarity));
-  const weights = ALL_SPECIES.map((id) => (allowed(id) ? speciesWeight(SPECIES[id], ctx) : 0));
+  const weights = LAND_SPECIES.map((id) => (allowed(id) ? speciesWeight(SPECIES[id], ctx) : 0));
   const total = weights.reduce((a, x) => a + x, 0);
   if (total <= 0) return null;
-  let x = rand(r) * total, species = ALL_SPECIES[ALL_SPECIES.length - 1];
-  for (let i = 0; i < weights.length; i++) { x -= weights[i]; if (x <= 0) { species = ALL_SPECIES[i]; break; } }
+  let x = rand(r) * total, species = LAND_SPECIES[LAND_SPECIES.length - 1];
+  for (let i = 0; i < weights.length; i++) { x -= weights[i]; if (x <= 0) { species = LAND_SPECIES[i]; break; } }
   let variant: string | undefined;
   for (const v of SPECIES[species].variants ?? []) if (rand(r) < v.chance) { variant = v.id; break; }
   return variant ? { species, variant } : { species };

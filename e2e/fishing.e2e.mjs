@@ -69,6 +69,7 @@ try {
   for (let i = 0; i < 12 && (await phase()) === "fight"; i++) await crank(1.4, 3000);
   const res2 = await page.getByTestId("fish-result").getAttribute("data-result").catch(() => null);
   check("barnläget: jämn vevning tar upp fisken", res2 === "landed", `resultat ${res2}`);
+  check("fisken i land visar arten och bilden", (await page.getByTestId("fish-species").getAttribute("data-species")) === "perch" && await page.locator(".fish-caught").isVisible());
   await page.screenshot({ path: `${OUT}/landed.png` });
 } catch (e) {
   check("oväntat fel", false, String(e));

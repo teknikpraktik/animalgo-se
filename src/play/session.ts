@@ -24,7 +24,7 @@ import { CHUNK_POINTS, type Observation, type Profile, type Repo, type WalkMeta 
 import { FieldLog, loadLog } from "./fieldlog";
 import { SoundDirector, ambienceFor, type Ambience, type SoundCue } from "@/audio/director";
 import { dayPhase } from "@/engine/sun";
-import { fishingAt, type FishingCheck } from "@/engine/fishing";
+import { fishingAt, pickFish, type FishingCheck, type FishingSpot } from "@/engine/fishing";
 
 export interface MotionSource {
   /** iOS kräver en användargest: anropas från klicket som startar promenaden. */
@@ -718,6 +718,34 @@ export class WalkSession {
     this.log("photo_rated", { animalId, species: a.species, inFrame, distM: Math.round(distM), newSpecies, discovery, speciesIndividuals });
     this.saveLog();
     return { inFrame, rating, newSpecies, discovery, speciesIndividuals, species: a.species, ...(a.variant ? { variant: a.variant } : {}), ...(newVariant ? { newVariant } : {}), photoId, observation };
+  }
+
+  /** Fisken som nappar vid fiskeplatsen (fiske steg 3): efter vattnet och reservatsnivån där spelaren står (laxen kräver nivå 4). */
+  pickFish(spot: Pick<FishingSpot, "tier" | "water">, rand: () => number = Math.random): SpeciesId {
+    const pos = this.view.pos, res = pos ? this.engine?.levels.reserveAt(pos) : null;
+    return pickFish(spot, res ? levelForArea(res.areaM2) : 0, rand);
+  }
+
+  /**
+   * En fångad fisk (fångst och släpp): fångstbilden sparas som ett foto och fisken som en observation, så att den räknas i samlingen som
+   * de andra djuren. Varje fångst är en ny individ (fisken släpps tillbaka och känns inte igen).
+   */
+  async recordCatch(species: SpeciesId, shot: { blob: Blob; width: number; height: number }, distM: number): Promise<{ discovery: Discovery; speciesIndividuals: number } | null> {
+    const pos = this.view.pos, w = this.view.walk, p = this.view.profile;
+    if (!pos || !w || !p) return null;
+    const photoId = `ph${this.id()}`, animalId = `fish${this.id()}`;
+    const discovery = discoveryFor(this.observations, species, animalId);
+    await this.d.repo?.savePhoto({ id: photoId, profileId: p.id, createdAt: this.now(), blob: shot.blob, width: shot.width, height: shot.height, meta: { animalId, species, stars: 3 } });
+    w.photos++;
+    const observation: Observation = { id: `o${this.id()}`, profileId: p.id, walkId: w.id, animalId, species, photoId, stars: 3, distM: Math.round(distM), tMs: this.now(), lat: pos.lat, lon: pos.lon };
+    this.observations.push(observation);
+    await this.d.repo?.addObservation(observation);
+    await this.d.repo?.saveWalk(w);
+    this.set({ collection: collectionFrom(this.observations), walk: { ...w } });
+    const speciesIndividuals = individualsOf(this.observations, species);
+    this.log("fish_caught", { species, discovery, speciesIndividuals });
+    this.saveLog();
+    return { discovery, speciesIndividuals };
   }
 
   /** För fältdiagnostik och e2e. */

@@ -255,20 +255,20 @@ try {
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
-  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/16\s+Fotograferade arter\s+1 individ\b/.test(stats) && /ha\s+Största reservatet/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
+  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/23\s+Fotograferade arter\s+1 individ\b/.test(stats) && /ha\s+Största reservatet/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
-  await page.waitForFunction(() => /1\/16/.test(document.querySelector('[data-testid="fieldbook-head"]')?.textContent ?? ""), null, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForFunction(() => /1\/23/.test(document.querySelector('[data-testid="fieldbook-head"]')?.textContent ?? ""), null, { timeout: 5000 }).catch(() => undefined);
   const head = await page.getByTestId("fieldbook-head").innerText({ timeout: 5000 });
-  check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 16 arter fotograferade/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
+  check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 23 arter fotograferade/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
   const found = page.locator(".fbcell.found");
-  // 16 vanliga arter (15 silhuetter) och sist det hemliga djuret: en diamantruta med bara ett frågetecken, ingen bild och inget namn.
-  check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing:not(.secret)").count()) === 15);
+  // 23 vanliga arter (22 silhuetter) och sist det hemliga djuret: en diamantruta med bara ett frågetecken, ingen bild och inget namn.
+  check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing:not(.secret)").count()) === 22);
   const secret = page.getByTestId("fb-secret");
   const secretHtml = await secret.evaluate((el) => el.outerHTML);
   check("sist en diamantruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").last().getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth/i.test(secretHtml), secretHtml.slice(0, 200));
-  check("räknaren är av 16, utan \"+1\"", /1 av 16|1\/16/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 0);
+  check("räknaren är av 23, utan \"+1\"", /1 av 23|1\/23/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 0);
   const cellTxt = await found.first().innerText();
   const missTxt = await page.locator(".fbcell.missing").first().innerText();
   check("fältdagbokens rutor: \"1 individ\" för funnen art, \"Ej upptäckt\" för saknad", /1 individ\b/.test(cellTxt) && /Ej upptäckt/.test(missTxt), `${cellTxt.replace(/\n/g, " ")} | ${missTxt.replace(/\n/g, " ")}`);
@@ -345,7 +345,7 @@ try {
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("animal-go"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor({ timeout: 10000 });
-  check("efter rensning är allt borta", /0\/16\s+Fotograferade arter\s+0 individer\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
+  check("efter rensning är allt borta", /0\/23\s+Fotograferade arter\s+0 individer\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
   await page.getByTestId("import-summary").waitFor({ timeout: 10000 });

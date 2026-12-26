@@ -1103,6 +1103,440 @@
    "license": "placeholder (egen, fri) – ersätts av Pers ark 3×2",
    "placeholder": true,
    "source": "ark 3×2: sida, trekvart, framifrån × stående, liggande"
+  },
+  "perch": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "alert": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "rest": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "alert": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "rest": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "alert": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "rest": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "alert": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     },
+     "rest": {
+      "src": "/animals/perch/side.webp",
+      "aspect": 2.738
+     }
+    }
+   },
+   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
+   "placeholder": true
+  },
+  "pike": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "alert": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "rest": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "alert": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "rest": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "alert": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "rest": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "alert": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     },
+     "rest": {
+      "src": "/animals/pike/side.webp",
+      "aspect": 4.972
+     }
+    }
+   },
+   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
+   "placeholder": true
+  },
+  "roach": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "alert": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "rest": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "alert": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "rest": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "alert": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "rest": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "alert": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     },
+     "rest": {
+      "src": "/animals/roach/side.webp",
+      "aspect": 2.711
+     }
+    }
+   },
+   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
+   "placeholder": true
+  },
+  "bream": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "alert": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "rest": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "alert": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "rest": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "alert": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "rest": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "alert": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     },
+     "rest": {
+      "src": "/animals/bream/side.webp",
+      "aspect": 1.739
+     }
+    }
+   },
+   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
+   "placeholder": true
+  },
+  "zander": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "alert": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "rest": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "alert": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "rest": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "alert": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "rest": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "alert": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     },
+     "rest": {
+      "src": "/animals/zander/side.webp",
+      "aspect": 4.077
+     }
+    }
+   },
+   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
+   "placeholder": true
+  },
+  "brown_trout": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "alert": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "rest": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "alert": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "rest": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "alert": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "rest": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "alert": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     },
+     "rest": {
+      "src": "/animals/brown_trout/side.webp",
+      "aspect": 3.156
+     }
+    }
+   },
+   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
+   "placeholder": true
+  },
+  "salmon": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "alert": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "rest": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "alert": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "rest": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "alert": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "rest": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "alert": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     },
+     "rest": {
+      "src": "/animals/salmon/side.webp",
+      "aspect": 3.203
+     }
+    }
+   },
+   "license": "Platshållare (Animal Go, scripts/make-fish-placeholders.mjs)",
+   "placeholder": true
   }
  }
 }

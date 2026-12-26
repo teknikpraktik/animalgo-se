@@ -5,7 +5,7 @@
 import type { SoundCue } from "@/audio/director";
 import { playCue } from "@/audio/synth";
 import { BACKGROUND_SAMPLES, sampleUrl, type SampleId } from "@/audio/samples";
-import { ALL_SPECIES, isSecret } from "@/engine/species";
+import { LAND_SPECIES, isSecret } from "@/engine/species";
 
 const KEY = "animal-go.sound";
 
@@ -63,7 +63,7 @@ class AudioPlayer {
 
   /** Läser in alla inspelade läten (cirka 1,2 MB) i bakgrunden; service workern cachar filerna. */
   private preload(): void {
-    for (const id of [...ALL_SPECIES, ...BACKGROUND_SAMPLES] as SampleId[]) void this.load(id);
+    for (const id of [...LAND_SPECIES, ...BACKGROUND_SAMPLES] as SampleId[]) void this.load(id);
   }
   private async load(id: SampleId): Promise<void> {
     const ctx = this.ctx;

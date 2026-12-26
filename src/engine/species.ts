@@ -11,7 +11,9 @@ export type SpeciesId =
   | "capercaillie" | "otter" | "lynx"
   | "wolf" | "brown_bear" | "white_tailed_eagle"
   | "reindeer"
-  | "mammoth";
+  | "mammoth"
+  // Fiskarna (fiske steg 3, 2026-12-26): räknas i samlingen som de andra djuren men finns aldrig på land (FISH_SPECIES).
+  | "perch" | "pike" | "roach" | "bream" | "zander" | "brown_trout" | "salmon";
 /** `legendary` (diamant): bara det hemliga djuret, mammuten (SECRET_SPECIES). Lottas aldrig. */
 export type Rarity = "common" | "uncommon" | "rare" | "very_rare" | "legendary";
 export type DayPhase = "dawn" | "day" | "dusk" | "night";
@@ -60,6 +62,8 @@ export interface Species {
    * `sharpToM`. Saknas det gäller PHOTO (20 och 30 m). Läs alltid via `photoRange`.
    */
   photo?: { rangeM: number; closeExtraM: number; sharpToM?: number };
+  /** Fisk: fångas med fiske (`engine/fishing.ts`), lottas aldrig i världen. */
+  fish?: true;
 }
 
 /** Grundvikt per klass utan reservat (nivå 0). Reservatsnivåerna (fas 2.3) höjer de ovanligare klasserna. */
@@ -197,7 +201,20 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     // Så stor att den syns och går att fota på långt håll: knappen vid 100 m, stängning vid 120 m, skarp ut till 100 m.
     photo: { rangeM: 100, closeExtraM: 20, sharpToM: 100 },
   },
+  // Fiskarna (Per 2026-12-26: "gör fiskarna som bronsdjur i allmänhet, kanske öring kan vara silver och lax guld"). Fälten för djur på
+  // land används inte; var de nappar och hur starka de är står i `engine/fishing.ts`. Höjden är fiskens längd (fångstbilden).
+  perch: fishSpecies("perch", "common", 0.25),
+  pike: fishSpecies("pike", "common", 0.7),
+  roach: fishSpecies("roach", "common", 0.2),
+  bream: fishSpecies("bream", "common", 0.4),
+  zander: fishSpecies("zander", "common", 0.55),
+  brown_trout: fishSpecies("brown_trout", "uncommon", 0.4),
+  salmon: { ...fishSpecies("salmon", "very_rare", 0.8), needs: { minLevel: 4 } },
 };
+
+function fishSpecies(id: SpeciesId, rarity: Rarity, lengthM: number): Species {
+  return { id, rarity, fish: true, escape: "dive", habitat: {}, active: { dawn: 1, day: 1, dusk: 1, night: 1 }, detectionM: 0, photoM: 0, skittish: 0, walkMps: 0, fleeMps: 0, heightM: lengthM, lifetimeS: L.common };
+}
 
 /** Artdatan i spelet: fotoavstånd och upptäcktsradie justerade per klass (`EASE`; oron i motorn). */
 export const SPECIES: Record<SpeciesId, Species> = Object.fromEntries(Object.entries(BASE_SPECIES).map(([id, s]) => {
@@ -228,6 +245,8 @@ export const GAIT: Record<SpeciesId, { mps: [number, number]; pause: number }> =
   white_tailed_eagle: { mps: [0, 0], pause: 1 },
   reindeer: { mps: [0.3, 1.3], pause: 0.3 },
   mammoth: { mps: [0.15, 0.4], pause: 0.5 },
+  perch: { mps: [0, 0], pause: 1 }, pike: { mps: [0, 0], pause: 1 }, roach: { mps: [0, 0], pause: 1 }, bream: { mps: [0, 0], pause: 1 },
+  zander: { mps: [0, 0], pause: 1 }, brown_trout: { mps: [0, 0], pause: 1 }, salmon: { mps: [0, 0], pause: 1 },
 };
 
 /**
@@ -240,12 +259,17 @@ export function photoRange(id: SpeciesId): { rangeM: number; closeM: number; blu
   return { rangeM, closeM, blurRefM: p?.sharpToM ? 2 * p.sharpToM : closeM };
 }
 
-/** Hemliga arter: lottas aldrig (inte som vanligt djur, reservatsdjur eller observation) och räknas inte i samlingens "av 16". */
+/** Hemliga arter: lottas aldrig (inte som vanligt djur, reservatsdjur eller observation) och räknas inte i samlingens "av 23". */
 export const SECRET_SPECIES = ["mammoth"] as const satisfies readonly SpeciesId[];
 export type SecretSpeciesId = (typeof SECRET_SPECIES)[number];
 export const isSecret = (id: SpeciesId): boolean => (SECRET_SPECIES as readonly SpeciesId[]).includes(id);
-/** De vanliga arterna, i specens ordning. Mammuten är inte med. */
+/** Samlingens arter (23): djuren på land och fiskarna, i specens ordning. Mammuten är inte med. */
 export const ALL_SPECIES = (Object.keys(SPECIES) as SpeciesId[]).filter((id) => !isSecret(id));
+export const isFish = (id: SpeciesId): boolean => !!BASE_SPECIES[id].fish;
+/** Fiskarna, som fångas med fiske. */
+export const FISH_SPECIES = ALL_SPECIES.filter(isFish);
+/** Djuren på land (16) som lottas i världen, som reservatsdjur och som observationer. Fiskarna är inte med. */
+export const LAND_SPECIES = ALL_SPECIES.filter((id) => !isFish(id));
 
 /** Var platsen ligger i förhållande till vatten, för vattenarterna. */
 export interface WaterContext {

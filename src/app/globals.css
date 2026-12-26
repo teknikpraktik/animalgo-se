@@ -593,3 +593,4 @@ p.good { color: var(--good); margin: 0; }
 .fish-result p { margin: 0; }
 .fish-bottom { left: 16px; right: auto; justify-content: flex-start; }
 @media (prefers-reduced-motion: reduce) { .fish-tension.red { animation: none; } }
+.fish-caught { width: 70%; max-width: 280px; height: auto; transform: rotate(-6deg); filter: drop-shadow(0 3px 6px #0008); }
