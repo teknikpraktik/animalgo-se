@@ -20,10 +20,10 @@ describe("röstens filer", () => {
 });
 
 describe("barn- och vuxenläge", () => {
-  it("skiljer sig bara i röst, ljud efter avtryckaren och förklaringar som text (vuxna, 2026-12-25)", () => {
-    expect(Object.keys(MODES.child).sort()).toEqual(["discoverySignature", "speakSpeciesName", "textHelp", "voiceHelp"]);
-    expect(MODES.child).toEqual({ voiceHelp: true, speakSpeciesName: true, discoverySignature: false, textHelp: false });
-    expect(MODES.adult).toEqual({ voiceHelp: false, speakSpeciesName: false, discoverySignature: true, textHelp: true });
+  it("skiljer sig bara i röst, ljud efter avtryckaren, förklaringar som text (vuxna, 2026-12-25) och fiskets spänning (2026-12-26)", () => {
+    expect(Object.keys(MODES.child).sort()).toEqual(["discoverySignature", "forgivingFishing", "speakSpeciesName", "textHelp", "voiceHelp"]);
+    expect(MODES.child).toEqual({ voiceHelp: true, speakSpeciesName: true, discoverySignature: false, textHelp: false, forgivingFishing: true });
+    expect(MODES.adult).toEqual({ voiceHelp: false, speakSpeciesName: false, discoverySignature: true, textHelp: true, forgivingFishing: false });
     // Rösten och texten kompletterar varandra: varje läge har det ena eller det andra.
     for (const m of Object.values(MODES)) expect(m.voiceHelp !== m.textHelp).toBe(true);
   });

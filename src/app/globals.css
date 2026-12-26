@@ -557,3 +557,39 @@ p.good { color: var(--good); margin: 0; }
 .animalcard.diamond .s1 { top: 8px; right: 14px; }
 .animalcard.diamond .s2 { bottom: 10px; right: 40px; width: 7px; height: 7px; animation-delay: 1.1s; }
 @media (prefers-reduced-motion: reduce) { .animalcard.diamond .spark { animation: none; opacity: .8; } }
+
+/* Fiskevyn (fiske steg 2): flöte, kast, veven och spänningsmätaren ovanpå kamerabilden. */
+.fish-water { background: linear-gradient(#9fb7c4 0%, #6f8f9e 38%, #3f5f6b 40%, #2c4a55 100%); }
+.fish-lure { position: absolute; left: 50%; top: 100%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #f3e9d2; box-shadow: 0 0 0 3px #c0392b; pointer-events: none; animation: fish-cast .9s cubic-bezier(.3,.1,.6,1) forwards; }
+.fish-lure.still { animation: none; left: var(--tx); top: var(--ty); }
+@keyframes fish-cast { 0% { left: 50%; top: 100%; transform: translateY(0) scale(1.4); } 50% { transform: translateY(-22vh) scale(1); } 100% { left: var(--tx); top: var(--ty); transform: translateY(0) scale(.5); } }
+.fish-float { position: absolute; width: 34px; height: 46px; pointer-events: none; transform-origin: 50% 100%; transition: top .15s linear; }
+.fish-bob { position: absolute; left: 9px; bottom: 6px; width: 16px; height: 34px; border-radius: 8px 8px 9px 9px; background: linear-gradient(#e23b2e 0 52%, #f7f2e6 52% 100%); box-shadow: 0 1px 3px #0008; animation: fish-bob 2.4s ease-in-out infinite; }
+.fish-ring { position: absolute; left: -8px; right: -8px; bottom: 0; height: 12px; border-radius: 50%; border: 2px solid #ffffffaa; animation: fish-ring 2.4s ease-out infinite; }
+.fish-float.twitch .fish-bob { animation: fish-twitch .3s ease-in-out infinite; }
+.fish-float.bite .fish-bob { animation: fish-dive .5s ease-in forwards; }
+.fish-float.bite .fish-ring { animation: fish-ring .5s ease-out infinite; border-color: #fff; }
+.fish-float.fight .fish-bob { animation: fish-twitch .5s ease-in-out infinite; }
+.fish-float.still .fish-bob, .fish-float.still .fish-ring { animation: none; }
+@keyframes fish-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes fish-twitch { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(6px) rotate(8deg); } }
+@keyframes fish-dive { to { transform: translateY(26px); opacity: .35; } }
+@keyframes fish-ring { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+.fish-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fish-line line { stroke: #ffffffb0; stroke-width: 1.2; }
+.fish-crank { position: absolute; right: 20px; bottom: calc(24px + var(--safe-bottom)); width: 150px; height: 150px; border-radius: 50%; background: #1f231cc0; border: 3px solid var(--accent); touch-action: none; z-index: 3; }
+.fish-crank .arm { position: absolute; left: 50%; top: 50%; width: 8px; height: 62px; margin-left: -4px; background: var(--accent); border-radius: 4px; transform-origin: 50% 0; pointer-events: none; }
+.fish-crank .knob { position: absolute; left: -16px; bottom: -20px; width: 40px; height: 40px; border-radius: 50%; background: #f3e9d2; box-shadow: 0 2px 6px #0009; }
+.fish-tension { position: absolute; left: 18px; top: 26%; height: 42%; width: 22px; border-radius: 11px; background: #1f231cc0; overflow: hidden; z-index: 3; border: 2px solid #ffffff55; }
+.fish-tension > span { position: absolute; left: 0; right: 0; bottom: 0; background: #5aa65a; transition: height .1s linear; }
+.fish-tension.yellow > span { background: #e3b23c; }
+.fish-tension.red > span { background: #d9472b; }
+.fish-tension.red { animation: fish-shake .12s linear infinite; }
+.fish-tension .limit { position: absolute; left: 0; right: 0; height: 2px; background: #fff; }
+@keyframes fish-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
+.fish-result { position: absolute; left: 16px; right: 16px; top: 34%; display: grid; gap: 10px; justify-items: center; text-align: center; padding: 18px 14px; border-radius: var(--radius); background: #1f231ce6; z-index: 4; }
+.fish-result b { font-size: 24px; }
+.fish-result.landed b { color: var(--accent); }
+.fish-result p { margin: 0; }
+.fish-bottom { left: 16px; right: auto; justify-content: flex-start; }
+@media (prefers-reduced-motion: reduce) { .fish-tension.red { animation: none; } }

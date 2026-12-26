@@ -163,10 +163,14 @@ Miljön slås upp i samma vektortiles som kartan (OpenFreeMap, OpenMapTiles-sche
 
 ### Fiske (under uppbyggnad)
 
-Fisk räknas som de andra djuren (fångst och släpp). Steg 1 finns: fiskeplatsen beräknas under promenaden och syns i diagnostiken (Inställningar → Diagnostik), inte i spelet ännu.
+Fisk räknas som de andra djuren (fångst och släpp). Steg 1 och 2 finns: fiskeplatsen beräknas under promenaden och fiskevyn finns, men inte i spelet för alla ännu.
 
 - Man fiskar från land, minst 12 m och högst 80 m från ett vatten som är stort nog. Ligger positionen i vatten (is, brygga, GPS-fel) går det inte.
 - Nivå efter vattnets yta: minst 1 ha, 5 ha eller 10 ha. Havet räknas bara längs Östersjökusten (öster om longitud 13), som nivå 3. Bäckar, diken och bassänger räknas inte.
+- Fiskevyn (steg 2) öppnas med fiskeknappen vid en fiskeplats, tills vidare bara med diagnostikläget på; testsidan finns under Diagnostik → Testa fiskevyn. Kamerabilden visas i bakgrunden (vatten om kameran saknas). Man trycker på vattnet för att kasta: högre upp på skärmen når längre ut. Med kompass går kastet bara åt vattnet (högst 60° vid sidan), annars visas en pil.
+- Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.
+- Man vevar in med veven (medurs). Fisken rusar ibland och tar lina; vevar man samtidigt stiger spänningen över gränsen och linan går av (barnläget: mätaren är förlåtande, men linan kan gå av även där). Vevar man inte alls tar fisken till slut all lina. Utan napp: efter en stund, eller när man vevat in, är kastet tomt.
+- Fångst och släpp: fisken släpps tillbaka. Fiskarterna och samlingen kommer i steg 3.
 
 ### Deterministisk värld
 
@@ -243,7 +247,7 @@ Kartan är spelet; allt annat är ett tryck bort. Inga menyträd, inget överlas
 
 Barnen läser oftast inte, så spelet ger inga uppmaningar som text.
 
-- **Barnläget:** situationshjälp med röst (sparsamt, `src/audio/narrator.ts`), och artnamnet läses upp vid varje foto.
+- **Barnläget:** situationshjälp med röst (sparsamt, `src/audio/narrator.ts`), och artnamnet läses upp vid varje foto. Fisket är förlåtande (se Fiske); i övrigt är spelmekaniken densamma.
 - **Vuxenläget:** ljudsignatur vid ny art eller variant, och korta förklaringar som text bara där spelet annars är svårt att förstå (vad spåren och frågeteckenringen är, en gång per telefon, och varför kameran stängdes).
 - **Båda:** en frivillig introduktion med röst. Händelser (reservatet växte, nytt djur, ny nivå) och varningar (GPS, lagring) visas som text. Allt som sägs finns för skärmläsare.
 
