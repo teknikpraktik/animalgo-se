@@ -573,6 +573,29 @@ p.good { color: var(--good); margin: 0; }
 
 /* Fiskeuppgraderingen (2026-12-27): canvasen med spö, lina och flöte; rullen och veven från SVG; diskret spänningsmätare med markör. */
 .fish-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fish-canvas.off { display: none; }
+/* Fångsten i håven (AR-fångsten 2026-12-27): håven och fisken ritas på en egen canvas över kamerabilden; texten är diskret överst och
+   knapparna nederst (foto och den gröna "Släpp tillbaka"). Krysset ligger kvar nere till vänster och släpper fisken. */
+.fish-net { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.fish-net-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fish-net-flash { position: absolute; inset: 0; background: #fff; opacity: .75; animation: net-flash .26s ease-out both; }
+@keyframes net-flash { to { opacity: 0; } }
+.fish-net-caption { position: absolute; left: 50%; top: calc(16px + var(--safe-top)); transform: translateX(-50%); max-width: calc(100% - 32px); display: grid; justify-items: center; gap: 2px; padding: 8px 16px; border-radius: 999px; background: #1f231cb3; backdrop-filter: blur(6px); text-align: center; }
+.fish-net-caption .name { font-size: 15px; opacity: .9; }
+.fish-net-caption .fish-weight { font-family: var(--font-display); font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.fish-net-caption .fish-pb { font-size: 13px; opacity: .85; display: grid; gap: 1px; }
+.fish-net-caption .fish-pb.record { opacity: 1; }
+.fish-net-caption .fish-pb.record b { color: #ffd75e; font-size: 15px; }
+.fish-net-caption .pb-prev { font-size: 12px; opacity: .85; }
+.fish-net.pb .fish-net-caption { border-radius: 18px; border: 1.5px solid #e9b93c; box-shadow: 0 0 18px #e9b93c66; }
+.fish-net.pb .fish-weight { color: #ffd75e; animation: pb-pop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fish-net-actions { position: absolute; left: 0; right: 0; bottom: calc(22px + var(--safe-bottom)); display: flex; justify-content: center; align-items: center; gap: 14px; padding-left: 64px; pointer-events: auto; }
+.fish-net-photo { width: 58px; height: 58px; background: #1d221fcc; backdrop-filter: blur(4px); }
+.fish-net-photo:disabled { opacity: .45; }
+.btn.fish-release { display: inline-flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 22px; border-radius: 999px; border: 0; background: #3f9a4b; color: #fff; font-weight: var(--fw-bold); font-size: 17px; box-shadow: 0 4px 14px #0006; }
+.btn.fish-release:active { transform: scale(.97); }
+.fish-net ~ .fish-bottom { z-index: 5; }
+@media (prefers-reduced-motion: reduce) { .fish-net-flash, .fish-net.pb .fish-weight { animation: none; } .fish-net-flash { display: none; } }
 .fish-float-mark { position: absolute; left: 0; top: 0; width: 2px; height: 2px; margin: -1px 0 0 -1px; pointer-events: none; }
 .fish-reel { position: absolute; right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(18px + var(--safe-bottom)); width: max(150px, min(38vw, 210px)); aspect-ratio: 1; border-radius: 50%; touch-action: none; z-index: 3; transition: opacity .25s ease; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .fish-reel.idle { opacity: .55; }
@@ -629,6 +652,8 @@ html.ios-pwa .fish-tools { top: calc(32px + var(--safe-top)); }
 .fish-result { position: absolute; left: 16px; right: 16px; top: 34%; display: grid; gap: 10px; justify-items: center; text-align: center; padding: 18px 14px; border-radius: var(--radius); background: #1f231ce6; z-index: 4; }
 .fish-result b { font-size: 24px; }
 .fish-result.landed b { color: var(--accent); }
+/* Rekordets studs (fiskvikten 2026-12-27; används i håven). */
+@keyframes pb-pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
 .fish-result p { margin: 0; }
 .fish-bottom { left: 16px; right: auto; justify-content: flex-start; }
 @media (prefers-reduced-motion: reduce) { .fish-tension.red { animation: none; } }

@@ -1,5 +1,6 @@
 "use client";
 
+import { drawSwimming } from "./netScene";
 import { FISH_GAME, activeNibble, castTarget, type FishState } from "@/play/fishingGame";
 
 /**
@@ -37,6 +38,8 @@ export interface SceneInput {
 interface Ring { x: number; y: number; t: number; dur: number; r0: number; r1: number; k: number }
 interface Drop { x: number; y: number; vx: number; vy: number; t: number; dur: number; r: number }
 
+/** Hur nära (m lina) fisken syns under ytan. */
+export const FISH_SEEN_M = 7;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (dtMs: number, tauMs: number) => 1 - Math.exp(-dtMs / tauMs);
@@ -67,6 +70,33 @@ export class FishingScene {
   private lastNibble = -1;
   private lastMode = "";
   private lastSpray = 0;
+  /** Fisken på kroken (för att synas under ytan sent i kampen): bilden mörkad som i vatten, och storleken inom arten (0–1). */
+  private fishSrc: HTMLImageElement | null = null;
+  private fishDark: HTMLCanvasElement | null = null;
+  private fishK = 0.5;
+  private nextTailRing = 0;
+  setFish(src: string | null, sizeK = 0.5): void {
+    this.fishDark = null; this.fishK = sizeK;
+    if (!src) { this.fishSrc = null; return; }
+    const im = new Image();
+    im.src = src;
+    this.fishSrc = im;
+  }
+  /** Fisken som den syns genom vattnet: färgerna dämpade mot vattnets grönsvarta ton (en gång per fisk). */
+  private fishSil(): HTMLCanvasElement | null {
+    if (this.fishDark) return this.fishDark;
+    const im = this.fishSrc;
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    const c = document.createElement("canvas"), w = 360, h = Math.round((w * im.naturalHeight) / im.naturalWidth);
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    if (!g) return null;
+    g.drawImage(im, 0, 0, w, h);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(18,34,32,0.72)"; g.fillRect(0, 0, w, h);
+    this.fishDark = c;
+    return c;
+  }
   /** Senaste flötets kontaktpunkt med vattnet (testerna läser den via vyn). */
   contact: { x: number; y: number } | null = null;
 
@@ -249,8 +279,27 @@ export class FishingScene {
       g.beginPath(); g.ellipse(r.x, r.y, rad, rad * 0.3, 0, 0, Math.PI * 2); g.stroke();
     }
 
-    // Fiskens skugga: bara nära land (sista metrarna).
-    if (s.phase === "fight" && s.lineM < 6) {
+    // Fisken under ytan (AR-fångsten 2026-12-27): de sista metrarna syns den mörk genom vattnet, med huvudet vid linan, kroppen bakåt
+    // och stjärtslag (fortare under en rusning). Utan bild (inte inläst): skuggan som förut.
+    const fishImg = this.fishSil();
+    if (s.phase === "fight" && s.lineM < FISH_SEEN_M && fishImg) {
+      const near = 1 - s.lineM / FISH_SEEN_M, a = Math.min(0.75, 0.15 + 0.7 * near);
+      const fw = (70 * k * 2.4 + 20) * 1.55 * (0.75 + 0.5 * this.fishK), fh = (fw * fishImg.height) / fishImg.width;
+      // Simriktningen i sidled: fiskens drag (sidled och svallet); huvudet framåt, mot linan.
+      const vx = Math.abs(this.vel.x) > 12 ? this.vel.x : s.dir * 40 || -1, right = vx > 0;
+      const tilt = Math.max(-0.35, Math.min(0.35, (this.vel.y / (Math.abs(vx) + 60)) * 0.6));
+      const beat = t / 1000 * (s.mode === "rush" ? 11 : 4.5) * (2 - this.fishK * 0.6);
+      g.save();
+      g.globalAlpha = a;
+      g.translate(p.x + (right ? -1 : 1) * fw * 0.42, p.y + vis * 0.6 + fh * 0.25);
+      g.rotate(right ? -tilt : tilt);
+      if (right) g.scale(-1, 1);
+      g.scale(1, 0.78);
+      drawSwimming(g, fishImg, fw, fh, beat, s.mode === "rush" ? 0.12 : 0.07);
+      g.restore();
+      // Stjärten bryter ibland ytan som små ringar.
+      if (near > 0.45 && t > this.nextTailRing) { this.nextTailRing = t + (s.mode === "rush" ? 450 : 1100); this.ring(p.x + (right ? -1 : 1) * fw * 0.85, p.y + vis * 0.4, 0, 700, k * 0.7); }
+    } else if (s.phase === "fight" && s.lineM < 6) {
       const a = 0.32 * (1 - s.lineM / 6), sw = 70 * k * 2.4 + 20, ang2 = Math.atan2(this.vel.y * 0.4, this.vel.x || 1);
       g.save(); g.translate(p.x - Math.cos(ang2) * sw * 0.3, p.y + vis * 0.5); g.rotate(Math.abs(this.vel.x) > 10 ? ang2 * 0.3 : 0); g.scale(1, 0.32);
       const gr = g.createRadialGradient(0, 0, 0, 0, 0, sw);

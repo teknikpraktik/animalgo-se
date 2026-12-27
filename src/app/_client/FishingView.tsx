@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { CrankMeter, FISH_GAME, FISH_RULES, fishDone, fishInput, fishStep, initialFish, type FishPhase, type FishRules, type FishState } from "@/play/fishingGame";
 import { wrap180 } from "@/sensors/heading";
+import { drawWeightG, recordOutcome, sizeFactor, visualSize, type CatchRecordOutcome, type FishRecord } from "@/engine/fishWeight";
+import { NetView, type NetShot } from "./NetView";
+import { fishSwimSrc } from "./netScene";
 import { FISH_BITE, pickFish } from "@/engine/fishing";
-import { isSecret, type SpeciesId } from "@/engine/species";
+import type { SpeciesId } from "@/engine/species";
 import type { Discovery } from "@/engine/collection";
-import { NOUNS } from "@/i18n/nouns";
 import { audio } from "./audio";
 import { cameraErrorKind, openRearCamera, stopStream } from "./camera";
-import { useLang, useT } from "./i18n";
+import { useT } from "./i18n";
 import { FishingScene } from "./fishingScene";
 import { useFishSensor } from "./fishingSensor";
 
@@ -17,7 +19,7 @@ import { useFishSensor } from "./fishingSensor";
 export interface FishingTarget { distM: number; bearingDeg: number; tier: 1 | 2 | 3; water: "lake" | "river" | "sea" }
 
 /** Vad fångsten betydde för samlingen (sessionen sparar den). */
-export interface CatchResult { discovery: Discovery; speciesIndividuals: number }
+export interface CatchResult { discovery: Discovery; speciesIndividuals: number; record?: CatchRecordOutcome }
 
 /** Kastet tillåts bara åt vattnet: telefonen får peka högst så här mycket vid sidan av (med kompass). */
 const AIM_TOLERANCE_DEG = 60;
@@ -58,17 +60,18 @@ export function FishingView(props: {
   rand?: () => number;
   /** Lottar fisken vid kastet (sessionen vet reservatsnivån). Saknas: efter vattnet, utan reservat. */
   pickSpecies?: () => SpeciesId;
-  /** Fiskens bild (manifestet). */
-  fishImage: (sp: SpeciesId) => string | undefined;
+  /** Artens personbästa före fångsten (håven visar det). Saknas: varje fångst räknas som den första. */
+  recordOf?: (sp: SpeciesId) => FishRecord | undefined;
   /** Sparar fångsten. Saknas (testsidan): inget sparas. */
-  onCatch?: (sp: SpeciesId, shot: { blob: Blob; width: number; height: number }) => Promise<CatchResult | null>;
+  onCatch?: (sp: SpeciesId, shot: { blob: Blob; width: number; height: number }, weightG: number) => Promise<CatchResult | null>;
+  /** Testsidan: väljer vikten (g) i stället för att lotta den. */
+  pickWeight?: (sp: SpeciesId) => number;
   /** Fisken är i land (barnläget: artnamnet läses upp). */
   onLanded?: (sp: SpeciesId) => void;
   /** Testläge: spelet börjar i det här tillståndet (testsidan, `fishingScenarios.ts`). */
   initial?: FishState;
 }) {
   const t = useT();
-  const { lang } = useLang();
   const rules: FishRules = props.child ? FISH_RULES.child : FISH_RULES.adult;
   const rand = props.rand ?? Math.random;
   /** Spelets tillstånd: ägs av klockan (ref), inte av React. `ui` är det lilla som gränssnittet visar. */
@@ -92,7 +95,14 @@ export function FishingView(props: {
   propsRef.current = props;
   /** Fisken på kroken (lottas vid kastet, visas först när den är i land). */
   const species = useRef<SpeciesId | null>(props.initial ? (props.pickSpecies?.() ?? "perch") : null);
-  const [caught, setCaught] = useState<{ species: SpeciesId; result: CatchResult | null | undefined } | null>(null);
+  /** Fiskens vikt (g): lottas med arten vid kastet, ändras inte under kampen och visas först när fisken är i land. */
+  const weight = useRef<number | null>(null);
+  if (weight.current === null && species.current) weight.current = props.pickWeight?.(species.current) ?? drawWeightG(species.current);
+  const [caught, setCaught] = useState<{ key: number; species: SpeciesId; weightG: number; outcome: CatchRecordOutcome; registered: boolean; result: CatchResult | null | undefined } | null>(null);
+  /** Fångsten i håven är sparad (exakt en gång: vid fotot, vid släppet eller när vyn stängs med fisken i håven). */
+  const registered = useRef(false);
+  const catchN = useRef(0);
+  const releaseNet = useRef<(() => void) | null>(null);
   /** Långtrycket vid kastet: var och när fingret trycktes ner (ett finger i taget). */
   const press = useRef<{ id: number; x: number; y: number; t0: number } | null>(null);
   /** Veven: fingret som håller den, senaste vinkeln och klickens räknare. */
@@ -131,12 +141,13 @@ export function FishingView(props: {
       if (!audio.fishSfx("surface", 0.8)) audio.play({ kind: "splash", pan: 0, gain: 0.8 });
       audio.play({ kind: "chime", pan: 0, gain: 0.6 });
       propsRef.current.onLanded?.(sp);
-      setCaught({ species: sp, result: undefined });
-      // Fångstbilden: kamerabilden (eller vattnet) med fisken, och den sparas i samlingen.
-      void catchPhoto(video.current, propsRef.current.fishImage(sp)).then(async (shot) => {
-        const r = propsRef.current.onCatch && shot ? await propsRef.current.onCatch(sp, shot) : null;
-        setCaught((c) => (c && c.species === sp ? { ...c, result: r } : c));
-      });
+      const g = weight.current ?? drawWeightG(sp);
+      // Personbästat räknas före fångsten sparas (den sparas först vid fotot eller släppet).
+      const outcome = recordOutcome(propsRef.current.recordOf?.(sp), g);
+      registered.current = false;
+      setCaught({ key: ++catchN.current, species: sp, weightG: g, outcome, registered: false, result: undefined });
+      // Nytt personbästa: en andra, ljusare klang (följer ljudinställningen som alla ljud).
+      if (outcome.kind === "record") setTimeout(() => audio.play({ kind: "chime", pan: 0, gain: 0.8 }), 700);
     }
     if (fishDone(s.phase)) audio.stopLoops();
     logRef.current?.(`fishing_${s.phase}`, { castM: Math.round(s.castM), lineM: Math.round(s.lineM), ...(s.phase === "landed" && species.current ? { species: species.current } : {}) });
@@ -166,6 +177,7 @@ export function FishingView(props: {
     if (!cv) return;
     const sc = new FishingScene(cv, floatImage());
     scene.current = sc;
+    if (species.current && weight.current != null) sc.setFish(fishSwimSrc(species.current), visualSize(species.current, weight.current));
     sc.resize();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => sc.resize()) : null;
     ro?.observe(cv);
@@ -259,9 +271,13 @@ export function FishingView(props: {
     const power = held <= TAP_MS ? 0 : Math.min(1, (held - TAP_MS) / (FISH_GAME.chargeMs - TAP_MS));
     const sp = propsRef.current.pickSpecies?.() ?? pickFish(propsRef.current.target, 0, rand);
     species.current = sp;
+    // Vikten lottas oberoende av tidigare fångster (Math.random, inte spelets slump, så att testsidans fasta slump inte ger samma vikt).
+    const g = propsRef.current.pickWeight?.(sp) ?? drawWeightG(sp);
+    weight.current = g;
+    scene.current?.setFish(fishSwimSrc(sp), visualSize(sp, g));
     sensorRef.current.anchor();
     const b = FISH_BITE[sp];
-    commit.current(fishInput(cur, { kind: "cast", x: pr.x, y: pr.y, power, waterDistM: propsRef.current.target.distM, tier: propsRef.current.target.tier, strength: b.strength, tempo: b.tempo, jumpy: b.jumpy }, rules, rand));
+    commit.current(fishInput(cur, { kind: "cast", x: pr.x, y: pr.y, power, waterDistM: propsRef.current.target.distM, tier: propsRef.current.target.tier, strength: b.strength, size: sizeFactor(sp, g), tempo: b.tempo, jumpy: b.jumpy }, rules, rand));
   };
   // Avbruten gest (systemet tog över): inget kast.
   const onStageCancel = (e: React.PointerEvent<HTMLDivElement>) => { if (press.current?.id === e.pointerId) press.current = null; };
@@ -306,9 +322,26 @@ export function FishingView(props: {
   };
   const crankUp = (e: React.PointerEvent<HTMLDivElement>) => { if (grip.current?.id === e.pointerId) { grip.current = null; crank.current.release(); } };
 
+  /** Sparar fångsten i håven, en gång. Utan bild (canvas saknas) sparas den ändå inte: samlingen kräver en bild. */
+  const register = (shot: NetShot | null) => {
+    if (registered.current) return;
+    registered.current = true;
+    const sp = species.current, g = weight.current;
+    setCaught((c) => (c ? { ...c, registered: true } : c));
+    if (!sp || g == null) return;
+    const done = propsRef.current.onCatch && shot ? propsRef.current.onCatch(sp, shot, g) : Promise.resolve(null);
+    void done.then((r) => setCaught((c) => (c && c.species === sp ? { ...c, result: r } : c)));
+    logRef.current?.("fishing_registered", { species: sp, weightG: g, photo: !!shot });
+  };
+  /** Stängs vyn med fisken i håven släpps den: fångsten sparas (med en bild tagen nu) innan vyn försvinner. */
+  const close = () => {
+    if (sRef.current.phase === "landed" && !registered.current) releaseNet.current?.();
+    propsRef.current.onClose();
+  };
   const reset = () => {
-    crank.current.release(); species.current = null; setCaught(null); press.current = null;
+    crank.current.release(); species.current = null; setCaught(null); press.current = null; releaseNet.current = null;
     scene.current?.event("reset", sRef.current);
+    scene.current?.setFish(null);
     commit.current(fishInput(sRef.current, { kind: "reset" }, rules, rand));
   };
   const phase = ui.phase;
@@ -320,7 +353,7 @@ export function FishingView(props: {
     <div className="camview fishview" role="dialog" aria-modal="true" aria-label={t("fishing.title")} data-testid="fishing" data-phase={phase}>
       <div className={`cam-stage ${camOk === false ? "fish-water" : ""}`} onPointerDown={onStageDown} onPointerUp={onStageUp} onPointerCancel={onStageCancel} data-testid="fish-stage">
         <video ref={video} className="cam-video" playsInline muted autoPlay style={{ display: camOk ? undefined : "none" }} />
-        <canvas ref={canvas} className="fish-canvas" aria-hidden="true" />
+        <canvas ref={canvas} className={`fish-canvas ${phase === "landed" ? "off" : ""}`} aria-hidden="true" />
         {/* Flötets kontaktpunkt med vattnet (för testerna; osynlig). */}
         {(phase === "float" || phase === "bite" || phase === "fight") && <span ref={floatMark} className="fish-float-mark" data-testid="fish-float" aria-hidden="true" />}
       </div>
@@ -378,35 +411,21 @@ export function FishingView(props: {
         </div>
       )}
 
-      {done && (
-        <div className={`fish-result ${phase} ${phase === "landed" && caught && isSecret(caught.species) ? "diamond" : ""}`} role="status" data-testid="fish-result" data-result={phase}>
-          {phase === "landed" && caught ? (() => {
-            const img = props.fishImage(caught.species), noun = NOUNS[lang][caught.species], r = caught.result;
-            return (
-              <>
-                {/* Den hemliga diamantfisken: diamantram och gnistor, som mammutens kort. */}
-                {isSecret(caught.species) && <><i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /><i className="spark s3" aria-hidden="true" /><b className="fish-magic">{t("fishing.caught.secret")}</b></>}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {img && <img className="fish-caught" src={img} alt="" />}
-                <b data-testid="fish-species" data-species={caught.species}>{t(`species.${caught.species}`)}</b>
-                <p data-testid="fish-discovery" data-discovery={r?.discovery ?? ""}>
-                  {r === undefined ? t("fishing.saving") : r?.discovery === "species" ? t("fishing.caught.first", { noun: noun.one }) : r ? t("fishing.caught.count", { n: r.speciesIndividuals, nouns: noun.many }) : t("fishing.result.landed")}
-                </p>
-                <p className="muted">{t("fishing.release")}</p>
-              </>
-            );
-          })() : (
-            <>
-              {/* Orsaken som bild också (barnen läser inte): avklippt lina, tom krok eller lugnt vatten. */}
-              <ResultIcon phase={phase} />
-              <b>{t(`fishing.result.${phase as "landed"}`)}</b>
-            </>
-          )}
-          <button className="btn primary" onClick={reset} data-testid="fish-again">{t(phase === "landed" ? "fishing.releaseBtn" : "fishing.again")}</button>
+      {/* I land (AR-fångsten 2026-12-27): fisken i håven över kamerabilden i stället för en resultatruta. */}
+      {phase === "landed" && caught && (
+        <NetView key={caught.key} species={caught.species} weightG={caught.weightG} sizeK={visualSize(caught.species, caught.weightG)} outcome={caught.outcome}
+          video={video.current} registered={caught.registered} register={register} onDone={reset} bindRelease={(fn) => { releaseNet.current = fn; }} />
+      )}
+      {done && phase !== "landed" && (
+        <div className={`fish-result ${phase}`} role="status" data-testid="fish-result" data-result={phase}>
+          {/* Orsaken som bild också (barnen läser inte): avklippt lina, tom krok eller lugnt vatten. */}
+          <ResultIcon phase={phase} />
+          <b>{t(`fishing.result.${phase as "snapped"}`)}</b>
+          <button className="btn primary" onClick={reset} data-testid="fish-again">{t("fishing.again")}</button>
         </div>
       )}
       <div className="cam-bottom fish-bottom">
-        <button className="xbtn" onClick={props.onClose} aria-label={t("fishing.close")} data-testid="fish-close">✕</button>
+        <button className="xbtn" onClick={close} aria-label={t("fishing.close")} data-testid="fish-close">✕</button>
       </div>
     </div>
   );
@@ -437,30 +456,4 @@ function ResultIcon({ phase }: { phase: FishPhase }) {
       {phase === "empty" && <><path className="ring" d="M8 40 q24 -10 48 0" /><path className="ring" d="M16 50 q16 -6 32 0" /></>}
     </svg>
   );
-}
-
-/** Fångstbilden: kamerans bild (eller en vattenyta utan kamera) med fisken i mitten, som JPEG. */
-async function catchPhoto(v: HTMLVideoElement | null, fishSrc: string | undefined): Promise<{ blob: Blob; width: number; height: number } | null> {
-  const live = v && v.videoWidth > 0 && v.style.display !== "none";
-  const width = live ? v.videoWidth : 1080, height = live ? v.videoHeight : 1440;
-  const c = document.createElement("canvas");
-  c.width = width; c.height = height;
-  const g = c.getContext("2d");
-  if (!g) return null;
-  if (live) g.drawImage(v, 0, 0, width, height);
-  else { const gr = g.createLinearGradient(0, 0, 0, height); gr.addColorStop(0, "#9fb7c4"); gr.addColorStop(0.4, "#3f5f6b"); gr.addColorStop(1, "#2c4a55"); g.fillStyle = gr; g.fillRect(0, 0, width, height); }
-  if (fishSrc) {
-    const im = new Image();
-    im.src = fishSrc;
-    try { await im.decode(); } catch { /* utan fisk i bilden */ }
-    if (im.naturalWidth) {
-      const w = width * 0.7, h = (w * im.naturalHeight) / im.naturalWidth;
-      g.save(); g.translate(width / 2, height * 0.55); g.rotate(-0.12);
-      g.shadowColor = "#0008"; g.shadowBlur = width * 0.02;
-      g.drawImage(im, -w / 2, -h / 2, w, h);
-      g.restore();
-    }
-  }
-  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.85));
-  return blob ? { blob, width, height } : null;
 }
