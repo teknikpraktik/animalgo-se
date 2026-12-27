@@ -12,6 +12,7 @@ import { CameraView, prepareCameraView, type CameraTarget, type ShotResult } fro
 import { FishingView, type FishingTarget } from "../_client/FishingView";
 import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal } from "../_client/Modal";
+import { Icon } from "../_client/icons";
 import { useLang, useT } from "../_client/i18n";
 import type { OrientationStatus } from "../_client/orientationSource";
 import { mapCompass } from "../_client/mapCompass";
@@ -241,7 +242,10 @@ export function Walk() {
     return () => clearInterval(iv);
   }, [trackUp, walking, ctx]);
 
-  if (!ctx || !v || v.stage === "loading") return <main className="mapshell"><div className="toast">{t("map.locating")}</div></main>;
+  if (!ctx || !v || v.stage === "loading") return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <main className="loading" role="status"><img className="logo" src="/brand/logotyp-1.webp" width={144} height={144} alt="" />{t("walk.loading")}</main>
+  );
   const s = ctx.session;
 
   // Fotoögonblicket (plan fas 3, 1E): fotot fryses med en kort blixt, frågetecknet tonas över i artens namn, sedan resultatrutan.
@@ -296,7 +300,7 @@ export function Walk() {
             {levelForArea(areaRes.areaM2) > 0 ? t("walk.areaLevel", { ha: fmtHa(areaRes.areaM2), level: levelForArea(areaRes.areaM2) }) : t("walk.area", { ha: fmtHa(areaRes.areaM2) })}
           </Link>
         )}
-        <button className={`iconbtn ${menu ? "open" : ""}`} onClick={() => setMenu((x) => !x)} aria-label={t("walk.menu")} aria-expanded={menu} aria-haspopup="menu" data-testid="menu"><span className="burger" /></button>
+        <button className={`iconbtn ${menu ? "open" : ""}`} onClick={() => setMenu((x) => !x)} aria-label={t("walk.menu")} aria-expanded={menu} aria-haspopup="menu" data-testid="menu"><Icon name={menu ? "close" : "menu"} /></button>
       </div>
       {v.gpsError && <div className="toast" role="alert">{t(`gps.error.${v.gpsError}`)}</div>}
       {!v.gpsError && v.stage === "walking" && !v.pos && <div className="toast">{t("map.locating")}</div>}
@@ -310,7 +314,6 @@ export function Walk() {
       <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
       {pickedAnimal && (
         <button className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} onClick={() => setPicked(null)} data-testid="animal-card">
-          {isSecret(pickedAnimal.species) && <><i className="spark s1" aria-hidden="true" /><i className="spark s2" aria-hidden="true" /></>}
           <b>{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
         </button>
@@ -340,12 +343,12 @@ export function Walk() {
           <>
             {spot && !camera && !fishing && !v.photoTarget && (
               <button className="btn camera ready fishbtn" onClick={() => { audio.unlock(); setFishing({ distM: spot.distM, bearingDeg: spot.bearingDeg, tier: spot.tier, water: spot.water }); }} data-testid="fish-btn" aria-label={t("fishing.open")}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3.2-4.2 8.6-5 12.6-2.2L20 6.5v11l-4.4-3.3C11.6 17 6.2 16.2 3 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="8" cy="11.2" r="1.1" fill="currentColor" /></svg>
+                <Icon name="fish" />
               </button>
             )}
             {v.photoTarget && !camera && (
               <button className={`btn camera ${v.photoTarget.ready ? "ready" : ""}`} onClick={openCamera} disabled={!v.photoTarget.ready} data-testid="camera-btn" data-why={v.photoTarget.why ?? "ready"} aria-label={v.photoTarget.ready ? t("walk.camera") : t("walk.gpsTooWeak")}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.2 7.4 7H5a2.4 2.4 0 0 0-2.4 2.4v8.2A2.4 2.4 0 0 0 5 20h14a2.4 2.4 0 0 0 2.4-2.4V9.4A2.4 2.4 0 0 0 19 7h-2.4l-1.2-1.8a1.6 1.6 0 0 0-1.3-.7h-4.2a1.6 1.6 0 0 0-1.3.7Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><circle cx="12" cy="13.2" r="3.9" fill="none" stroke="currentColor" strokeWidth="1.7" /><circle cx="18" cy="9.9" r=".95" fill="currentColor" /></svg>
+                <Icon name="camera" />
                 {!v.photoTarget.ready && <span className="camlabel">{t("walk.gpsTooWeak")}</span>}
               </button>
             )}
@@ -369,10 +372,10 @@ export function Walk() {
               <span>{t("menu.sound")}</span><span className={`switch ${soundOn ? "on" : ""}`} aria-hidden="true"><span /></span>
             </button>
             <div className="dd-sep" />
-            <Link className="dd-row" role="menuitem" href="/fieldbook">{t("home.fieldbook")}<span className="chev" aria-hidden="true">›</span></Link>
-            <Link className="dd-row" role="menuitem" href="/reserves" data-testid="menu-reserves">{t("home.reserves")}<span className="chev" aria-hidden="true">›</span></Link>
-            <Link className="dd-row" role="menuitem" href="/settings">{t("home.settings")}<span className="chev" aria-hidden="true">›</span></Link>
-            <Link className="dd-row" role="menuitem" href="/" data-testid="menu-home"><span>{t("menu.home")}<small>{t("menu.homeHint")}</small></span><span className="chev" aria-hidden="true">›</span></Link>
+            <Link className="dd-row" role="menuitem" href="/fieldbook">{t("home.fieldbook")}<Icon name="next" /></Link>
+            <Link className="dd-row" role="menuitem" href="/reserves" data-testid="menu-reserves">{t("home.reserves")}<Icon name="next" /></Link>
+            <Link className="dd-row" role="menuitem" href="/settings">{t("home.settings")}<Icon name="next" /></Link>
+            <Link className="dd-row" role="menuitem" href="/" data-testid="menu-home"><span>{t("menu.home")}<small>{t("menu.homeHint")}</small></span><Icon name="next" /></Link>
             {v.stage === "walking" && (
               <>
                 <div className="dd-sep" />

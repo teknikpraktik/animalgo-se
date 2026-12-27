@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
 import { drawComposite, lookFor, outputSize, visibleCrop } from "@/camera/composite";
 import { distanceQuality, mirrored, placeAnimal, teleZoom, turnDirection, USER_MAX_ZOOM, viewFor, type Placement, type TurnDirection, type View } from "@/camera/projection";
 import { AnchoredYaw, PitchFilter } from "@/sensors/orientation";
@@ -281,8 +282,8 @@ export function CameraView(props: {
       </div>
       <div className="cam-top">
         <span className="chip">{t("camera.zoom", { z: zoom.toFixed(1) })}</span>
-        {!hasCompass && props.orientation === "granted" && <span className="chip warn">{t("camera.noCompass")}</span>}
-        {props.orientation === "denied" && <span className="chip warn">{t("camera.orientationDenied")}</span>}
+        {!error && !hasCompass && props.orientation === "granted" && <span className="chip warn">{t("camera.noCompass")}</span>}
+        {!error && props.orientation === "denied" && <span className="chip warn">{t("camera.orientationDenied")}</span>}
       </div>
       <div className="cam-zoom">
         <span aria-hidden="true">+</span>
@@ -305,7 +306,7 @@ export function CameraView(props: {
       {!error && props.blockedReason && <div className="cam-hint" role="status" data-testid="cam-hint">{props.blockedReason}</div>}
       <span className="sr-only" role="status">{!error && hint === "out" && !turn ? t("camera.outOfFrame") : !error && hint === "searching" ? t("camera.searching") : ""}</span>
       <div className="cam-bottom">
-        <button className="xbtn" onClick={props.onClose} aria-label={t("camera.close")}>✕</button>
+        <button className="xbtn" onClick={props.onClose} aria-label={t("camera.close")}><Icon name="close" /></button>
         <button className="shutter" onClick={shoot} disabled={!props.canShoot || !!error || busy} aria-label={t("camera.shutter")} data-testid="shutter" />
         <span style={{ width: 40 }} />
       </div>

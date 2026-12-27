@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from "react";
 import { haversineM, type LatLon } from "@/geo/geometry";
 import { wrap180 } from "@/sensors/heading";
 import { MAP_ATTRIBUTION, MAP_STYLE, MARSH_PATTERN, PAW_IMAGE, marshPattern, pawImage, pawImageId } from "./mapStyle";
+import { LEVEL_COLOR, PALETTE, TRACK_COLOR } from "@/config/palette";
+import { CHECK_SVG } from "./icons";
 import { MEDAL, MEDAL_COLOR, type Medal } from "@/config/medals";
 import type { Rarity } from "@/engine/species";
 import { bearingDeg } from "@/geo/geometry";
@@ -30,10 +32,13 @@ function circle(c: LatLon, rM: number): GeoJSON.Feature {
   return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [pts] } };
 }
 
+/** Reservatens färg per nivå som ett MapLibre-uttryck: nivå, färg, …, och sist färgen utan nivå. */
+const LEVEL_MATCH = [...[6, 5, 4, 3, 2, 1].flatMap((l) => [l, LEVEL_COLOR[l]]), LEVEL_COLOR[1]] as [number, string, number, string, number, string, number, string, number, string, number, string, string];
+
 /** Spelarens pil (pekar uppåt = färdriktningen) och en neutral prick när riktningen är okänd. */
-const ARROW_SVG = `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M20 4 L31 33 L20 26 L9 33 Z" fill="#f4e9cf" stroke="#2b2f27" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+const ARROW_SVG = `<svg viewBox="0 0 40 40" width="44" height="44" aria-hidden="true"><path d="M20 4 L31 33 L20 26 L9 33 Z" fill="${PALETTE.blueberry}" stroke="${PALETTE.paper}" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/></svg>`;
 /** Ett djur på kartan: ett tassavtryck (färg efter sällsynthet via CSS), vridet åt djurets färdriktning. */
-const PAW_SVG = `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g class="paw" stroke="#fbf9f3" stroke-width="1.6"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8.5" cy="11.5" rx="2.8" ry="3.6"/><ellipse cx="13.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="18.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="23.5" cy="11.5" rx="2.8" ry="3.6"/></g></svg>`;
+const PAW_SVG = `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g class="paw" stroke="${PALETTE.paper}" stroke-width="1.6"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8.5" cy="11.5" rx="2.8" ry="3.6"/><ellipse cx="13.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="18.5" cy="7.5" rx="2.8" ry="3.8"/><ellipse cx="23.5" cy="11.5" rx="2.8" ry="3.6"/></g></svg>`;
 /** Tassavtryck som ett djur lämnar efter sig tonar bort på så här många sekunder (3 min efter fälttest 1: lätt att följa, också för barn). */
 const PRINT_FADE_S = 180;
 /**
@@ -44,7 +49,7 @@ const PRINT_FADE_S = 180;
 const ANIMAL_SNAP_M = 15;
 /** Ett nytt avtryck för varje så här många meter djuret flyttar sig. */
 const PRINT_STEP_M = 6;
-const DOT_SVG = `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="#f4e9cf" stroke="#2b2f27" stroke-width="3"/></svg>`;
+const DOT_SVG = `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="${PALETTE.blueberry}" stroke="${PALETTE.paper}" stroke-width="3"/></svg>`;
 
 /** Mammutens fotspår: mycket större än andra djurs (diamant, 2026-12-24). */
 const GIANT_PRINT = 2.4;
@@ -52,8 +57,8 @@ const GIANT_PRINT = 2.4;
 export interface MapAnimal { id: string; lat: number; lon: number; state: string; label: string; rarity: string; escape?: string; headingDeg?: number; known?: boolean; caught?: boolean; img?: string }
 /** Ett djur man inte vet vad det är än (arten inte fotograferad): en rund ring med ett frågetecken (fälttest 2). Vrids inte med djuret. */
 const UNKNOWN_HTML = `<span class="qring" aria-hidden="true">?</span>`;
-/** En fångad individ (fotograferad): en liten bild av djuret i naturliga färger i en grön ring med en bock (fälttest 2). */
-const CAUGHT_HTML = `<span class="caught" aria-hidden="true"><img alt="" draggable="false"><i>✓</i></span>`;
+/** En fångad individ (fotograferad): en liten bild av djuret i naturliga färger i en ring av sjöglas med en bock (fälttest 2). */
+const CAUGHT_HTML = `<span class="caught" aria-hidden="true"><img alt="" draggable="false"><i>${CHECK_SVG}</i></span>`;
 
 export interface GameMapProps {
   player?: LatLon | null;
@@ -142,25 +147,25 @@ export default function GameMap(props: GameMapProps) {
     map.on("styleimagemissing", (e) => addImage(e.id));
     map.on("load", () => {
       map.addSource("acc", { type: "geojson", data: fc() });
-      map.addLayer({ id: "acc", type: "fill", source: "acc", paint: { "fill-color": "#2f7fd8", "fill-opacity": 0.1 } });
+      map.addLayer({ id: "acc", type: "fill", source: "acc", paint: { "fill-color": PALETTE.dusk, "fill-opacity": 0.14 } });
       map.addSource("reserves", { type: "geojson", data: fc() });
-      // Reservatet: ett ljust, klargrönt genomskinligt lager som syns tydligt också över skogens grönt (fälttest 1), med ljus kant.
-      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], 6, "#c8f0ff", 5, "#ffb347", 4, "#ffc94a", 3, "#ffd84a", 2, "#8fe85a", 1, "#a6f06c", "#b4f57c"], "fill-opacity": 0.5 } });
-      map.addLayer({ id: "reserves-glow", type: "line", source: "reserves", paint: { "line-color": "#f3ffe6", "line-width": 6, "line-opacity": 0.8 } });
-      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], 6, "#3aa6dc", 5, "#a0522d", 4, "#b8860b", 3, "#b8860b", "#2e9a1e"], "line-width": ["match", ["get", "level"], 6, 4.5, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
+      // Reservatet: ett genomskinligt lager i nivåns färg (LEVEL_COLOR, blått till hallon), som skiljer sig från skogens grönt, med ljus kant.
+      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], ...LEVEL_MATCH], "fill-opacity": 0.32 } });
+      map.addLayer({ id: "reserves-glow", type: "line", source: "reserves", paint: { "line-color": PALETTE.paper, "line-width": 7, "line-opacity": 0.85 } });
+      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], ...LEVEL_MATCH], "line-width": ["match", ["get", "level"], 6, 4.5, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
       map.addSource("closure", { type: "geojson", data: fc() });
-      map.addLayer({ id: "closure", type: "fill", source: "closure", paint: { "fill-color": "#d9ffb8", "fill-opacity": 0 } });
+      map.addLayer({ id: "closure", type: "fill", source: "closure", paint: { "fill-color": PALETTE.lake, "fill-opacity": 0 } });
       map.addSource("animal-prints", { type: "geojson", data: fc() });
       map.addLayer({ id: "animal-prints", type: "symbol", source: "animal-prints", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, ["*", 0.55, ["coalesce", ["get", "s"], 1]], 18, ["*", 1, ["coalesce", ["get", "s"], 1]]], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
       map.addSource("trails", { type: "geojson", data: fc() });
       // Djurspår: tassavtryck vridna längs spåret mot djuret, omväxlande vänster och höger fot.
       map.addLayer({ id: "trails", type: "symbol", source: "trails", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, ["*", 0.6, ["coalesce", ["get", "s"], 1]], 18, ["*", 1.1, ["coalesce", ["get", "s"], 1]]], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
       map.addSource("track", { type: "geojson", data: fc() });
-      // Spåret där man gått: ljus kant under och en tydlig orange linje, som på en friluftsapp.
+      // Spåret där man gått: ljus kant under och en tydlig hallonröd linje.
       map.addLayer({ id: "walked-case", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 18, 9], "line-opacity": 0.9 } });
       map.addSource("track-gaps", { type: "geojson", data: fc() });
-      map.addLayer({ id: "walked-gaps", type: "line", source: "track-gaps", layout: { "line-cap": "round" }, paint: { "line-color": "#e8611a", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 18, 4.5], "line-dasharray": [1, 1.6], "line-opacity": 0.8 } });
-      map.addLayer({ id: "walked", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#e8611a", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2.2, 18, 5.5] } });
+      map.addLayer({ id: "walked-gaps", type: "line", source: "track-gaps", layout: { "line-cap": "round" }, paint: { "line-color": TRACK_COLOR, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 18, 4.5], "line-dasharray": [1, 1.6], "line-opacity": 0.8 } });
+      map.addLayer({ id: "walked", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": TRACK_COLOR, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2.2, 18, 5.5] } });
       setLoaded(true);
     });
     // Svart karta: iOS kan tappa ritytan efter bakgrund. Rita om vid återkomst och vid storleksändring, och läs in stilen igen om den inte
@@ -224,7 +229,7 @@ export default function GameMap(props: GameMapProps) {
       sightingMarkers.current.set(x.id, new Marker({ element: el }).setLngLat([x.lon, x.lat]).addTo(map));
     }
   }, [loaded, props.sightings]);
-  // Ytan växer fram: en ljust grön fyllning som lyser upp två gånger över det nya reservatet (spec: Direkt återkoppling).
+  // Ytan växer fram: en fyllning av sjöglas som lyser upp två gånger över det nya reservatet (spec: Direkt återkoppling).
   useEffect(() => {
     const map = mapRef.current;
     if (!loaded || !map || !closure) return;
