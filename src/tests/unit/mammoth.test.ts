@@ -51,8 +51,7 @@ const mammoths = (s: WalkSession) => s.getView().animals.filter((a) => a.species
 describe("mammuten, det hemliga diamantdjuret", () => {
   it("finns inte bland de vanliga arterna och är diamant, 4 m hög", () => {
     expect(ALL_SPECIES).not.toContain("mammoth");
-    expect(ALL_SPECIES.length).toBe(23); // 16 på land och 7 fiskar (2026-12-26)
-    expect(SECRET_SPECIES).toEqual(["mammoth", "rainbow_trout"]); // regnbågsöringen, den hemliga fisken (2026-12-26)
+    expect(SECRET_SPECIES).toEqual(["mammoth"]); // regnbågsöringen var hemlig 2026-12-26 och är guld sedan 2026-12-27
     expect(SPECIES.mammoth.rarity).toBe("legendary");
     expect(SPECIES.mammoth.heightM).toBe(4);
     // 500 ha sedan 2026-12-27 (den ullhåriga noshörningen; förut 250 ha). Arealen jämförs i m² före avrundning.
@@ -413,15 +412,16 @@ describe("testläget för telefonen", () => {
 });
 
 describe("räknaren", () => {
-  it("23/23 med alla vanliga arter och mammuten fotade; mammuten för sig, aldrig 24/23", async () => {
+  it("alla av alla med alla vanliga arter och det hemliga djuret fotade; det hemliga för sig, aldrig fler än alla", async () => {
     const { fieldBook } = await import("@/engine/progress");
     const obs = [...ALL_SPECIES, ...SECRET_SPECIES].map((species, i) => ({ id: `o${i}`, animalId: `a${i}`, species, stars: 1, tMs: i, photoId: `p${i}` }));
     const fb = fieldBook(obs);
-    expect([fb.speciesFound, fb.total]).toEqual([23, 23]);
+    const n = ALL_SPECIES.length;
+    expect([fb.speciesFound, fb.total]).toEqual([n, n]);
     expect(fb.entries.map((e) => e.species)).not.toContain("mammoth");
-    expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true], ["rainbow_trout", true]]);
-    expect(fb.entries.map((e) => e.species)).not.toContain("rainbow_trout");
-    expect(fieldBook(obs.slice(0, 23)).secrets[0].found).toBe(false);
+    expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true]]);
+    expect(fb.entries.map((e) => e.species)).toContain("rainbow_trout");
+    expect(fieldBook(obs.slice(0, n)).secrets[0].found).toBe(false);
   });
 });
 

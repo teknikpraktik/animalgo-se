@@ -14,9 +14,9 @@ export type SpeciesId =
   | "mammoth"
   // Fiskarna (fiske steg 3, 2026-12-26): räknas i samlingen som de andra djuren men finns aldrig på land (FISH_SPECIES).
   | "perch" | "pike" | "roach" | "bream" | "zander" | "brown_trout" | "salmon"
-  // Den hemliga fisken (Per 2026-12-26: "en magisk regnbågsöring som specialfångst", diamant som mammuten).
+  // Regnbågsöringen (Per 2026-12-26: "en magisk regnbågsöring som specialfångst"); guld sedan 2026-12-27, förut hemlig diamant.
   | "rainbow_trout";
-/** `legendary` (diamant): bara de hemliga arterna, mammuten och regnbågsöringen (SECRET_SPECIES). Lottas aldrig som vanliga arter. */
+/** `legendary` (diamant): bara det hemliga djuret, den ullhåriga noshörningen (SECRET_SPECIES). Lottas aldrig som vanliga arter. */
 export type Rarity = "common" | "uncommon" | "rare" | "very_rare" | "legendary";
 export type DayPhase = "dawn" | "day" | "dusk" | "night";
 /** Hur djuret flyr: springer, dyker undan i vatten (utter, bäver) eller lyfter (fåglar). */
@@ -215,9 +215,11 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
   bream: fishSpecies("bream", "common", 0.4),
   zander: fishSpecies("zander", "common", 0.55),
   brown_trout: fishSpecies("brown_trout", "uncommon", 0.4),
-  salmon: { ...fishSpecies("salmon", "very_rare", 0.8), needs: { minLevel: 4 } },
-  // Den hemliga diamantfisken: nappar sällan där öringen finns (`SECRET_FISH` i `engine/fishing.ts`), räknas inte i "av 23".
-  rainbow_trout: fishSpecies("rainbow_trout", "legendary", 0.5),
+  // Per 2026-12-27: "flytta regnbågsöringen från hemlig fångst till ett gulddjur. flytta ner laxen till ett silverdjur." Laxen är
+  // sällsynt (silver) utan reservatskrav; regnbågsöringen är mycket sällsynt (guld) och nappar, som de andra guldarterna, bara i ett
+  // reservat på minst nivå 4.
+  salmon: fishSpecies("salmon", "rare", 0.8),
+  rainbow_trout: { ...fishSpecies("rainbow_trout", "very_rare", 0.5), needs: { minLevel: 4 } },
 };
 
 function fishSpecies(id: SpeciesId, rarity: Rarity, lengthM: number): Species {
@@ -269,10 +271,11 @@ export function photoRange(id: SpeciesId): { rangeM: number; closeM: number; blu
 }
 
 /**
- * Hemliga arter: lottas aldrig som vanliga arter (inte som vanligt djur, reservatsdjur, observation eller vanligt napp) och räknas inte i
- * samlingens "av 23"; var och en visas som "+1" i diamant. Mammuten flyttar in i ett stort reservat, regnbågsöringen nappar sällan.
+ * Hemliga arter: lottas aldrig som vanliga arter (inte som vanligt djur, reservatsdjur, observation eller napp) och räknas inte i
+ * samlingens räknare; visas som "+1" i diamant. Den ullhåriga noshörningen (id `mammoth`) flyttar in i ett stort reservat.
+ * Regnbågsöringen var hemlig 2026-12-26 och är sedan 2026-12-27 en vanlig guldfisk.
  */
-export const SECRET_SPECIES = ["mammoth", "rainbow_trout"] as const satisfies readonly SpeciesId[];
+export const SECRET_SPECIES = ["mammoth"] as const satisfies readonly SpeciesId[];
 export type SecretSpeciesId = (typeof SECRET_SPECIES)[number];
 
 /**
@@ -282,7 +285,7 @@ export type SecretSpeciesId = (typeof SECRET_SPECIES)[number];
 export const MEDIA_NAME: Partial<Record<SpeciesId, string>> = { mammoth: "woolly_rhino" };
 export const mediaName = (id: SpeciesId): string => MEDIA_NAME[id] ?? id;
 export const isSecret = (id: SpeciesId): boolean => (SECRET_SPECIES as readonly SpeciesId[]).includes(id);
-/** Samlingens arter (23): djuren på land och fiskarna, i specens ordning. Mammuten är inte med. */
+/** Samlingens arter: djuren på land och fiskarna, i specens ordning. Det hemliga djuret är inte med. */
 export const ALL_SPECIES = (Object.keys(SPECIES) as SpeciesId[]).filter((id) => !isSecret(id));
 export const isFish = (id: SpeciesId): boolean => !!BASE_SPECIES[id].fish;
 /** Fiskarna, som fångas med fiske. */

@@ -59,8 +59,8 @@ const kindOf = (w: Pick<WaterNear, "cls">): FishingSpot["water"] => (w.cls === "
 
 /**
  * Var fiskarna nappar (fiske steg 3; Per 2026-12-26). Abborre, gädda och mört i allt fiskevatten (1 ha), braxen från 5 ha, gös från 10 ha.
- * Öring (silver) i älvar och sjöar från 5 ha, lax (guld) i älvar och sjöar från 10 ha och, som de andra guldarterna, bara i ett reservat
- * på minst nivå 4. Östersjökusten räknas som nivå 3 och har alla. `weight` är hur ofta arten nappar där den finns, `strength` hur hårt den
+ * Öring (silver) i älvar och sjöar från 5 ha, lax (silver sedan 2026-12-27, förut guld) i älvar och sjöar från 10 ha, och regnbågsöring
+ * (guld sedan 2026-12-27) där öringen finns, men som de andra guldarterna bara i ett reservat på minst nivå 4. Östersjökusten räknas som nivå 3 och har alla. `weight` är hur ofta arten nappar där den finns, `strength` hur hårt den
  * drar (0–1, fiskevyn).
  */
 /**
@@ -76,16 +76,9 @@ export const FISH_BITE: Record<string, FishBite> = {
   zander: { minTier: 3, weight: 0.4, strength: 0.6, tempo: 1 },
   brown_trout: { minTier: 2, riverAnyTier: true, weight: 0.25, strength: 0.7, tempo: 0.9, jumpy: true },
   salmon: { minTier: 3, riverAnyTier: true, weight: 0.12, strength: 0.95, tempo: 1.3, jumpy: true },
-  // Den hemliga fisken lottas för sig (SECRET_FISH); vikten används inte. Drar hårt, men inte som laxen.
-  rainbow_trout: { minTier: 2, riverAnyTier: true, weight: 0, strength: 0.85, tempo: 0.9, jumpy: true },
+  // Guld sedan 2026-12-27 (förut hemlig, lottad för sig med 2 %): nappar som laxen, där öringen finns, i ett reservat på nivå 4 eller mer.
+  rainbow_trout: { minTier: 2, riverAnyTier: true, weight: 0.12, strength: 0.85, tempo: 0.9, jumpy: true },
 };
-
-/**
- * Den hemliga diamantfisken (Per 2026-12-26): regnbågsöringen nappar i stället för den vanliga fisken med chansen `chance`, i vatten där
- * öringen finns (älvar, sjöar från 5 ha, Östersjökusten). Inget reservat krävs: det är tur, inte ett mål, så att barnen också kan få den.
- * Med 2 % blir det ungefär en på 50 napp.
- */
-export const SECRET_FISH = { species: "rainbow_trout" as const, chance: 0.02 };
 
 /** Arterna som kan nappa vid en fiskeplats, med vikter. `level` = reservatsnivån där spelaren står (0 utanför reservat). */
 export function fishCandidates(spot: Pick<FishingSpot, "tier" | "water">, level: number): { species: SpeciesId; weight: number }[] {
@@ -97,8 +90,6 @@ export function fishCandidates(spot: Pick<FishingSpot, "tier" | "water">, level:
 
 /** Lottar fisken som nappar. */
 export function pickFish(spot: Pick<FishingSpot, "tier" | "water">, level: number, rand: () => number = Math.random): SpeciesId {
-  const b = FISH_BITE[SECRET_FISH.species];
-  if ((spot.tier >= b.minTier || spot.water === "river") && rand() < SECRET_FISH.chance) return SECRET_FISH.species;
   const c = fishCandidates(spot, level), total = c.reduce((a, x) => a + x.weight, 0);
   let x = rand() * total;
   for (const k of c) { x -= k.weight; if (x <= 0) return k.species; }

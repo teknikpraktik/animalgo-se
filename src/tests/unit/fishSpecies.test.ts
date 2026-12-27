@@ -16,15 +16,15 @@ describe("vilka fiskar nappar var", () => {
   it("5 ha: också braxen och öring", () => {
     expect(names(fishCandidates({ tier: 2, water: "lake" }, 0))).toEqual(["bream", "brown_trout", "perch", "pike", "roach"]);
   });
-  it("10 ha: också gös, men laxen bara i reservat på nivå 4", () => {
-    expect(names(fishCandidates({ tier: 3, water: "lake" }, 3))).toEqual(["bream", "brown_trout", "perch", "pike", "roach", "zander"]);
-    expect(names(fishCandidates({ tier: 3, water: "lake" }, 4))).toContain("salmon");
+  it("10 ha: också gös och lax (silver, utan reservat); regnbågsöringen (guld) bara i reservat på nivå 4", () => {
+    expect(names(fishCandidates({ tier: 3, water: "lake" }, 3))).toEqual(["bream", "brown_trout", "perch", "pike", "roach", "salmon", "zander"]);
+    expect(names(fishCandidates({ tier: 3, water: "lake" }, 4))).toContain("rainbow_trout");
   });
-  it("en liten älv har öring, och laxen (med nivå 4), men inte braxen eller gös", () => {
-    expect(names(fishCandidates({ tier: 1, water: "river" }, 0))).toEqual(["brown_trout", "perch", "pike", "roach"]);
-    expect(names(fishCandidates({ tier: 1, water: "river" }, 4))).toEqual(["brown_trout", "perch", "pike", "roach", "salmon"]);
+  it("en liten älv har öring och lax, och regnbågsöringen med nivå 4, men inte braxen eller gös", () => {
+    expect(names(fishCandidates({ tier: 1, water: "river" }, 0))).toEqual(["brown_trout", "perch", "pike", "roach", "salmon"]);
+    expect(names(fishCandidates({ tier: 1, water: "river" }, 4))).toEqual(["brown_trout", "perch", "pike", "rainbow_trout", "roach", "salmon"]);
   });
-  it("Östersjökusten: alla, laxen med nivå 4", () => {
+  it("Östersjökusten: alla, regnbågsöringen med nivå 4", () => {
     expect(names(fishCandidates({ tier: 3, water: "sea" }, 4))).toEqual([...FISH_SPECIES].sort());
   });
   it("silver och guld nappar sällan: öringen och laxen väger mindre än abborren", () => {
@@ -67,28 +67,25 @@ describe("fångsten sparas", () => {
   });
 });
 
-describe("regnbågsöringen, den hemliga diamantfisken", () => {
-  it("är diamant, hemlig och räknas inte i de 23", async () => {
-    const { SECRET_SPECIES, SPECIES, ALL_SPECIES, isSecret, isFish } = await import("@/engine/species");
-    expect(SECRET_SPECIES).toContain("rainbow_trout");
-    expect(SPECIES.rainbow_trout.rarity).toBe("legendary");
-    expect(isSecret("rainbow_trout") && isFish("rainbow_trout")).toBe(true);
-    expect(ALL_SPECIES).not.toContain("rainbow_trout");
-    expect(FISH_SPECIES).not.toContain("rainbow_trout");
+describe("regnbågsöringen guld och laxen silver (Per 2026-12-27)", () => {
+  it("regnbågsöringen är en vanlig guldfisk i samlingen; laxen är silver", async () => {
+    const { SECRET_SPECIES, SPECIES, ALL_SPECIES, isSecret } = await import("@/engine/species");
+    const { MEDAL } = await import("@/config/medals");
+    expect(SECRET_SPECIES).not.toContain("rainbow_trout");
+    expect(isSecret("rainbow_trout")).toBe(false);
+    expect(ALL_SPECIES).toContain("rainbow_trout");
+    expect(FISH_SPECIES).toContain("rainbow_trout");
+    expect(MEDAL[SPECIES.rainbow_trout.rarity]).toBe("gold");
+    expect(MEDAL[SPECIES.salmon.rarity]).toBe("silver");
+    expect(SPECIES.salmon.needs?.minLevel).toBeUndefined();
+    expect(SPECIES.rainbow_trout.needs?.minLevel).toBe(4);
   });
-  it("är aldrig ett vanligt napp, och nappar bara där öringen finns", () => {
-    for (const lvl of [0, 4]) for (const water of ["lake", "river", "sea"] as const) for (const tier of [1, 2, 3] as const)
-      expect(fishCandidates({ tier, water }, lvl).map((c) => c.species)).not.toContain("rainbow_trout");
-    // Slumpen under chansen: regnbågsöringen; i en liten sjö (1 ha) aldrig.
-    expect(pickFish({ tier: 2, water: "lake" }, 0, () => 0.001)).toBe("rainbow_trout");
-    expect(pickFish({ tier: 1, water: "river" }, 0, () => 0.001)).toBe("rainbow_trout");
-    expect(pickFish({ tier: 1, water: "lake" }, 0, () => 0.001)).not.toBe("rainbow_trout");
-  });
-  it("ungefär en på 50 napp, utan reservat", () => {
+  it("regnbågsöringen nappar bara där öringen finns och i reservat på nivå 4; aldrig utan reservat", () => {
+    for (const water of ["lake", "river", "sea"] as const) for (const tier of [1, 2, 3] as const)
+      expect(fishCandidates({ tier, water }, 0).map((c) => c.species)).not.toContain("rainbow_trout");
+    expect(names(fishCandidates({ tier: 1, water: "lake" }, 4))).not.toContain("rainbow_trout");
+    expect(names(fishCandidates({ tier: 2, water: "lake" }, 4))).toContain("rainbow_trout");
     let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    let n = 0; const N = 50_000;
-    for (let i = 0; i < N; i++) if (pickFish({ tier: 3, water: "lake" }, 0, r) === "rainbow_trout") n++;
-    expect(n / N).toBeGreaterThan(0.015);
-    expect(n / N).toBeLessThan(0.025);
+    for (let i = 0; i < 20_000; i++) expect(pickFish({ tier: 3, water: "lake" }, 3, r)).not.toBe("rainbow_trout");
   });
 });

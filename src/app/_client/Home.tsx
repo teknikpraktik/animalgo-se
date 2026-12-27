@@ -87,8 +87,8 @@ export function Home() {
   // I webbläsarläge varnas en gång per sidvisning innan en ny promenad (spec: varnar i Safari-läge).
   const start = () => (!standalone && !going ? setWarn(true) : void go());
 
-  // Räknaren är av de 23 vanliga arterna (16 på land, 7 fiskar); de hemliga (mammuten, regnbågsöringen) visas som "+1" eller "+2" i
-  // diamant, aldrig som 24/23.
+  // Räknaren är av de vanliga arterna (ALL_SPECIES: djuren på land och fiskarna); det hemliga djuret (den ullhåriga noshörningen)
+  // visas som "+1" i diamant, aldrig som ett tal över totalen.
   const found = (v?.collection.species ?? []).filter((id) => !isSecret(id)).length;
   const secretsFound = (v?.collection.species ?? []).filter(isSecret).length, secretFound = secretsFound > 0;
   const individuals = v?.collection.individuals ?? 0;

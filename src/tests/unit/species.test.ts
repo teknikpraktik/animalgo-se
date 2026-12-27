@@ -25,7 +25,7 @@ const count = (cs: Candidate[], s: SpeciesId) => cs.filter((c) => c.species === 
 
 describe("specens 15 arter och renen", () => {
   it("alla arter har klass och rimliga värden (inga poäng)", () => {
-    expect(ALL_SPECIES).toHaveLength(23);
+    expect(ALL_SPECIES).toHaveLength(24); // 16 på land och 8 fiskar (regnbågsöringen är inte hemlig sedan 2026-12-27)
     expect(LAND_SPECIES).toHaveLength(16);
     for (const id of LAND_SPECIES) {
       const s = SPECIES[id];
@@ -48,14 +48,14 @@ describe("specens 15 arter och renen", () => {
 });
 
 describe("brons, silver och guld (2026-11-28)", () => {
-  it("de flesta är brons, guld är exklusivt: 15 brons, 4 silver, 4 guld (varg, brunbjörn, lodjur och lax)", () => {
+  it("de flesta är brons, guld är exklusivt: 15 brons, 5 silver, 4 guld (varg, brunbjörn, lodjur och regnbågsöring)", () => {
     const by = (m: string) => ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === m);
     expect(by("bronze")).toEqual(["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "capercaillie", "otter", "perch", "pike", "roach", "bream", "zander"]);
-    expect(by("silver").sort()).toEqual(["brown_trout", "moose", "reindeer", "white_tailed_eagle"]);
-    expect(by("gold").sort()).toEqual(["brown_bear", "lynx", "salmon", "wolf"]);
+    expect(by("silver").sort()).toEqual(["brown_trout", "moose", "reindeer", "salmon", "white_tailed_eagle"]);
+    expect(by("gold").sort()).toEqual(["brown_bear", "lynx", "rainbow_trout", "wolf"]);
   });
   it("fiskarna lottas aldrig i världen och kräver inga djurdata", () => {
-    expect(FISH_SPECIES).toEqual(["perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon"]);
+    expect(FISH_SPECIES).toEqual(["perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon", "rainbow_trout"]);
     for (const id of FISH_SPECIES) expect(LAND_SPECIES).not.toContain(id);
   });
 });

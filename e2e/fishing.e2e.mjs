@@ -85,7 +85,7 @@ try {
   check("fisken i land visar arten och bilden", (await page.getByTestId("fish-species").getAttribute("data-species")) === "perch" && await page.locator(".fish-caught").isVisible());
   await page.screenshot({ path: `${OUT}/landed.png` });
 
-  // Den hemliga diamantfisken: fångstrutan får diamantram och "En magisk fångst!".
+  // Regnbågsöringen är en vanlig guldfångst sedan 2026-12-27 (förut hemlig diamant): ingen diamantram och ingen "magisk fångst".
   await page.goto(base + "/field/fishing/?r=0.1&sp=rainbow_trout");
   await page.getByTestId("fish-child").click();
   await page.getByTestId("fish-open").click();
@@ -95,8 +95,8 @@ try {
   for (let i = 0; i < 16 && (await phase()) === "fight"; i++) await crank(1.4, 3000);
   const res3 = await page.getByTestId("fish-result").getAttribute("data-result").catch(() => null);
   const diamond = await page.getByTestId("fish-result").evaluate((el) => el.classList.contains("diamond")).catch(() => false);
-  check("den hemliga fisken: diamantruta och magisk text", res3 === "landed" && diamond && /magisk fångst/.test(await page.getByTestId("fish-result").innerText()) && (await page.getByTestId("fish-species").innerText()) === "Regnbågsöring", `resultat ${res3}, diamant ${diamond}`);
-  await page.screenshot({ path: `${OUT}/landed-secret.png` });
+  check("regnbågsöringen: vanlig fångstruta, utan diamant och magisk text", res3 === "landed" && !diamond && !/magisk fångst/.test(await page.getByTestId("fish-result").innerText()) && (await page.getByTestId("fish-species").innerText()) === "Regnbågsöring", `resultat ${res3}, diamant ${diamond}`);
+  await page.screenshot({ path: `${OUT}/landed-rainbow.png` });
 
   // Fiskeuppgraderingen (2026-12-27): långtryck, rullen, testlägena, råd, sensorstyrning som nekas, ljud av, flera kast och återöppning.
   await page.goto(base + "/field/fishing/?r=0.1");

@@ -69,9 +69,9 @@ Varje art har en klass med en metallfärg (`src/config/medals.ts`), så att man 
 | Metall | Klass | Arter |
 | --- | --- | --- |
 | Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter; abborre, gädda, mört, braxen, gös |
-| Silver | ovanlig och sällsynt | älg, ren, havsörn; öring |
-| Guld | mycket sällsynt | lodjur, varg, brunbjörn; lax |
-| Diamant | hemligt | ullhårig noshörning; regnbågsöring (hemlig fångst) |
+| Silver | ovanlig och sällsynt | älg, ren, havsörn; öring, lax |
+| Guld | mycket sällsynt | lodjur, varg, brunbjörn; regnbågsöring |
+| Diamant | hemligt | ullhårig noshörning |
 
 ## Reservat
 
@@ -163,7 +163,7 @@ Miljön slås upp i samma vektortiles som kartan (OpenFreeMap, OpenMapTiles-sche
 
 ### Fiske
 
-Fisk räknas som de andra djuren i samlingen: 23 arter, 16 på land och 7 fiskar (Per 2026-12-26). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
+Fisk räknas som de andra djuren i samlingen: 24 arter, 16 på land och 8 fiskar (Per 2026-12-26; regnbågsöringen räknas sedan 2026-12-27). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
 
 - Man fiskar vid strandkanten, högst 10 m från ett vatten som är stort nog (fälttestet 2026-12-26; förut 12–80 m). En position i vattnet högst 10 m från stranden räknas som stranden (GPS-fel), och kastet går då ut från stranden. Längre ut i vattnet (is, båt) går det inte.
 - Nivå efter vattnets yta: minst 1 ha, 5 ha eller 10 ha. Havet räknas bara längs Östersjökusten (öster om longitud 13), som nivå 3. Bäckar, diken och bassänger räknas inte.
@@ -174,15 +174,12 @@ Fisk räknas som de andra djuren i samlingen: 23 arter, 16 på land och 7 fiskar
 | Braxen | vanlig | från 5 ha |
 | Gös | vanlig | från 10 ha och Östersjökusten |
 | Öring | ovanlig | älvar, sjöar från 5 ha, Östersjökusten |
-| Lax | mycket sällsynt | älvar, sjöar från 10 ha, Östersjökusten; bara i reservat på nivå 4, som de andra guldarterna |
+| Lax | sällsynt (silver sedan 2026-12-27) | älvar, sjöar från 10 ha, Östersjökusten |
+| Regnbågsöring | mycket sällsynt (guld sedan 2026-12-27) | älvar, sjöar från 5 ha, Östersjökusten; bara i reservat på nivå 4, som de andra guldarterna |
 
 Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), och arten avgör hur hårt den drar. Den syns först när den är i land.
 
-**Den hemliga fisken.** Regnbågsöringen är en diamantfångst, i klass med det hemliga djuret på land (Per 2026-12-26).
-- Den nappar i stället för den vanliga fisken med 2 % chans, ungefär en på 50 napp, i vatten där öringen finns. Inget reservat krävs.
-- Den räknas inte i de 23. Räknaren visar "+1" eller "+2" för de hemliga arterna, aldrig 24/23.
-- I Mina djur är den en diamantruta med frågetecken och "Hemlig fångst" tills den fångats, utan bild och namn.
-- I land får fångstrutan diamantram och "En magisk fångst!".
+**Regnbågsöringen.** Den var en hemlig diamantfångst 2026-12-26 och är sedan 2026-12-27 en vanlig guldfisk (Per: "flytta regnbågsöringen från hemlig fångst till ett gulddjur. flytta ner laxen till ett silverdjur"). Den lottas som de andra fiskarna, med samma vikt som laxen, och syns i Mina djur som en vanlig art.
 
 - Fiskeknappen syns vid en fiskeplats när ingen kameraknapp syns. Fiskevyn har kamerabilden i bakgrunden (vatten om kameran saknas). Man trycker på vattnet för att kasta: högre upp på skärmen når längre ut. Med kompass går kastet bara åt vattnet (högst 60° vid sidan), annars visas en pil. Testsidan finns under Diagnostik → Testa fiskevyn.
 - Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.
