@@ -193,8 +193,12 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 50, photoM: 30, skittish: 0.35, walkMps: 0.7, fleeMps: 6, heightM: 1.1, lifetimeS: L.uncommon,
     variants: [{ id: "white", chance: 0.03 }],
   },
-  // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når 250 ha (MAMMOTH.reserveM2). Lottas aldrig: finns
-  // inte i ALL_SPECIES. Lugn (motorn), aktiv dygnet runt i alla miljöer, 4 m hög i kameran.
+  // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når nivå 6 (SECRET_RESERVE_M2, 500 ha sedan 2026-12-27).
+  // Lottas aldrig: finns inte i ALL_SPECIES. Lugn (motorn), aktiv dygnet runt i alla miljöer.
+  // Sedan 2026-12-27 är det en ullhårig noshörning (Coelodonta antiquitatis; Per: "Noshörning ersätter"), inte en mammut. Id:t `mammoth`
+  // är kvar så att sparade spel (inflyttade djur, observationer, foton, export) fungerar utan migrering; allt spelaren ser och hör är
+  // noshörningens (namn, bilder, läte, röst; filerna heter woolly_rhino, se MEDIA_NAME). Höjden i kameran är kvar 4 m (en riktig ullhårig
+  // noshörning var ungefär 2 m), eftersom fotovillkoren (knappen vid 100 m, minst 10 % av bildhöjden där) skulle ändras annars.
   mammoth: {
     id: "mammoth", rarity: "legendary", escape: "run",
     habitat: { forest: 1, edge: 1, wetland: 1, grass: 1, field: 1, open: 1, park: 1, urban: 1 },
@@ -270,6 +274,13 @@ export function photoRange(id: SpeciesId): { rangeM: number; closeM: number; blu
  */
 export const SECRET_SPECIES = ["mammoth", "rainbow_trout"] as const satisfies readonly SpeciesId[];
 export type SecretSpeciesId = (typeof SECRET_SPECIES)[number];
+
+/**
+ * Filnamn för artens läte och röst (public/sounds, public/voice), om det inte är artens id. Den ullhåriga noshörningen har kvar mammutens
+ * id men egna filer med nya namn, så att en cachad mammutfil (service workern) aldrig spelas.
+ */
+export const MEDIA_NAME: Partial<Record<SpeciesId, string>> = { mammoth: "woolly_rhino" };
+export const mediaName = (id: SpeciesId): string => MEDIA_NAME[id] ?? id;
 export const isSecret = (id: SpeciesId): boolean => (SECRET_SPECIES as readonly SpeciesId[]).includes(id);
 /** Samlingens arter (23): djuren på land och fiskarna, i specens ordning. Mammuten är inte med. */
 export const ALL_SPECIES = (Object.keys(SPECIES) as SpeciesId[]).filter((id) => !isSecret(id));

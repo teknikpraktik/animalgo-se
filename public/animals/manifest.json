@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "note": "Riktiga bilder där placeholder=false; övriga är platshållare. Licens per art. Bakifrån saknas i arken (sidan används).",
  "species": {
   "squirrel": {
@@ -1045,64 +1045,48 @@
    "views": {
     "side": {
      "calm": {
-      "src": "/animals/mammoth/side-stand.webp",
-      "aspect": 1.462
+      "src": "/animals/woolly_rhino/side-stand.webp",
+      "aspect": 1.373
      },
      "alert": {
-      "src": "/animals/mammoth/side-stand.webp",
-      "aspect": 1.462
-     },
-     "rest": {
-      "src": "/animals/mammoth/side-lie.webp",
-      "aspect": 2.317
+      "src": "/animals/woolly_rhino/side-stand.webp",
+      "aspect": 1.373
      }
     },
     "quarter": {
      "calm": {
-      "src": "/animals/mammoth/quarter-stand.webp",
-      "aspect": 1.033
+      "src": "/animals/woolly_rhino/quarter-stand.webp",
+      "aspect": 1.061
      },
      "alert": {
-      "src": "/animals/mammoth/quarter-stand.webp",
-      "aspect": 1.033
-     },
-     "rest": {
-      "src": "/animals/mammoth/quarter-lie.webp",
-      "aspect": 1.697
+      "src": "/animals/woolly_rhino/quarter-stand.webp",
+      "aspect": 1.061
      }
     },
     "front": {
      "calm": {
-      "src": "/animals/mammoth/front-stand.webp",
-      "aspect": 0.781
+      "src": "/animals/woolly_rhino/front-stand.webp",
+      "aspect": 0.667
      },
      "alert": {
-      "src": "/animals/mammoth/front-stand.webp",
-      "aspect": 0.781
-     },
-     "rest": {
-      "src": "/animals/mammoth/front-lie.webp",
-      "aspect": 1.277
+      "src": "/animals/woolly_rhino/front-stand.webp",
+      "aspect": 0.667
      }
     },
     "back": {
      "calm": {
-      "src": "/animals/mammoth/side-stand.webp",
-      "aspect": 1.462
+      "src": "/animals/woolly_rhino/back-stand.webp",
+      "aspect": 0.679
      },
      "alert": {
-      "src": "/animals/mammoth/side-stand.webp",
-      "aspect": 1.462
-     },
-     "rest": {
-      "src": "/animals/mammoth/side-lie.webp",
-      "aspect": 2.317
+      "src": "/animals/woolly_rhino/back-stand.webp",
+      "aspect": 0.679
      }
     }
    },
-   "license": "placeholder (egen, fri) – ersätts av Pers ark 3×2",
-   "placeholder": true,
-   "source": "ark 3×2: sida, trekvart, framifrån × stående, liggande"
+   "license": "Levererad av Per 2026-12-27 (AnimalGo-Diamant.zip, AI-genererad). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false,
+   "source": "sex vyer 640×448 i gemensam skala (vänster, höger, framsnett, baksnett, framifrån, bakifrån); sida, framsnett, framifrån och bakifrån används, höger speglas. Inga liggande bilder: vilan visar den stående."
   },
   "perch": {
    "views": {

@@ -42,6 +42,24 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === "/version.json" || url.pathname === "/sw.js") return;
 
+  // Djurbildernas manifest (2026-12-27): nätet först, cachen bara utan nät, så att en ny version av en art (den ullhåriga noshörningen i
+  // stället för mammuten) aldrig visas med gamla bilder. Sparas under adressen utan versionsparameter, så att cachen inte växer.
+  if (url.pathname === "/animals/manifest.json") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(STATIC);
+        try {
+          const r = await fetch(req);
+          if (r.ok) cache.put("/animals/manifest.json", r.clone());
+          return r;
+        } catch {
+          return (await cache.match("/animals/manifest.json")) || Response.error();
+        }
+      })(),
+    );
+    return;
+  }
+
   if (isStatic(url)) {
     event.respondWith(
       (async () => {

@@ -270,7 +270,7 @@ try {
   const secret2 = page.getByTestId("fb-secret-2");
   const secret2Html = await secret2.evaluate((el) => el.outerHTML);
   check("sist den hemliga fångsten: frågetecken och \"Hemlig fångst\", ingen bild, inget namn", (await page.locator(".fbgrid > *").last().getAttribute("data-testid")) === "fb-secret-2" && /Hemlig fångst/.test(await secret2.innerText()) && (await secret2.locator("img").count()) === 0 && !/regnbåg|rainbow|trout/i.test(secret2Html), secret2Html.slice(0, 200));
-  check("före den en diamantruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").nth(-2).getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth/i.test(secretHtml), secretHtml.slice(0, 200));
+  check("före den en diamantruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").nth(-2).getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth|noshörning|rhino/i.test(secretHtml), secretHtml.slice(0, 200));
   check("räknaren är av 23, utan \"+1\"", /1 av 23|1\/23/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 0);
   const cellTxt = await found.first().innerText();
   const missTxt = await page.locator(".fbcell.missing").first().innerText();
