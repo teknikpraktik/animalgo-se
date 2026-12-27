@@ -4,7 +4,7 @@
 
 import type { SoundCue } from "@/audio/director";
 import { playCue } from "@/audio/synth";
-import { BACKGROUND_SAMPLES, sampleUrl, type SampleId } from "@/audio/samples";
+import { BACKGROUND_SAMPLES, DRAG_LOOP, FISH_SFX, fishSfxUrl, sampleUrl, type FishSfx, type SampleId } from "@/audio/samples";
 import { LAND_SPECIES, isSecret } from "@/engine/species";
 
 const KEY = "animal-go.sound";
@@ -24,6 +24,10 @@ class AudioPlayer {
   /** Inspelade läten: avkodade buffertar, och de som håller på att laddas. */
   private samples = new Map<SampleId, AudioBuffer>();
   private loading = new Set<SampleId>();
+  /** Fiskets ljudeffekter (läses in när fiskevyn öppnas) och slingorna som spelar just nu. */
+  private fish = new Map<FishSfx, AudioBuffer>();
+  private fishLoading = new Set<FishSfx>();
+  private loops = new Set<{ stop(): void }>();
 
   get enabled(): boolean { return soundEnabled(); }
   setEnabled(on: boolean): void {
@@ -60,6 +64,64 @@ class AudioPlayer {
     if (!this.ctx) return;
     if (hidden) void this.ctx.suspend().catch(() => undefined); else void this.ctx.resume().catch(() => undefined);
   }
+
+  /** Fiskevyn öppnas (och vid upplåsning): läser in fiskets ljud en gång. */
+  preloadFishing(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    for (const id of FISH_SFX) {
+      if (this.fish.has(id) || this.fishLoading.has(id)) continue;
+      this.fishLoading.add(id);
+      void fetch(fishSfxUrl(id)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((data) => new Promise<AudioBuffer>((ok, fail) => { void ctx.decodeAudioData(data, ok, fail)?.catch?.(fail); }))
+        .then((b) => { this.fish.set(id, b); }).catch(() => undefined).finally(() => this.fishLoading.delete(id));
+    }
+  }
+  private fishReady(): AudioContext | null {
+    if (!this.enabled || !this.ctx || !this.fx || this.ctx.state !== "running") { if (this.enabled && this.ctx) void this.ctx.resume().catch(() => undefined); return null; }
+    return this.ctx;
+  }
+  /** Spelar en av fiskets ljudeffekter. Falskt om ljudet är av, låst eller inte inläst än (då kan vyn välja det syntetiska ljudet). */
+  fishSfx(id: FishSfx, gain = 1, rate = 1): boolean {
+    const ctx = this.fishReady(), buf = this.fish.get(id);
+    if (!ctx || !buf) return false;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
+    src.connect(g).connect(this.fx!);
+    src.start(ctx.currentTime + 0.005);
+    return true;
+  }
+  /**
+   * Slirbromsens slinga: startar tyst; `set` tonar mjukt till en ny nivå och hastighet, `stop` tonar ut och stoppar. Null om ljudet är av,
+   * låst eller inte inläst. Alla slingor stoppas med `stopLoops` (fiskevyn stängs eller döljs).
+   */
+  fishLoop(id: FishSfx): { set(gain: number, rate?: number): void; stop(): void } | null {
+    const ctx = this.fishReady(), buf = this.fish.get(id);
+    if (!ctx || !buf) return null;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; src.loop = true;
+    if (id === "drag") { src.loopStart = DRAG_LOOP.start; src.loopEnd = Math.min(buf.duration, DRAG_LOOP.end); }
+    g.gain.value = 0;
+    src.connect(g).connect(this.fx!);
+    src.start(ctx.currentTime + 0.005, id === "drag" ? DRAG_LOOP.start : 0);
+    let alive = true;
+    const h = {
+      set: (gain: number, rate = 1) => {
+        if (!alive) return;
+        g.gain.setTargetAtTime(Math.max(0, gain), ctx.currentTime, 0.06);
+        src.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.1);
+      },
+      stop: () => {
+        if (!alive) return;
+        alive = false; this.loops.delete(h);
+        g.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+        try { src.stop(ctx.currentTime + 0.3); } catch { /* redan stoppad */ }
+      },
+    };
+    this.loops.add(h);
+    return h;
+  }
+  stopLoops(): void { for (const l of [...this.loops]) l.stop(); }
 
   /** Läser in alla inspelade läten (cirka 1,2 MB) i bakgrunden; service workern cachar filerna. */
   private preload(): void {

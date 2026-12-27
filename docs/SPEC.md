@@ -188,6 +188,11 @@ Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), 
 - Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.
 - Man vevar in med veven (medurs). Handtaget ligger under fingret, och en pil runt veven visar riktningen. Fisken rusar ibland och tar lina; vevar man samtidigt stiger spänningen över gränsen och linan går av (barnläget: mätaren är förlåtande, men linan kan gå av även där). Vevar man inte alls tar fisken till slut all lina. Utan napp: efter en stund, eller när man vevat in, är kastet tomt.
 - I land: artens namn och bild, och vad fångsten betydde för samlingen. I barnläget läses artnamnet upp. Fiskarna har inget läte; Om arten visar vattnet de nappar i.
+- Uppgraderingen (2026-12-27): spö, lina och flöte ritas ovanpå kamerabilden (canvas) och rör sig naturligt: spöet böjs med spänningen och fjädrar, linan hänger när den är slak, flötet guppar, smånappar darrar eller dyker, och ett riktigt napp drar ner det. Under drillningen rusar fisken, drar åt sidan, vilar eller simmar mot en, och tröttnar; abborren rycker kort, gäddan rusar länge, öring och lax hoppar. Svall, stänk och (nära land) fiskens skugga visar var den är.
+- Ett kort tryck kastar som förut; ett långtryck (upp till 1 s) laddar kastet längre ut, och man ser var det landar. Rullen och veven är bilder (nere till höger, minst lika stora som förut); rullen syns svagare medan man väntar och går att veva med. Tar man veven vid nappet räknas det som ett hugg.
+- Spänningsmätaren är en smal stapel till vänster med en vit markör och riskgränsen. Vuxenläget visar korta råd ("Veva lugnare", "Ta in slack"); barnläget ingen text. Resultatet visar orsaken också som bild.
+- Ljudeffekter (inspelade med ElevenLabs): kast, landning, smånapp, napp, vevklick i takt med veven, slirbroms bara när fisken faktiskt drar ut lina, plask och linbrott. Ljud av gäller; slingorna stoppas när vyn stängs eller döljs.
+- Valfri sensorstyrning (knapp uppe till höger): flötet ligger kvar på vattnet när man vrider telefonen, med pil vid kanten och "centrera". Sensorerna frågas först när man slår på den; nekas de fungerar fisket som vanligt.
 
 ### Deterministisk värld
 
