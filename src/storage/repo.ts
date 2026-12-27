@@ -51,6 +51,11 @@ export interface Observation {
   variant?: string;
   photoId: string;
   stars: 1 | 2 | 3;
+  /**
+   * Fiskens vikt i hela gram (fiskvikten 2026-12-27). Saknas på djur på land och på fiskar som fångades före vikterna: de får aldrig en
+   * påhittad vikt. Personbästa räknas ur observationerna (`fishRecords` i engine/fishWeight.ts).
+   */
+  weightG?: number;
   /** Avvecklat (poängsystemet togs bort 2026-11-28): finns kvar i gamla observationer och exporter, skrivs och läses inte. */
   points?: number;
   distM: number;

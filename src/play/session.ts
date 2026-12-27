@@ -1,5 +1,6 @@
 // Mönster från teknikpraktik/solosurvival@033a121 src/play/session.ts: wake lock, visibilitychange, pagehide, frånvaro, ögonblicksbild.
 // Matchlogiken är inte kopierad. Sessionen äger promenaden: GPS → filter → spår, motor, reservat, foton, lagring.
+import { fishRecords, recordOutcome, type CatchRecordOutcome } from "@/engine/fishWeight";
 import { ratePhoto, type Rating } from "@/camera/rating";
 import type { Placement } from "@/camera/projection";
 import { MAX_PLAUSIBLE_SPEED_MPS } from "@/config/gps";
@@ -730,22 +731,28 @@ export class WalkSession {
    * En fångad fisk (fångst och släpp): fångstbilden sparas som ett foto och fisken som en observation, så att den räknas i samlingen som
    * de andra djuren. Varje fångst är en ny individ (fisken släpps tillbaka och känns inte igen).
    */
-  async recordCatch(species: SpeciesId, shot: { blob: Blob; width: number; height: number }, distM: number): Promise<{ discovery: Discovery; speciesIndividuals: number } | null> {
+  /**
+   * Sparar en fisk som kommit i land: fångstbilden och en observation med vikten. Anropas en gång per fångst. Svaret säger vad fångsten
+   * betydde för samlingen och för artens personbästa (räknat före fångsten, ur de sparade fångsterna).
+   */
+  async recordCatch(species: SpeciesId, shot: { blob: Blob; width: number; height: number }, distM: number, weightG?: number): Promise<{ discovery: Discovery; speciesIndividuals: number; record?: CatchRecordOutcome } | null> {
     const pos = this.view.pos, w = this.view.walk, p = this.view.profile;
     if (!pos || !w || !p) return null;
     const photoId = `ph${this.id()}`, animalId = `fish${this.id()}`;
     const discovery = discoveryFor(this.observations, species, animalId);
+    const g = weightG != null && Number.isFinite(weightG) ? Math.round(weightG) : undefined;
+    const record = g != null ? recordOutcome(fishRecords(this.observations)[species], g) : undefined;
     await this.d.repo?.savePhoto({ id: photoId, profileId: p.id, createdAt: this.now(), blob: shot.blob, width: shot.width, height: shot.height, meta: { animalId, species, stars: 3 } });
     w.photos++;
-    const observation: Observation = { id: `o${this.id()}`, profileId: p.id, walkId: w.id, animalId, species, photoId, stars: 3, distM: Math.round(distM), tMs: this.now(), lat: pos.lat, lon: pos.lon };
+    const observation: Observation = { id: `o${this.id()}`, profileId: p.id, walkId: w.id, animalId, species, photoId, stars: 3, distM: Math.round(distM), tMs: this.now(), lat: pos.lat, lon: pos.lon, ...(g != null ? { weightG: g } : {}) };
     this.observations.push(observation);
     await this.d.repo?.addObservation(observation);
     await this.d.repo?.saveWalk(w);
     this.set({ collection: collectionFrom(this.observations), walk: { ...w } });
     const speciesIndividuals = individualsOf(this.observations, species);
-    this.log("fish_caught", { species, discovery, speciesIndividuals });
+    this.log("fish_caught", { species, discovery, speciesIndividuals, weightG: g ?? null, record: record?.kind ?? null });
     this.saveLog();
-    return { discovery, speciesIndividuals };
+    return { discovery, speciesIndividuals, ...(record ? { record } : {}) };
   }
 
   /** För fältdiagnostik och e2e. */
