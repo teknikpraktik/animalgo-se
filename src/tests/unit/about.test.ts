@@ -17,13 +17,14 @@ describe("Om arten", () => {
       expect(a.active.length, id).toBeGreaterThan(0);
     }
   });
-  it("fiskarna har vatten i stället för livsmiljö; laxen kräver reservat som de andra guldarterna", () => {
+  it("fiskarna har vatten i stället för livsmiljö; regnbågsöringen kräver reservat som de andra guldarterna", () => {
     for (const id of FISH_SPECIES) expect(aboutOf(id).fishWater, id).toBeTruthy();
     expect(aboutOf("perch").fishWater).toBe("any");
     expect(aboutOf("bream").fishWater).toBe("t2");
     expect(aboutOf("zander").fishWater).toBe("t3");
     expect(aboutOf("brown_trout").fishWater).toBe("trout");
-    expect(aboutOf("salmon")).toMatchObject({ fishWater: "salmon", needs: [{ kind: "level" }] });
+    expect(aboutOf("salmon")).toMatchObject({ fishWater: "salmon", needs: [] });
+    expect(aboutOf("rainbow_trout")).toMatchObject({ needs: [{ kind: "level" }] });
   });
   it("det hemliga djuret avslöjar ingenting", () => {
     for (const id of ids.filter(isSecret)) expect(aboutOf(id)).toEqual({ habitats: [], active: [], needs: [] });

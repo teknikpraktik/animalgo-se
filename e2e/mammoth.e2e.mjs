@@ -1,8 +1,10 @@
 // Det hemliga diamantdjuret (2026-12-24) i headless Chromium: testprofilen med ett reservat på nivå 6, inget namn före första fotot
-// (startsidan, hjälpen, Mina reservat, kartan, Mina djur), inflyttningen, kameran på 100, 50, 20 och 10 m, fotot och räknaren 23/23 + 1.
+// (startsidan, hjälpen, Mina reservat, kartan, Mina djur), inflyttningen, kameran på 100, 50, 20 och 10 m, fotot och räknaren alla av alla + 1.
 // GPS:en är mockad som i walk.e2e.mjs (injektion med simulerad klocka). Skärmbilder till PR:en i e2e/out/mammoth.
 import { destPoint } from "./geo.mjs";
 import { setup, START } from "./lib.mjs";
+/** Samlingens vanliga arter (ALL_SPECIES): 18 på land och 8 fiskar. */
+const TOTAL = 26;
 
 const OUT = process.env.E2E_OUT ?? "e2e/out/mammoth";
 const { base, page, check, done } = await setup({ out: OUT, init: () => {
@@ -11,7 +13,8 @@ const { base, page, check, done } = await setup({ out: OUT, init: () => {
 } });
 
 const T0 = Date.UTC(2026, 5, 1, 8, 0, 0);
-const NAME = /mammut|mammoth/i;
+// Den ullhåriga noshörningen (2026-12-27) har kvar id:t mammoth: varken namnet, id:t eller bildernas sökväg får synas före fotot.
+const NAME = /mammut|mammoth|noshörning|rhino/i;
 /** Allt som visas eller läses upp: synlig text, och alt, aria-label, title och data-attribut. Skript räknas inte (koden innehåller arten). */
 const shown = () => page.evaluate(() => {
   const out = [document.body.innerText];
@@ -51,7 +54,7 @@ try {
   await page.getByTestId("howto").click();
   await page.getByTestId("howto-steps").waitFor();
   const help = await page.locator(".modal").innerText();
-  check("hjälpen visar nivå 6 med \"något okänt kan vakna\"", /Nivå 6 · från 250 ha/.test(help) && /något okänt kan vakna/.test(help), help.slice(-300).replace(/\n/g, " "));
+  check("hjälpen visar nivå 6 med \"något okänt kan vakna\"", /Nivå 6 · från 500 ha/.test(help) && /något okänt kan vakna/.test(help), help.slice(-300).replace(/\n/g, " "));
   await noName("hjälpen");
   await page.keyboard.press("Escape");
   await page.goto(base + "/reserves");
@@ -175,7 +178,7 @@ try {
   }));
   await page.getByTestId("shutter").click();
   const named = await seen;
-  check("fotoögonblicket visar namnet med diamantring", named === "Mammut", named);
+  check("fotoögonblicket visar namnet med diamantring", named === "Ullhårig noshörning", named);
   await page.getByTestId("result-ok").waitFor({ timeout: 10000 });
   await page.screenshot({ path: `${OUT}/08-result.png` });
   await page.getByTestId("result-ok").click();
@@ -183,30 +186,30 @@ try {
   check("mammuten stannar kvar efter fotot", !!(await mammoth()) && (await mammoth()).state !== "gone");
   await page.evaluate(() => window.__animalGo.onPageHide?.());
 
-  // Efter fotot: Mina djur med bild och namn, räknaren 1/23 + 1.
+  // Efter fotot: Mina djur med bild och namn, räknaren 1 av alla + 1.
   await page.goto(base + "/fieldbook");
   await page.getByTestId("fb-plus").waitFor({ timeout: 10000 }).catch(() => undefined);
   const after = await page.getByTestId("fb-secret").innerText();
-  check("Mina djur efter fotot: bild och namn", /Mammut/.test(after) && (await page.getByTestId("fb-secret").locator("img").count()) === 1, after.replace(/\n/g, " "));
+  check("Mina djur efter fotot: bild och namn", /Ullhårig noshörning/.test(after) && (await page.getByTestId("fb-secret").locator("img").count()) === 1, after.replace(/\n/g, " "));
   const fbHead = await page.getByTestId("fieldbook-head").innerText();
-  check("räknaren: av 23 och \"+1\" i diamant", /av 23 arter/.test(fbHead) && !/24/.test(fbHead) && (await page.getByTestId("fb-plus").innerText()) === "+1", fbHead.replace(/\n/g, " "));
+  check(`räknaren: av ${TOTAL} och "+1" i diamant`, new RegExp(`av ${TOTAL} arter`).test(fbHead) && !new RegExp(String(TOTAL + 1)).test(fbHead) && (await page.getByTestId("fb-plus").innerText()) === "+1", fbHead.replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/09-list-after-photo.png`, fullPage: true });
 
-  // Alla 23 vanliga arter (16 på land och 7 fiskar) och mammuten: 23/23 + 1, aldrig 24/23.
+  // Alla vanliga arter och det hemliga djuret: TOTAL/TOTAL + 1, aldrig fler än TOTAL.
   await page.evaluate(async () => {
     const s = window.__animalGo, pid = s.getView().profile.id, repo = s.d.repo;
-    const ids = ["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "moose", "capercaillie", "otter", "lynx", "wolf", "brown_bear", "reindeer", "white_tailed_eagle", "perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon"];
+    const ids = ["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "moose", "capercaillie", "otter", "lynx", "wolf", "brown_bear", "reindeer", "white_tailed_eagle", "cat", "red_deer", "perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon", "rainbow_trout"];
     let k = 0;
     for (const sp of ids) await repo.addObservation({ id: `t${k}`, profileId: pid, walkId: "w", animalId: `a${k}`, species: sp, photoId: `ph${k}`, stars: 1, distM: 10, tMs: Date.UTC(2026, 5, 2) + k++ * 1000, lat: 59.4, lon: 13.4 });
   });
   await page.goto(base + "/");
   await page.getByTestId("stat-species").waitFor({ timeout: 10000 });
   const stat = await page.getByTestId("stat-species").innerText();
-  check("startsidan: 23/23 + 1", /^23\/23\s*\+1/.test(stat.trim()) && !/24\/23/.test(stat), stat.replace(/\n/g, " "));
-  await page.screenshot({ path: `${OUT}/10-home-23-23.png` });
+  check(`startsidan: ${TOTAL}/${TOTAL} + 1`, new RegExp(`^${TOTAL}/${TOTAL}\\s*\\+1`).test(stat.trim()), stat.replace(/\n/g, " "));
+  await page.screenshot({ path: `${OUT}/10-home-all.png` });
   await page.goto(base + "/fieldbook");
   await page.getByTestId("fb-plus").waitFor({ timeout: 10000 }).catch(() => undefined);
-  check("Mina djur: 23 av 23 och +1", /23 av 23 arter/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 1);
+  check(`Mina djur: ${TOTAL} av ${TOTAL} och +1`, new RegExp(`${TOTAL} av ${TOTAL} arter`).test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 1);
 } catch (e) {
   check("inga undantag", false, String(e?.stack ?? e));
 }

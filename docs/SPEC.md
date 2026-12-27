@@ -47,7 +47,7 @@ En promenad börjar med **Nu kör vi!** och slutar med **Avsluta** i menyn. En p
 4. **Fotografera.** Inom fotoavståndet (30 m) visas kameraknappen. Man behöver inte stå still. Den öppna kameran är förlåtande och stängs först när djuret är längre bort än 35 m, eller om det flyr eller går iväg.
 5. **Fotoögonblicket.** Fotot fryses med en blixt och frågetecknet tonas över i artens namn. Ett foto där djuret kommer med i bild räknas som fotat; individen är då fångad och går iväg.
 6. **Bygg reservat.** Slutna slingor blir reservat. Ett nytt reservat får direkt en inflyttad individ.
-7. **Kom tillbaka.** Större reservat i rätt miljö ger sällsyntare arter. Dygnets tid ändrar vilka arter som är aktiva. Ett reservat på 250 ha väcker det hemliga djuret.
+7. **Kom tillbaka.** Större reservat i rätt miljö ger sällsyntare arter. Dygnets tid ändrar vilka arter som är aktiva. Ett reservat på 500 ha väcker det hemliga djuret.
 
 ### Startparametrar
 
@@ -58,7 +58,7 @@ Alla värden ligger i `src/engine/config.ts`, `src/engine/levels.ts` och `src/en
 | Möten | ett per 130 m i natur, 170 m i blandad miljö, 240 m i bebyggelse, och ett per 150 s med bra position. Högst 6 aktiva djur |
 | Avstånd när ett djur dyker upp | 60–220 m från spelaren; syns på kartan inom 400 m |
 | Upptäckt | artens radie × klassens lätthet (`EASE`), oro efter tempo (stilla < gång < spring) |
-| Fotoavstånd | 30 m för alla arter, kameran stängs efter 35 m. Mammuten: 100 m, stängs efter 120 m |
+| Fotoavstånd | 30 m för alla arter, kameran stängs efter 35 m. Den ullhåriga noshörningen: 100 m, stängs efter 120 m |
 | Bekvämlighetszon | djuret går lugnt undan inom halva upptäcktsradien, minst 12 och högst 20 m |
 | GPS-krav vid foto | avtryckaren låses bara av för svag GPS |
 
@@ -68,10 +68,10 @@ Varje art har en klass med en metallfärg (`src/config/medals.ts`), så att man 
 
 | Metall | Klass | Arter |
 | --- | --- | --- |
-| Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter; abborre, gädda, mört, braxen, gös |
-| Silver | ovanlig och sällsynt | älg, ren, havsörn; öring |
-| Guld | mycket sällsynt | lodjur, varg, brunbjörn; lax |
-| Diamant | hemligt | mammut; regnbågsöring (hemlig fångst) |
+| Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter, katt; abborre, gädda, mört, braxen, gös |
+| Silver | ovanlig och sällsynt | älg, kronhjort, ren, havsörn; öring, lax |
+| Guld | mycket sällsynt | lodjur, varg, brunbjörn; regnbågsöring |
+| Diamant | hemligt | ullhårig noshörning |
 
 ## Reservat
 
@@ -107,7 +107,7 @@ Nivån bestäms av reservatets areal och gäller inne i reservatet och 100 m run
 | 3 | 25 ha | sällsynta arter ännu oftare |
 | 4 | 50 ha | lodjur och varg kan komma |
 | 5 | 100 ha | brunbjörn kan komma |
-| 6 | 250 ha | "något okänt kan vakna": mammuten flyttar in |
+| 6 | 500 ha | "något okänt kan vakna": den ullhåriga noshörningen flyttar in |
 
 Mina reservat visar varje reservat, dess nivå och vad som krävs för nästa. Ytan och nivån syns i chipet överst på kartan, och nivåbytet kommer som en notis.
 
@@ -133,13 +133,15 @@ Spelet har 16 svenska arter och ett hemligt djur. Miljön styr vilka arter som k
 | Vildsvin | vanlig | skog, åker | skymning, natt | – |
 | Tjäder | vanlig | skog | gryning, dag | – |
 | Utter | vanlig | nära vatten | skymning | vattenzon (även bäckar) |
+| Katt | vanlig | bebyggelse, park, gårdar (åker, äng) | gryning, skymning, natt | – (mindre skygg, vilar ofta, tittar mot spelaren när den blir uppmärksam) |
 | Älg | ovanlig | skog, våtmark | gryning, skymning | – |
+| Kronhjort | ovanlig | skog, skogsbryn, åker | gryning, skymning | – |
 | Ren | ovanlig | fjäll, gräs, våtmark | gryning, skymning | höglänt terräng: fjällen, eller minst 20 m högre än omgivningen (toppen av en backe) |
 | Havsörn | sällsynt | nära stora vatten | dag | kust eller sjö på minst 50 ha |
 | Lodjur | mycket sällsynt | skog | skymning | reservatsnivå 4 |
 | Varg | mycket sällsynt | skog | skymning | reservatsnivå 4 |
 | Brunbjörn | mycket sällsynt | skog | dag, skymning | reservatsnivå 5 |
-| Mammut | hemlig | natur i reservatet | dygnet runt | ett reservat på nivå 6 |
+| Ullhårig noshörning | hemlig | natur i reservatet | dygnet runt | ett reservat på nivå 6 |
 
 Höglänt terräng räknas ur samma höjddata som kartans terrängskuggning (Terrain Tiles, EU-DEM, zoom 12): platsens höjd jämförs med medelhöjden på en ring 400 m runt den. Toppen av Bryngfjordsbacken i Karlstad (34 m fallhöjd) räcker. Utan höjddata gäller bara fjällregionen.
 
@@ -147,7 +149,7 @@ Sex arter har sällsynta varianter (svart ekorre, vit skogshare, stor rådjursbo
 
 ### Det hemliga djuret
 
-Mammuten lottas aldrig som andra djur. Den flyttar in när ett enskilt reservat når 250 ha och får ett hem i naturen, minst 100 m från byggnader och högst 80 m från en stig. Den finns alltid när spelaren är i reservatet eller inom 100 m från kanten, hörs på 400 m, blir aldrig rädd och stannar kvar efter ett foto. Den räknas inte i arträknaren (som stannar på 16) utan visas som "+1". Namn, bild och silhuett avslöjas aldrig före första fotot, inte heller i skärmläsartext eller data-attribut.
+Det hemliga diamantdjuret är sedan 2026-12-27 en ullhårig noshörning (förut en mammut; internt heter arten fortfarande `mammoth`, så att sparade spel fungerar). Den lottas aldrig som andra djur. Den flyttar in när ett enskilt reservat når 500 ha och får ett hem i naturen, minst 100 m från byggnader och högst 80 m från en stig. Den finns alltid när spelaren är i reservatet eller inom 100 m från kanten, hörs på 400 m, blir aldrig rädd och stannar kvar efter ett foto. Den räknas inte i arträknaren (som stannar på 16) utan visas som "+1". Namn, bild och silhuett avslöjas aldrig före första fotot, inte heller i skärmläsartext eller data-attribut.
 
 ### Miljö
 
@@ -163,7 +165,7 @@ Miljön slås upp i samma vektortiles som kartan (OpenFreeMap, OpenMapTiles-sche
 
 ### Fiske
 
-Fisk räknas som de andra djuren i samlingen: 23 arter, 16 på land och 7 fiskar (Per 2026-12-26). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
+Fisk räknas som de andra djuren i samlingen: 26 arter, 18 på land och 8 fiskar (Per 2026-12-26; regnbågsöringen, katten och kronhjorten räknas sedan 2026-12-27). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
 
 - Man fiskar vid strandkanten, högst 10 m från ett vatten som är stort nog (fälttestet 2026-12-26; förut 12–80 m). En position i vattnet högst 10 m från stranden räknas som stranden (GPS-fel), och kastet går då ut från stranden. Längre ut i vattnet (is, båt) går det inte.
 - Nivå efter vattnets yta: minst 1 ha, 5 ha eller 10 ha. Havet räknas bara längs Östersjökusten (öster om longitud 13), som nivå 3. Bäckar, diken och bassänger räknas inte.
@@ -174,15 +176,12 @@ Fisk räknas som de andra djuren i samlingen: 23 arter, 16 på land och 7 fiskar
 | Braxen | vanlig | från 5 ha |
 | Gös | vanlig | från 10 ha och Östersjökusten |
 | Öring | ovanlig | älvar, sjöar från 5 ha, Östersjökusten |
-| Lax | mycket sällsynt | älvar, sjöar från 10 ha, Östersjökusten; bara i reservat på nivå 4, som de andra guldarterna |
+| Lax | sällsynt (silver sedan 2026-12-27) | älvar, sjöar från 10 ha, Östersjökusten |
+| Regnbågsöring | mycket sällsynt (guld sedan 2026-12-27) | älvar, sjöar från 5 ha, Östersjökusten; bara i reservat på nivå 4, som de andra guldarterna |
 
 Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), och arten avgör hur hårt den drar. Den syns först när den är i land.
 
-**Den hemliga fisken.** Regnbågsöringen är en diamantfångst, i klass med mammuten (Per 2026-12-26).
-- Den nappar i stället för den vanliga fisken med 2 % chans, ungefär en på 50 napp, i vatten där öringen finns. Inget reservat krävs.
-- Den räknas inte i de 23. Räknaren visar "+1" eller "+2" för de hemliga arterna, aldrig 24/23.
-- I Mina djur är den en diamantruta med frågetecken och "Hemlig fångst" tills den fångats, utan bild och namn.
-- I land får fångstrutan diamantram och "En magisk fångst!".
+**Regnbågsöringen.** Den var en hemlig diamantfångst 2026-12-26 och är sedan 2026-12-27 en vanlig guldfisk (Per: "flytta regnbågsöringen från hemlig fångst till ett gulddjur. flytta ner laxen till ett silverdjur"). Den lottas som de andra fiskarna, med samma vikt som laxen, och syns i Mina djur som en vanlig art.
 
 - Fiskeknappen syns vid en fiskeplats när ingen kameraknapp syns. Fiskevyn har kamerabilden i bakgrunden (vatten om kameran saknas). Man trycker på vattnet för att kasta: högre upp på skärmen når längre ut. Med kompass går kastet bara åt vattnet (högst 60° vid sidan), annars visas en pil. Testsidan finns under Diagnostik → Testa fiskevyn.
 - Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.

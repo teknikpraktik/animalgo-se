@@ -51,23 +51,29 @@ const mammoths = (s: WalkSession) => s.getView().animals.filter((a) => a.species
 describe("mammuten, det hemliga diamantdjuret", () => {
   it("finns inte bland de vanliga arterna och är diamant, 4 m hög", () => {
     expect(ALL_SPECIES).not.toContain("mammoth");
-    expect(ALL_SPECIES.length).toBe(23); // 16 på land och 7 fiskar (2026-12-26)
-    expect(SECRET_SPECIES).toEqual(["mammoth", "rainbow_trout"]); // regnbågsöringen, den hemliga fisken (2026-12-26)
+    expect(SECRET_SPECIES).toEqual(["mammoth"]); // regnbågsöringen var hemlig 2026-12-26 och är guld sedan 2026-12-27
     expect(SPECIES.mammoth.rarity).toBe("legendary");
     expect(SPECIES.mammoth.heightM).toBe(4);
-    expect(SECRET_RESERVE_M2).toBe(2_500_000);
-    expect(levelForArea(2_490_000)).toBe(5);
-    expect(levelForArea(2_500_000)).toBe(6);
+    // 500 ha sedan 2026-12-27 (den ullhåriga noshörningen; förut 250 ha). Arealen jämförs i m² före avrundning.
+    expect(SECRET_RESERVE_M2).toBe(5_000_000);
+    expect(levelForArea(4_999_999.99)).toBe(5);
+    expect(levelForArea(5_000_000)).toBe(6);
+    expect(levelForArea(5_000_000.01)).toBe(6);
   });
 
-  it("249 ha: ingen mammut; 250 ha: exakt en, med meddelande och sparad som inflyttad", async () => {
-    const a = await setup([square("r1", -500, 300, 249)]);
+  it("499,99 ha: ingen; 500 ha och 500,01 ha: exakt en, med meddelande och sparad som inflyttad", async () => {
+    const a = await setup([square("r1", -500, 300, 499.99)]);
     await a.s.start(); await a.stay(-500, 300, 60);
     expect(mammoths(a.s)).toHaveLength(0);
     expect((await a.repo.residents(a.pid)).some((r) => r.species === "mammoth")).toBe(false);
     a.db.close();
 
-    const b = await setup([square("r1", -500, 300, 250)]);
+    const c = await setup([square("r1", -500, 300, 500.01)]);
+    await c.s.start(); await c.stay(-500, 300, 60);
+    expect(mammoths(c.s)).toHaveLength(1);
+    c.db.close();
+
+    const b = await setup([square("r1", -500, 300, 500)]);
     await b.s.start(); await b.stay(-500, 300, 60);
     expect(mammoths(b.s)).toHaveLength(1);
     const saved = (await b.repo.residents(b.pid)).filter((r) => r.species === "mammoth");
@@ -83,7 +89,7 @@ describe("mammuten, det hemliga diamantdjuret", () => {
   });
 
   it("meddelandet nämner inte arten", async () => {
-    const b = await setup([square("r1", -500, 300, 260)]);
+    const b = await setup([square("r1", -500, 300, 510)]);
     await b.s.start();
     const seen: string[] = [];
     for (let i = 0; i < 60; i++) { await b.stay(-500, 300, 1); const n = b.s.getView().notice; if (n) seen.push(n.key); }
@@ -93,15 +99,15 @@ describe("mammuten, det hemliga diamantdjuret", () => {
     b.db.close();
   });
 
-  it("två reservat på 150 ha: ingen mammut (gränsen gäller ett reservat, inte summan)", async () => {
-    const a = await setup([square("r1", -500, 300, 150), square("r2", 500, -500, 150)]);
+  it("två reservat på 300 ha: ingen (gränsen gäller ett reservat, inte summan)", async () => {
+    const a = await setup([square("r1", -500, 300, 300), square("r2", 500, -500, 300)]);
     await a.s.start(); await a.stay(-500, 300, 60); await a.stay(500, -500, 60);
     expect((await a.repo.residents(a.pid)).some((r) => r.species === "mammoth")).toBe(false);
     a.db.close();
   });
 
   it("finns kvar efter omstart, när reservat växer ihop, och efter export och import", async () => {
-    const a = await setup([square("r1", -500, 300, 250)]);
+    const a = await setup([square("r1", -500, 300, 500)]);
     await a.s.start(); await a.stay(-500, 300, 60);
     const id = mammoths(a.s)[0]?.id;
     expect(id).toBeDefined();
@@ -113,7 +119,7 @@ describe("mammuten, det hemliga diamantdjuret", () => {
     await b.stay(-500, 300, 20);
     expect(mammoths(b.s).map((x) => x.id)).toEqual([id]);
     // Reservaten växer ihop till ett nytt med ett annat id: mammuten bor kvar.
-    await b.repo.replaceReserves(b.pid, [square("merged", -400, 300, 400)]);
+    await b.repo.replaceReserves(b.pid, [square("merged", -400, 300, 600)]);
     b.s.onPageHide(); await new Promise((r) => setTimeout(r, 20)); b.db.close();
     const c = await setup([], b.now(), a.name);
     if (c.s.getView().stage !== "walking") await c.s.start();
@@ -126,6 +132,73 @@ describe("mammuten, det hemliga diamantdjuret", () => {
     const p = await applyImport(c.repo, parseImport(bytes), { mode: "new", newId: "imported" });
     expect((await c.repo.residents(p.id)).filter((r) => r.species === "mammoth")).toHaveLength(1);
     c.db.close();
+  });
+});
+
+describe("ullhårig noshörning i stället för mammut (2026-12-27): sparade spel", () => {
+  const bytesOf = async (b: Blob) => Array.from(new Uint8Array(await b.arrayBuffer()));
+  /** Exportera och importera över samma profil: "ladda och spara". */
+  const roundTrip = async (repo: Repo, pid: string, t: number) => {
+    const { bytes } = await exportProfile(repo, pid, "test", t);
+    return applyImport(repo, parseImport(bytes), { mode: "replace", profileId: pid });
+  };
+
+  it("gammal sparfil med mammut (reservat 300 ha): djuret, observationen och fotots pixlar finns kvar efter två laddningar och sparningar", async () => {
+    const a = await setup([square("r1", -500, 300, 300)]);
+    const pixels = new Uint8Array(64).map((_, i) => (i * 37) & 255);
+    await a.repo.savePhoto({ id: "ph1", createdAt: 1, blob: new Blob([pixels], { type: "image/jpeg" }), width: 8, height: 8, profileId: a.pid });
+    await a.repo.addObservation({ id: "o1", profileId: a.pid, walkId: "w1", animalId: "xold", species: "mammoth", photoId: "ph1", stars: 3, distM: 40, tMs: 5, lat: SIM_ORIGIN.lat, lon: SIM_ORIGIN.lon });
+    await a.repo.saveResidents(a.pid, [{ id: "xold", species: "mammoth", home: simPoint(-500, 300), reserveId: "r1", since: 1, reason: "secret" }]);
+    for (let i = 0; i < 2; i++) await roundTrip(a.repo, a.pid, a.now());
+    expect((await a.repo.residents(a.pid)).filter((r) => r.species === "mammoth").map((r) => r.id)).toEqual(["xold"]);
+    const obs = await a.repo.observations(a.pid);
+    expect(obs.map((o) => [o.species, o.photoId])).toEqual([["mammoth", "ph1"]]);
+    const ph = await a.repo.photo(obs[0].photoId);
+    expect(await bytesOf(ph!.blob)).toEqual(Array.from(pixels));
+    // Djuret bor kvar fast reservatet är under den nya gränsen (framsteg behålls), och det kommer ingen andra.
+    await a.s.init("sv"); await a.s.start(); await a.stay(-500, 300, 40);
+    expect(mammoths(a.s).map((m) => m.id)).toEqual(["xold"]);
+    expect((await a.repo.residents(a.pid)).filter((r) => r.species === "mammoth")).toHaveLength(1);
+    a.db.close();
+  });
+
+  it("gammal sparfil utan mammut (reservat 300 ha): inget djur flyttar in förrän reservatet är 500 ha", async () => {
+    const a = await setup([square("r1", -500, 300, 300)]);
+    for (let i = 0; i < 2; i++) await roundTrip(a.repo, a.pid, a.now());
+    await a.s.init("sv"); await a.s.start(); await a.stay(-500, 300, 60);
+    expect(mammoths(a.s)).toHaveLength(0);
+    expect((await a.repo.residents(a.pid)).some((r) => r.species === "mammoth")).toBe(false);
+    a.db.close();
+  });
+
+  it("ny sparfil: ett reservat på 500 ha ger djuret, som finns kvar efter två laddningar och sparningar", async () => {
+    const a = await setup([square("r1", -500, 300, 500)]);
+    await a.s.start(); await a.stay(-500, 300, 60);
+    const id = mammoths(a.s)[0]?.id;
+    expect(id).toBeDefined();
+    a.s.onPageHide(); await new Promise((r) => setTimeout(r, 20));
+    for (let i = 0; i < 2; i++) await roundTrip(a.repo, a.pid, a.now());
+    expect((await a.repo.residents(a.pid)).filter((r) => r.species === "mammoth").map((r) => r.id)).toEqual([id]);
+    a.db.close();
+  });
+
+  it("namn, ljud, röst och bilder är noshörningens; ingen mammutfil används", async () => {
+    const { sv } = await import("@/i18n/sv");
+    const { en } = await import("@/i18n/en");
+    const { sampleUrl } = await import("@/audio/samples");
+    const { speciesLine, factLine } = await import("@/audio/voice");
+    const { readFileSync, existsSync } = await import("node:fs");
+    expect(sv["species.mammoth"]).toBe("Ullhårig noshörning");
+    expect(en["species.mammoth"]).toBe("Woolly rhinoceros");
+    expect(`${sv["about.mammoth.1"]} ${sv["about.mammoth.2"]}`).toBe("Den ullhåriga noshörningen levde under istiden. Med sitt långa främre horn kunde den skrapa undan snö för att komma åt växter.");
+    expect(sampleUrl("mammoth")).toBe("/sounds/woolly_rhino.mp3");
+    expect([speciesLine("mammoth"), factLine("mammoth")]).toEqual(["name_woolly_rhino", "fact_woolly_rhino"]);
+    const man = JSON.parse(readFileSync("public/animals/manifest.json", "utf8")).species.mammoth;
+    const srcs = Object.values(man.views as Record<string, Record<string, { src: string }>>).flatMap((v) => Object.values(v).map((x) => x.src));
+    expect(man.placeholder).toBe(false);
+    for (const src of srcs) { expect(src).toMatch(/^\/animals\/woolly_rhino\//); expect(existsSync(`public${src}`)).toBe(true); }
+    expect(new Set(srcs).size).toBe(4); // sida, framsnett, framifrån, bakifrån
+    for (const f of ["public/animals/mammoth", "public/sounds/mammoth.mp3", "public/voice/sv/name_mammoth.mp3", "public/voice/en/fact_mammoth.mp3"]) expect(existsSync(f), f).toBe(false);
   });
 });
 
@@ -256,7 +329,7 @@ describe("mammutens hem i naturen", () => {
     const s = new WalkSession({ geo: undefined, repo, loadEnv: async () => (natureLoaded ? simEnvironment() : urbanOnly), now: () => t, newId: () => `id${++n}`, onLog: (e) => logs.push(e) });
     await s.init("sv");
     const pid = s.getView().profile!.id;
-    await repo.replaceReserves(pid, [square("r1", 500, 500, 260)]); // nästan bara bebyggelse; utanför stadsdelen bara åker/skog när den lästs in
+    await repo.replaceReserves(pid, [square("r1", 500, 500, 510)]); // nästan bara bebyggelse; utanför stadsdelen bara åker/skog när den lästs in
     await s.init("sv");
     await s.start();
     const fix = (p: LatLon) => s.injectGps({ type: "fix", receivedAtMs: t, fix: { latitude: p.lat, longitude: p.lon, accuracyM: 5, timestampMs: t, speedMps: null, headingDeg: null } });
@@ -339,14 +412,28 @@ describe("testläget för telefonen", () => {
 });
 
 describe("räknaren", () => {
-  it("23/23 med alla vanliga arter och mammuten fotade; mammuten för sig, aldrig 24/23", async () => {
+  it("alla av alla med alla vanliga arter och det hemliga djuret fotade; det hemliga för sig, aldrig fler än alla", async () => {
     const { fieldBook } = await import("@/engine/progress");
     const obs = [...ALL_SPECIES, ...SECRET_SPECIES].map((species, i) => ({ id: `o${i}`, animalId: `a${i}`, species, stars: 1, tMs: i, photoId: `p${i}` }));
     const fb = fieldBook(obs);
-    expect([fb.speciesFound, fb.total]).toEqual([23, 23]);
+    const n = ALL_SPECIES.length;
+    expect([fb.speciesFound, fb.total]).toEqual([n, n]);
     expect(fb.entries.map((e) => e.species)).not.toContain("mammoth");
-    expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true], ["rainbow_trout", true]]);
-    expect(fb.entries.map((e) => e.species)).not.toContain("rainbow_trout");
-    expect(fieldBook(obs.slice(0, 23)).secrets[0].found).toBe(false);
+    expect(fb.secrets.map((e) => [e.species, e.found])).toEqual([["mammoth", true]]);
+    expect(fb.entries.map((e) => e.species)).toContain("rainbow_trout");
+    expect(fieldBook(obs.slice(0, n)).secrets[0].found).toBe(false);
+  });
+});
+
+describe("djurbildernas manifest efter bytet till noshörning", () => {
+  it("ett manifest äldre än version 3 ger inga bilder för det hemliga djuret; ett nytt behålls", async () => {
+    const { upToDate, MANIFEST_MIN_VERSION } = await import("@/app/_client/animalImages");
+    const { readFileSync } = await import("node:fs");
+    const cur = JSON.parse(readFileSync("public/animals/manifest.json", "utf8"));
+    expect(cur.version).toBeGreaterThanOrEqual(MANIFEST_MIN_VERSION);
+    expect(upToDate(cur)).toBe(cur);
+    const old = upToDate({ ...cur, version: 2 });
+    expect(old.species.mammoth).toBeUndefined();
+    expect(old.species.moose).toBe(cur.species.moose);
   });
 });

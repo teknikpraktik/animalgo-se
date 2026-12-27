@@ -16,6 +16,7 @@ import { aboutOf, joinList } from "@/config/about";
 import { SECRET_RESERVE_M2 } from "@/engine/levels";
 import type { SpeciesId } from "@/engine/species";
 import { hasVoice, voiceUrl, factLine } from "@/audio/voice";
+import { sampleUrl } from "@/audio/samples";
 import { audio } from "../_client/audio";
 
 /** Ett foto ur IndexedDB som objekt-URL (släpps när komponenten försvinner). */
@@ -118,8 +119,12 @@ export function FieldBookPage() {
       {open && !photo && (
         <Modal title={t(`species.${open.species}`)} onClose={() => setOpen(null)} actions={<button className="btn" onClick={() => setOpen(null)}>{t("common.close")}</button>}>
           {manifest?.species[open.species] && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="fbdetail-img" src={manifest.species[open.species]!.views.side.calm.src} alt="" />
+            <div className="fbdetail-pic">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="fbdetail-img" src={manifest.species[open.species]!.views.side.calm.src} alt="" />
+              {/* Lätet (Per 2026-12-27: "spela upp ljud kan vara en liten högtalarsymbol"): en knapp på bilden. Fiskarna har inget läte. */}
+              {!isFish(open.species) && <button className="iconbtn fbpic-sound" onClick={() => play(sampleUrl(open.species))} aria-label={t("about.listen")} title={t("about.listen")} data-testid="fb-listen"><SpeakerIcon /></button>}
+            </div>
           )}
           <p className="muted"><span className={`medal m-${SPECIES[open.species].rarity}`} aria-hidden="true" />{t(`fieldbook.class.${SPECIES[open.species].rarity}`)}</p>
           <dl className="fbfacts" data-testid="fb-detail">
@@ -142,21 +147,20 @@ export function FieldBookPage() {
             const sp = open.species, a = aboutText(sp), secret = isSecret(sp);
             return (
               <details className="fbabout" data-testid="fb-about">
-                <summary>{t("about.title")}</summary>
-                <ul className="fbabout-facts">
-                  <li>{t(`about.${sp}.1` as "about.moose.1")}</li>
-                  <li>{t(`about.${sp}.2` as "about.moose.1")}</li>
-                </ul>
+                {/* Pilen visar att rutan går att fälla ut (Per 2026-12-27: "kanske med en nedfällningspil"). */}
+                <summary><span>{t("about.title")}</span><svg className="fbabout-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
+                <div className="fbabout-body">
+                  <div className="fbabout-facts">
+                    <p>{t(`about.${sp}.1` as "about.moose.1")}</p>
+                    <p>{t(`about.${sp}.2` as "about.moose.1")}</p>
+                  </div>
+                  {hasVoice(lang) && <button className="iconbtn fbabout-read" onClick={() => play(voiceUrl(lang, factLine(sp)))} aria-label={t("about.readAloud")} title={t("about.readAloud")} data-testid="fb-read"><ReadIcon /></button>}
+                </div>
                 {!secret && <dl className="fbfacts">
                   <div><dt>{t("about.habitat")}</dt><dd>{a.habitat}{a.needs.length > 0 && `, ${a.needs.join(", ")}`}</dd></div>
                   {!isFish(sp) && <div><dt>{t("about.active")}</dt><dd>{a.active}</dd></div>}
                 </dl>}
                 {secret && <p className="muted">{isFish(sp) ? t("about.needs.secretFish") : t("about.needs.secret", { ha: SECRET_RESERVE_M2 / 10_000 })}</p>}
-                <div className="fbabout-actions">
-                  {/* Fiskarna har inget läte. */}
-                  {!isFish(sp) && <button className="btn" onClick={() => play(`/sounds/${sp}.mp3`)} data-testid="fb-listen">{t("about.listen")}</button>}
-                  {hasVoice(lang) && <button className="btn" onClick={() => play(voiceUrl(lang, factLine(sp)))} data-testid="fb-read">{t("about.readAloud")}</button>}
-                </div>
               </details>
             );
           })()}
@@ -185,4 +189,13 @@ export function FieldBookPage() {
       )}
     </main>
   );
+}
+
+/** Högtalare: artens läte. */
+function SpeakerIcon() {
+  return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>;
+}
+/** Pratbubbla med ljudvågor: läs upp faktan. */
+function ReadIcon() {
+  return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5.5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V15.5H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z" fill="currentColor" opacity=".9" /><path d="M19.5 8.5a3.5 3.5 0 0 1 0 5M21.5 6.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
 }

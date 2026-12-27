@@ -3,6 +3,8 @@
 // så att 10 minuters promenad tar några sekunder. Kameran är Chromiums fejkade kamera.
 import { destPoint } from "./geo.mjs";
 import { setup, START } from "./lib.mjs";
+/** Samlingens vanliga arter (ALL_SPECIES): 18 på land och 8 fiskar. Det hemliga djuret räknas inte. */
+const TOTAL = 26;
 
 const OUT = process.env.E2E_OUT ?? "e2e/out/walk";
 // Webbläsarens egen platsbevakning stängs av: all GPS kommer via injektionen med den simulerade klockan (annars blandas två klockor).
@@ -255,23 +257,20 @@ try {
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
-  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", /1\/23\s+Fotograferade arter\s+1 individ\b/.test(stats) && /ha\s+Största reservatet/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
+  check("startsidan visar fotograferade arter och reservatsyta, inga poäng", new RegExp(`1/${TOTAL}\\s+Fotograferade arter\\s+1 individ\\b`).test(stats) && /ha\s+Största reservatet/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
-  await page.waitForFunction(() => /1\/23/.test(document.querySelector('[data-testid="fieldbook-head"]')?.textContent ?? ""), null, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForFunction((n) => new RegExp(`1/${n}|1 av ${n}`).test(document.querySelector('[data-testid="fieldbook-head"]')?.textContent ?? ""), TOTAL, { timeout: 5000 }).catch(() => undefined);
   const head = await page.getByTestId("fieldbook-head").innerText({ timeout: 5000 });
-  check("fältdagboken räknar upptäckta arter, utan titel och poäng", /1 av 23 arter fotograferade/.test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
+  check("fältdagboken räknar upptäckta arter, utan titel och poäng", new RegExp(`1 av ${TOTAL} arter fotograferade`).test(head) && !/Nykomling|poäng| p\b/.test(head), head.replace(/\n/g, " "));
   const found = page.locator(".fbcell.found");
-  // 23 vanliga arter (22 silhuetter) och sist de två hemliga: diamantrutor med bara ett frågetecken, ingen bild och inget namn.
-  check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing:not(.secret)").count()) === 22);
+  // De vanliga arterna (alla utom en är silhuetter) och sist det hemliga djuret: en diamantruta med bara ett frågetecken, ingen bild och inget namn.
+  check("den fotograferade arten är funnen, resten silhuetter", (await found.count()) === 1 && (await page.locator(".fbcell.missing:not(.secret)").count()) === TOTAL - 1);
   const secret = page.getByTestId("fb-secret");
   const secretHtml = await secret.evaluate((el) => el.outerHTML);
-  const secret2 = page.getByTestId("fb-secret-2");
-  const secret2Html = await secret2.evaluate((el) => el.outerHTML);
-  check("sist den hemliga fångsten: frågetecken och \"Hemlig fångst\", ingen bild, inget namn", (await page.locator(".fbgrid > *").last().getAttribute("data-testid")) === "fb-secret-2" && /Hemlig fångst/.test(await secret2.innerText()) && (await secret2.locator("img").count()) === 0 && !/regnbåg|rainbow|trout/i.test(secret2Html), secret2Html.slice(0, 200));
-  check("före den en diamantruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").nth(-2).getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth/i.test(secretHtml), secretHtml.slice(0, 200));
-  check("räknaren är av 23, utan \"+1\"", /1 av 23|1\/23/.test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 0);
+  check("sist en diamantruta: frågetecken och \"Hemligt djur\", ingen bild, inget namn", (await page.locator(".fbgrid > *").last().getAttribute("data-testid")) === "fb-secret" && /Hemligt djur/.test(await secret.innerText()) && (await secret.locator("img").count()) === 0 && !/mammut|mammoth|noshörning|rhino/i.test(secretHtml), secretHtml.slice(0, 200));
+  check(`räknaren är av ${TOTAL}, utan "+1"`, new RegExp(`1 av ${TOTAL}|1/${TOTAL}`).test(await page.getByTestId("fieldbook-head").innerText()) && (await page.getByTestId("fb-plus").count()) === 0);
   const cellTxt = await found.first().innerText();
   const missTxt = await page.locator(".fbcell.missing").first().innerText();
   check("fältdagbokens rutor: \"1 individ\" för funnen art, \"Ej upptäckt\" för saknad", /1 individ\b/.test(cellTxt) && /Ej upptäckt/.test(missTxt), `${cellTxt.replace(/\n/g, " ")} | ${missTxt.replace(/\n/g, " ")}`);
@@ -284,8 +283,8 @@ try {
   check("Om arten är hopfälld från början", (await about.getAttribute("open")) === null);
   await about.locator("summary").click();
   const aboutTxt = await about.innerText();
-  check("Om arten: två fakta, livsmiljö och aktiv tid", (await about.locator(".fbabout-facts li").count()) === 2 && /Lever i/.test(aboutTxt) && /Aktiv/.test(aboutTxt), aboutTxt.replace(/\n/g, " ").slice(0, 300));
-  check("Om arten: knapparna Lyssna på lätet och Läs upp", (await page.getByTestId("fb-listen").count()) === 1 && (await page.getByTestId("fb-read").count()) === 1);
+  check("Om arten: två fakta, livsmiljö och aktiv tid", (await about.locator(".fbabout-facts p").count()) === 2 && /Lever i/.test(aboutTxt) && /Aktiv/.test(aboutTxt), aboutTxt.replace(/\n/g, " ").slice(0, 300));
+  check("högtalaren på bilden (lätet) och Läs upp i Om arten, med etiketter för skärmläsare", (await page.getByTestId("fb-listen").getAttribute("aria-label")) === "Lyssna på lätet" && (await page.getByTestId("fb-read").getAttribute("aria-label")) === "Läs upp");
   await page.screenshot({ path: `${OUT}/06d-fieldbook-about.png` });
   await about.locator("summary").click();
   await page.locator(".thumb img").first().waitFor({ timeout: 5000 });
@@ -348,7 +347,7 @@ try {
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("animal-go"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
   await page.getByTestId("stats").waitFor({ timeout: 10000 });
-  check("efter rensning är allt borta", /0\/23\s+Fotograferade arter\s+0 individer\s+0 ha/.test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
+  check("efter rensning är allt borta", new RegExp(`0/${TOTAL}\\s+Fotograferade arter\\s+0 individer\\s+0 ha`).test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
   await page.getByTestId("import-summary").waitFor({ timeout: 10000 });

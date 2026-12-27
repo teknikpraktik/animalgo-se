@@ -7,14 +7,14 @@ import type { Rarity } from "./species";
  * det. Nivån påverkar sällsynthet, inte antal möten.
  */
 export type Level = 0 | 1 | 2 | 3 | 4 | 5 | 6;
-/** Högsta nivån. Nivå 6 (250 ha, 2026-12-24) väcker det hemliga djuret; vanliga djur lottas där som på nivå 5. */
+/** Högsta nivån. Nivå 6 (500 ha sedan 2026-12-27, förut 250 ha) väcker det hemliga djuret; vanliga djur lottas där som på nivå 5. */
 export const MAX_LEVEL = 6;
 export const LEVELS = {
   /**
    * Undre gräns (m²) för nivå 1–5. Per 2026-12-05: 20 ha var för lite som högsta nivå. Gränserna är höjda (förut 1, 5 och 20 ha), och
    * två nivåer är tillagda, 50 och 100 ha, för att man ska behöva gå längre. De mycket sällsynta arterna kräver nivå 4 eller 5.
    */
-  minAreaM2: [20_000, 80_000, 250_000, 500_000, 1_000_000, 2_500_000] as const,
+  minAreaM2: [20_000, 80_000, 250_000, 500_000, 1_000_000, 5_000_000] as const,
   zoneM: 100,
   /** Klassvikter per nivå. Nivå 0 = utan reservat (samma som RARITY_WEIGHT). */
   rarity: [
@@ -28,7 +28,7 @@ export const LEVELS = {
   ] as Record<Rarity, number>[],
 } as const;
 
-/** Där det hemliga djuret (mammuten) flyttar in: nivå 6, i ett enskilt reservat. Talet finns bara i LEVELS.minAreaM2. */
+/** Där det hemliga djuret (den ullhåriga noshörningen, internt id `mammoth`) flyttar in: nivå 6, i ett enskilt reservat. Talet finns bara i LEVELS.minAreaM2. */
 export const SECRET_RESERVE_M2: number = LEVELS.minAreaM2[MAX_LEVEL - 1];
 
 export function levelForArea(m2: number): Level {

@@ -1,4 +1,4 @@
-import type { SpeciesId } from "@/engine/species";
+import { MEDIA_NAME, type SpeciesId } from "@/engine/species";
 import type { Ambience } from "./director";
 
 /**
@@ -10,7 +10,7 @@ export const BACKGROUND_SAMPLES = ["chaffinch", "great_tit", "robin", "blackbird
 export type BackgroundSample = (typeof BACKGROUND_SAMPLES)[number];
 export type SampleId = SpeciesId | BackgroundSample;
 
-export const sampleUrl = (id: SampleId) => `/sounds/${id}.mp3`;
+export const sampleUrl = (id: SampleId) => `/sounds/${MEDIA_NAME[id as SpeciesId] ?? id}.mp3`;
 
 /** Bakgrundsläten per miljö, dag och natt. Vatten och öppet landskap har färre fåglar; natten har uggla och möss. */
 export const BACKGROUND: Record<Exclude<Ambience, "none">, { day: BackgroundSample[]; night: BackgroundSample[] }> = {
