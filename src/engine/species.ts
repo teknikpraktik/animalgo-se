@@ -11,6 +11,8 @@ export type SpeciesId =
   | "capercaillie" | "otter" | "lynx"
   | "wolf" | "brown_bear" | "white_tailed_eagle"
   | "reindeer"
+  // Katten (brons) och kronhjorten (silver), Per 2026-12-27.
+  | "cat" | "red_deer"
   | "mammoth"
   // Fiskarna (fiske steg 3, 2026-12-26): räknas i samlingen som de andra djuren men finns aldrig på land (FISH_SPECIES).
   | "perch" | "pike" | "roach" | "bream" | "zander" | "brown_trout" | "salmon"
@@ -193,6 +195,23 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     detectionM: 50, photoM: 30, skittish: 0.35, walkMps: 0.7, fleeMps: 6, heightM: 1.1, lifetimeS: L.uncommon,
     variants: [{ id: "white", chance: 0.03 }],
   },
+  // Katten (Per 2026-12-27: "vanlig; nära byggnader, gårdar och trädgårdar; mindre skygg; kan vila; vänder sig nyfiket mot spelaren").
+  // Bebyggelse och park väger tyngst, åker och äng (gårdar) en del, skogen nästan inget. Den är lugnare än andra djur (skittish) och kortare
+  // upptäcktsradie; nyfikenheten är bildvalet i manifestet (uppmärksam = framifrån, blicken mot spelaren) och vilan är gångarten (GAIT).
+  cat: {
+    id: "cat", rarity: "common", escape: "run",
+    habitat: { urban: 1, park: 1, field: 0.6, grass: 0.6, edge: 0.3, open: 0.4, forest: 0.05, wetland: 0.05 },
+    active: { dawn: 1, dusk: 1, night: 0.8, day: 0.6 },
+    detectionM: 20, photoM: 15, skittish: 0.25, walkMps: 0.5, fleeMps: 4, heightM: 0.32, lifetimeS: L.common,
+  },
+  // Kronhjorten (Per 2026-12-27: "nytt silverdjur"): ovanlig, i skog, skogsbryn och på öppen mark, mest i skymning och gryning. Skygg
+  // som rådjuret men större (bilden med hornen är ungefär 1,8 m hög).
+  red_deer: {
+    id: "red_deer", rarity: "uncommon", escape: "run",
+    habitat: { forest: 1, edge: 0.8, field: 0.8, grass: 0.6, wetland: 0.4, open: 0.4, park: 0.05, urban: 0 },
+    active: { dusk: 1, dawn: 1, night: 0.5, day: 0.3 },
+    detectionM: 70, photoM: 40, skittish: 0.75, walkMps: 0.7, fleeMps: 8, heightM: 1.8, lifetimeS: L.uncommon,
+  },
   // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når nivå 6 (SECRET_RESERVE_M2, 500 ha sedan 2026-12-27).
   // Lottas aldrig: finns inte i ALL_SPECIES. Lugn (motorn), aktiv dygnet runt i alla miljöer.
   // Sedan 2026-12-27 är det en ullhårig noshörning (Coelodonta antiquitatis; Per: "Noshörning ersätter"), inte en mammut. Id:t `mammoth`
@@ -254,6 +273,9 @@ export const GAIT: Record<SpeciesId, { mps: [number, number]; pause: number }> =
   brown_bear: { mps: [0.3, 1.0], pause: 0.35 },
   white_tailed_eagle: { mps: [0, 0], pause: 1 },
   reindeer: { mps: [0.3, 1.3], pause: 0.3 },
+  // Katten står still och vilar ofta, och går mest lugnt.
+  cat: { mps: [0.2, 1.0], pause: 0.55 },
+  red_deer: { mps: [0.3, 1.4], pause: 0.3 },
   mammoth: { mps: [0.15, 0.4], pause: 0.5 },
   perch: { mps: [0, 0], pause: 1 }, pike: { mps: [0, 0], pause: 1 }, roach: { mps: [0, 0], pause: 1 }, bream: { mps: [0, 0], pause: 1 },
   zander: { mps: [0, 0], pause: 1 }, brown_trout: { mps: [0, 0], pause: 1 }, salmon: { mps: [0, 0], pause: 1 },

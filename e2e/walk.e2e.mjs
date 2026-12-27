@@ -3,8 +3,8 @@
 // så att 10 minuters promenad tar några sekunder. Kameran är Chromiums fejkade kamera.
 import { destPoint } from "./geo.mjs";
 import { setup, START } from "./lib.mjs";
-/** Samlingens vanliga arter (ALL_SPECIES): 16 på land och 8 fiskar. Det hemliga djuret räknas inte. */
-const TOTAL = 24;
+/** Samlingens vanliga arter (ALL_SPECIES): 18 på land och 8 fiskar. Det hemliga djuret räknas inte. */
+const TOTAL = 26;
 
 const OUT = process.env.E2E_OUT ?? "e2e/out/walk";
 // Webbläsarens egen platsbevakning stängs av: all GPS kommer via injektionen med den simulerade klockan (annars blandas två klockor).

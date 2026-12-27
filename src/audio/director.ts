@@ -53,7 +53,7 @@ export const AUDIO = {
 export const CAMERA_CALL: Partial<Record<SpeciesId, { calm: number; alert: number }>> = {
   roe_deer: { calm: 0, alert: 0.6 }, squirrel: { calm: 0.3, alert: 0.6 }, red_fox: { calm: 0, alert: 0.3 },
   capercaillie: { calm: 0.25, alert: 0.4 }, reindeer: { calm: 0.2, alert: 0.3 }, white_tailed_eagle: { calm: 0.2, alert: 0.3 },
-  wild_boar: { calm: 0.3, alert: 0.4 }, moose: { calm: 0, alert: 0.15 }, beaver: { calm: 0, alert: 0.3 },
+  wild_boar: { calm: 0.3, alert: 0.4 }, moose: { calm: 0, alert: 0.15 }, cat: { calm: 0.25, alert: 0.35 }, red_deer: { calm: 0, alert: 0.2 }, beaver: { calm: 0, alert: 0.3 },
 };
 export const CAMERA_AUDIO = {
   /** Ett lugnt djur ska ha varit i bild så här länge (ms) innan det kan låta. */
@@ -67,7 +67,7 @@ export const cameraCallRoll = (id: string, situation: "calm" | "alert", chance: 
 
 /** Närhetsljud per art: varningsläte för rådjur (skall), skrik för räv, kvitter för ekorre, grymtning för vildsvin, annars prassel/kvist. */
 const PROXIMITY: Partial<Record<SpeciesId, SoundKind>> = {
-  mammoth: "grunt", roe_deer: "call", red_fox: "call", squirrel: "chatter", wild_boar: "grunt", capercaillie: "hoot", white_tailed_eagle: "hoot", moose: "twig", brown_bear: "twig", reindeer: "grunt",
+  mammoth: "grunt", roe_deer: "call", red_fox: "call", squirrel: "chatter", wild_boar: "grunt", capercaillie: "hoot", white_tailed_eagle: "hoot", moose: "twig", brown_bear: "twig", reindeer: "grunt", cat: "call", red_deer: "call",
 };
 
 /** Panorering ur djurets bäring relativt den riktning spelaren tittar (null = okänd riktning: mitten). */

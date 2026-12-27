@@ -1041,6 +1041,132 @@
    "placeholder": false,
    "source": "rad 1: går (sida), framifrån, bölar (huvudet upp); rad 2: betar, ligger framifrån, springer"
   },
+  "cat": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/cat/side-walk.webp",
+      "aspect": 1.332
+     },
+     "alert": {
+      "src": "/animals/cat/front-stand.webp",
+      "aspect": 0.485
+     },
+     "rest": {
+      "src": "/animals/cat/side-lie.webp",
+      "aspect": 1.614
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/cat/side-walk.webp",
+      "aspect": 1.332
+     },
+     "alert": {
+      "src": "/animals/cat/front-stand.webp",
+      "aspect": 0.485
+     },
+     "rest": {
+      "src": "/animals/cat/side-lie.webp",
+      "aspect": 1.614
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/cat/front-stand.webp",
+      "aspect": 0.485
+     },
+     "alert": {
+      "src": "/animals/cat/front-stand.webp",
+      "aspect": 0.485
+     },
+     "rest": {
+      "src": "/animals/cat/side-lie.webp",
+      "aspect": 1.614
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/cat/back-stand.webp",
+      "aspect": 0.896
+     },
+     "alert": {
+      "src": "/animals/cat/back-stand.webp",
+      "aspect": 0.896
+     },
+     "rest": {
+      "src": "/animals/cat/side-lie.webp",
+      "aspect": 1.614
+     }
+    }
+   },
+   "license": "Levererad av Per 2026-12-27 (AI-genererad). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false,
+   "source": "ark 3×2: sida vänster, sida höger, framifrån × bakifrån, liggande, gående; höger speglas från vänster, gående och liggande vänds åt vänster. Ingen trekvartsvy i arket: trekvart visar samma bilder som sidan (den gående är redan något vriden). Uppmärksam från sidan: katten vänder blicken mot spelaren (framifrån)."
+  },
+  "red_deer": {
+   "views": {
+    "side": {
+     "calm": {
+      "src": "/animals/red_deer/side-walk.webp",
+      "aspect": 0.931
+     },
+     "alert": {
+      "src": "/animals/red_deer/side-stand.webp",
+      "aspect": 0.913
+     },
+     "rest": {
+      "src": "/animals/red_deer/side-lie.webp",
+      "aspect": 1.088
+     }
+    },
+    "quarter": {
+     "calm": {
+      "src": "/animals/red_deer/side-walk.webp",
+      "aspect": 0.931
+     },
+     "alert": {
+      "src": "/animals/red_deer/side-stand.webp",
+      "aspect": 0.913
+     },
+     "rest": {
+      "src": "/animals/red_deer/side-lie.webp",
+      "aspect": 1.088
+     }
+    },
+    "front": {
+     "calm": {
+      "src": "/animals/red_deer/front-stand.webp",
+      "aspect": 0.47
+     },
+     "alert": {
+      "src": "/animals/red_deer/front-stand.webp",
+      "aspect": 0.47
+     },
+     "rest": {
+      "src": "/animals/red_deer/side-lie.webp",
+      "aspect": 1.088
+     }
+    },
+    "back": {
+     "calm": {
+      "src": "/animals/red_deer/back-stand.webp",
+      "aspect": 0.523
+     },
+     "alert": {
+      "src": "/animals/red_deer/back-stand.webp",
+      "aspect": 0.523
+     },
+     "rest": {
+      "src": "/animals/red_deer/side-lie.webp",
+      "aspect": 1.088
+     }
+    }
+   },
+   "license": "Levererad av Per 2026-12-27 (AI-genererad). Licensvillkor för kommersiellt bruk ska dokumenteras här.",
+   "placeholder": false,
+   "source": "ark 3×2: sida vänster, sida höger, framifrån × bakifrån, liggande, gående; höger speglas från vänster, gående och liggande vänds åt vänster. Ingen trekvartsvy i arket: trekvart visar samma bilder som sidan (den gående är redan något vriden)."
+  },
   "mammoth": {
    "views": {
     "side": {

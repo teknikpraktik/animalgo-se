@@ -3,8 +3,8 @@
 // GPS:en är mockad som i walk.e2e.mjs (injektion med simulerad klocka). Skärmbilder till PR:en i e2e/out/mammoth.
 import { destPoint } from "./geo.mjs";
 import { setup, START } from "./lib.mjs";
-/** Samlingens vanliga arter (ALL_SPECIES): 16 på land och 8 fiskar. */
-const TOTAL = 24;
+/** Samlingens vanliga arter (ALL_SPECIES): 18 på land och 8 fiskar. */
+const TOTAL = 26;
 
 const OUT = process.env.E2E_OUT ?? "e2e/out/mammoth";
 const { base, page, check, done } = await setup({ out: OUT, init: () => {
@@ -198,7 +198,7 @@ try {
   // Alla vanliga arter och det hemliga djuret: TOTAL/TOTAL + 1, aldrig fler än TOTAL.
   await page.evaluate(async () => {
     const s = window.__animalGo, pid = s.getView().profile.id, repo = s.d.repo;
-    const ids = ["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "moose", "capercaillie", "otter", "lynx", "wolf", "brown_bear", "reindeer", "white_tailed_eagle", "perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon", "rainbow_trout"];
+    const ids = ["squirrel", "hare", "roe_deer", "red_fox", "hedgehog", "badger", "beaver", "wild_boar", "moose", "capercaillie", "otter", "lynx", "wolf", "brown_bear", "reindeer", "white_tailed_eagle", "cat", "red_deer", "perch", "pike", "roach", "bream", "zander", "brown_trout", "salmon", "rainbow_trout"];
     let k = 0;
     for (const sp of ids) await repo.addObservation({ id: `t${k}`, profileId: pid, walkId: "w", animalId: `a${k}`, species: sp, photoId: `ph${k}`, stars: 1, distM: 10, tMs: Date.UTC(2026, 5, 2) + k++ * 1000, lat: 59.4, lon: 13.4 });
   });

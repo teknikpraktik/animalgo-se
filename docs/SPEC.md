@@ -68,8 +68,8 @@ Varje art har en klass med en metallfärg (`src/config/medals.ts`), så att man 
 
 | Metall | Klass | Arter |
 | --- | --- | --- |
-| Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter; abborre, gädda, mört, braxen, gös |
-| Silver | ovanlig och sällsynt | älg, ren, havsörn; öring, lax |
+| Brons | vanlig | ekorre, skogshare, rådjur, rödräv, igelkott, grävling, vildsvin, bäver, tjäder, utter, katt; abborre, gädda, mört, braxen, gös |
+| Silver | ovanlig och sällsynt | älg, kronhjort, ren, havsörn; öring, lax |
 | Guld | mycket sällsynt | lodjur, varg, brunbjörn; regnbågsöring |
 | Diamant | hemligt | ullhårig noshörning |
 
@@ -133,7 +133,9 @@ Spelet har 16 svenska arter och ett hemligt djur. Miljön styr vilka arter som k
 | Vildsvin | vanlig | skog, åker | skymning, natt | – |
 | Tjäder | vanlig | skog | gryning, dag | – |
 | Utter | vanlig | nära vatten | skymning | vattenzon (även bäckar) |
+| Katt | vanlig | bebyggelse, park, gårdar (åker, äng) | gryning, skymning, natt | – (mindre skygg, vilar ofta, tittar mot spelaren när den blir uppmärksam) |
 | Älg | ovanlig | skog, våtmark | gryning, skymning | – |
+| Kronhjort | ovanlig | skog, skogsbryn, åker | gryning, skymning | – |
 | Ren | ovanlig | fjäll, gräs, våtmark | gryning, skymning | höglänt terräng: fjällen, eller minst 20 m högre än omgivningen (toppen av en backe) |
 | Havsörn | sällsynt | nära stora vatten | dag | kust eller sjö på minst 50 ha |
 | Lodjur | mycket sällsynt | skog | skymning | reservatsnivå 4 |
@@ -163,7 +165,7 @@ Miljön slås upp i samma vektortiles som kartan (OpenFreeMap, OpenMapTiles-sche
 
 ### Fiske
 
-Fisk räknas som de andra djuren i samlingen: 24 arter, 16 på land och 8 fiskar (Per 2026-12-26; regnbågsöringen räknas sedan 2026-12-27). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
+Fisk räknas som de andra djuren i samlingen: 26 arter, 18 på land och 8 fiskar (Per 2026-12-26; regnbågsöringen, katten och kronhjorten räknas sedan 2026-12-27). Fångst och släpp: fångstbilden sparas och fisken släpps tillbaka. Varje fångst är en ny individ. Fiskarna lottas aldrig på land.
 
 - Man fiskar vid strandkanten, högst 10 m från ett vatten som är stort nog (fälttestet 2026-12-26; förut 12–80 m). En position i vattnet högst 10 m från stranden räknas som stranden (GPS-fel), och kastet går då ut från stranden. Längre ut i vattnet (is, båt) går det inte.
 - Nivå efter vattnets yta: minst 1 ha, 5 ha eller 10 ha. Havet räknas bara längs Östersjökusten (öster om longitud 13), som nivå 3. Bäckar, diken och bassänger räknas inte.

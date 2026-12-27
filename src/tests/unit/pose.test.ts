@@ -22,8 +22,8 @@ describe("djurets uttryck i kameran (fas 3, 1C)", () => {
       expect(displayHeading("graze", 123, bearing)).toBe(123);
     }
   });
-  it("alla 16 djur på land har lugn, vaksam och vilande bild för varje vinkel, och filerna finns", () => {
-    expect(LAND_SPECIES).toHaveLength(16);
+  it("alla 18 djur på land har lugn, vaksam och vilande bild för varje vinkel, och filerna finns", () => {
+    expect(LAND_SPECIES).toHaveLength(18); // med katten och kronhjorten (2026-12-27)
     for (const sp of LAND_SPECIES) {
       const views = manifest.species[sp]?.views;
       expect(views, sp).toBeTruthy();
