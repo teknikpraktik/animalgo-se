@@ -1,6 +1,6 @@
 // Mönster från teknikpraktik/solosurvival@033a121 src/play/session.ts: wake lock, visibilitychange, pagehide, frånvaro, ögonblicksbild.
 // Matchlogiken är inte kopierad. Sessionen äger promenaden: GPS → filter → spår, motor, reservat, foton, lagring.
-import { fishRecords, recordOutcome, type CatchRecordOutcome } from "@/engine/fishWeight";
+import { fishRecords, recordOutcome, type CatchRecordOutcome, type FishRecord } from "@/engine/fishWeight";
 import { ratePhoto, type Rating } from "@/camera/rating";
 import type { Placement } from "@/camera/projection";
 import { MAX_PLAUSIBLE_SPEED_MPS } from "@/config/gps";
@@ -754,6 +754,9 @@ export class WalkSession {
     this.saveLog();
     return { discovery, speciesIndividuals, ...(record ? { record } : {}) };
   }
+
+  /** Artens personbästa ur de sparade fångsterna (fiskevyn visar det i håven innan fångsten sparas). */
+  fishRecord(species: SpeciesId): FishRecord | undefined { return fishRecords(this.observations)[species]; }
 
   /** För fältdiagnostik och e2e. */
   debug() { return { engine: this.engine?.s ?? null, track: this.track.length, env: !!this.env, addedThisWalkM2: this.addedThisWalkM2 }; }

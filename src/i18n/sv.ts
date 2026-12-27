@@ -506,6 +506,10 @@ export const sv = {
   "fishing.pb.previous": "Tidigare rekord: {w}",
   "fishing.pb.gain": "Förbättring: +{w}",
   "fishing.pb.first": "Första fångsten av arten!",
+  "fishing.photo": "Ta en bild på fisken",
+  "field.fishSpecies": "Fisk",
+  "field.fishRandom": "Slump (som vid vattnet)",
+  "field.fishSaved": "Sparade fångster på sidan: {n}. Senaste bilden:",
   "fishing.caught.secret": "En magisk fångst!",
 
   "settings.switchWhileWalking": "En promenad pågår. Den pausas och sparas, och du kan fortsätta den när du byter tillbaka. Byta profil?",

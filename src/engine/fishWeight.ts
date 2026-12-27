@@ -71,6 +71,15 @@ export function sizeFactor(sp: SpeciesId, g: number): number {
   return SIZE_FACTOR[SIZE_FACTOR.length - 1][1];
 }
 
+/**
+ * Fiskens synliga storlek inom arten (0 minsta … 1 största), för håven och skuggan i vattnet: längden växer ungefär som
+ * kubikroten ur vikten, så att en dubbelt så tung fisk inte ser dubbelt så lång ut.
+ */
+export function visualSize(sp: SpeciesId, g: number): number {
+  const lo = Math.cbrt(binsOf(sp)[0][0] / maxWeightG(sp)), v = Math.cbrt(Math.max(0, g) / maxWeightG(sp));
+  return Math.max(0, Math.min(1, (v - lo) / (1 - lo)));
+}
+
 /** Vikten som text: under 1 kg i gram ("850 g"), annars kilo med två decimaler ("2,35 kg"), med språkets talformat. */
 export function formatWeight(g: number, lang: "sv" | "en" = "sv"): string {
   const loc = lang === "sv" ? "sv-SE" : "en-GB";

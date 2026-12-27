@@ -505,6 +505,10 @@ export const en: Record<MessageKey, string> = {
   "fishing.pb.previous": "Previous record: {w}",
   "fishing.pb.gain": "Improvement: +{w}",
   "fishing.pb.first": "First catch of the species!",
+  "fishing.photo": "Take a photo of the fish",
+  "field.fishSpecies": "Fish",
+  "field.fishRandom": "Random (as at the water)",
+  "field.fishSaved": "Catches saved on this page: {n}. Latest photo:",
   "fishing.caught.secret": "A magical catch!",
 
   "settings.switchWhileWalking": "A walk is in progress. It will be paused and saved, and you can continue it when you switch back. Switch profile?",
