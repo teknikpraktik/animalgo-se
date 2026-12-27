@@ -6,15 +6,16 @@ import type { Rarity } from "./species";
  * Reservatsnivåer (spec: Reservat → Reservatsnivåer). Nivån bestäms av reservatets totala areal och gäller inne i reservatet och i en zon runt
  * det. Nivån påverkar sällsynthet, inte antal möten.
  */
-export type Level = 0 | 1 | 2 | 3 | 4 | 5 | 6;
-/** Högsta nivån. Nivå 6 (500 ha sedan 2026-12-27, förut 250 ha) väcker det hemliga djuret; vanliga djur lottas där som på nivå 5. */
-export const MAX_LEVEL = 6;
+export type Level = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** Högsta nivån. Nivå 7 (500 ha) väcker det hemliga djuret; vanliga djur lottas där som på nivå 6. */
+export const MAX_LEVEL = 7;
 export const LEVELS = {
   /**
-   * Undre gräns (m²) för nivå 1–5. Per 2026-12-05: 20 ha var för lite som högsta nivå. Gränserna är höjda (förut 1, 5 och 20 ha), och
-   * två nivåer är tillagda, 50 och 100 ha, för att man ska behöva gå längre. De mycket sällsynta arterna kräver nivå 4 eller 5.
+   * Undre gräns (m²) för nivå 1–7. Per 2026-12-05: 20 ha var för lite som högsta nivå. Gränserna är höjda (förut 1, 5 och 20 ha), och
+   * två nivåer är tillagda, 50 och 100 ha, för att man ska behöva gå längre. Per 2026-12-27: 250 ha är en egen nivå (6) mellan 100 och
+   * 500 ha, och guldarterna är fördelade på 100 ha (lodjur, regnbågsöring) och 250 ha (varg, björn).
    */
-  minAreaM2: [20_000, 80_000, 250_000, 500_000, 1_000_000, 5_000_000] as const,
+  minAreaM2: [20_000, 80_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000] as const,
   zoneM: 100,
   /** Klassvikter per nivå. Nivå 0 = utan reservat (samma som RARITY_WEIGHT). */
   rarity: [
@@ -22,13 +23,14 @@ export const LEVELS = {
     { common: 1, uncommon: 0.6, rare: 0.06, very_rare: 0, legendary: 0 },
     { common: 1, uncommon: 0.7, rare: 0.25, very_rare: 0, legendary: 0 },
     { common: 1, uncommon: 0.7, rare: 0.3, very_rare: 0, legendary: 0 },
-    { common: 1, uncommon: 0.7, rare: 0.3, very_rare: 0.08, legendary: 0 },
+    { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0, legendary: 0 },
+    { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0.08, legendary: 0 },
     { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0.12, legendary: 0 },
     { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0.12, legendary: 0 },
   ] as Record<Rarity, number>[],
 } as const;
 
-/** Där det hemliga djuret (den ullhåriga noshörningen, internt id `mammoth`) flyttar in: nivå 6, i ett enskilt reservat. Talet finns bara i LEVELS.minAreaM2. */
+/** Där det hemliga djuret (den ullhåriga noshörningen, internt id `mammoth`) flyttar in: nivå 7, i ett enskilt reservat. Talet finns bara i LEVELS.minAreaM2. */
 export const SECRET_RESERVE_M2: number = LEVELS.minAreaM2[MAX_LEVEL - 1];
 
 export function levelForArea(m2: number): Level {

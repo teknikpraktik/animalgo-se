@@ -56,9 +56,9 @@ describe("mammuten, det hemliga diamantdjuret", () => {
     expect(SPECIES.mammoth.heightM).toBe(4);
     // 500 ha sedan 2026-12-27 (den ullhåriga noshörningen; förut 250 ha). Arealen jämförs i m² före avrundning.
     expect(SECRET_RESERVE_M2).toBe(5_000_000);
-    expect(levelForArea(4_999_999.99)).toBe(5);
-    expect(levelForArea(5_000_000)).toBe(6);
-    expect(levelForArea(5_000_000.01)).toBe(6);
+    expect(levelForArea(4_999_999.99)).toBe(6);
+    expect(levelForArea(5_000_000)).toBe(7);
+    expect(levelForArea(5_000_000.01)).toBe(7);
   });
 
   it("499,99 ha: ingen; 500 ha och 500,01 ha: exakt en, med meddelande och sparad som inflyttad", async () => {
@@ -396,13 +396,13 @@ describe("mammuten i kameran", () => {
 });
 
 describe("testläget för telefonen", () => {
-  it("skapar en egen testprofil med ett reservat på nivå 6 där spelaren står; mammuten flyttar in under promenaden; den riktiga profilen rörs inte", async () => {
+  it("skapar en egen testprofil med ett reservat på nivå 7 där spelaren står; mammuten flyttar in under promenaden; den riktiga profilen rörs inte", async () => {
     const a = await setup([square("own", 500, -500, 3)]);
     const own = a.pid;
-    const p = await a.s.createLevel6TestProfile("Test nivå 6", simPoint(-500, 300));
+    const p = await a.s.createTopLevelTestProfile("Test nivå 7", simPoint(-500, 300));
     expect(p).not.toBeNull();
     expect(a.s.getView().profile?.id).toBe(p!.id);
-    expect(levelForArea(a.s.getView().reserves[0].areaM2)).toBe(6);
+    expect(levelForArea(a.s.getView().reserves[0].areaM2)).toBe(7);
     expect((await a.repo.reserves(own)).map((r) => r.id)).toEqual(["own"]);
     await a.s.start(); await a.stay(-500, 300, 60);
     expect((await a.repo.residents(p!.id)).filter((r) => r.species === "mammoth")).toHaveLength(1);

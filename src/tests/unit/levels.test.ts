@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { LevelIndex, levelForArea, toNextLevelM2 } from "@/engine/levels";
-import { SPECIES } from "@/engine/species";
+import { ALL_SPECIES, SPECIES } from "@/engine/species";
 import { WORLD } from "@/engine/config";
 import { candidates, cellOf, planObservation, reserveCandidates, windowOf } from "@/engine/world";
 import { haversineM } from "@/geo/geometry";
@@ -18,13 +18,13 @@ function square(id: string, x: number, y: number, side: number): Reserve {
   return { id, rings: [ring], areaM2: side * side, createdAt: 0, updatedAt: 0 };
 }
 
-describe("reservatsnivåer (Per 2026-12-05: 1: 2 ha, 2: 8, 3: 25, 4: 50, 5: 100 ha)", () => {
+describe("reservatsnivåer (1: 2 ha, 2: 8, 3: 25, 4: 50, 5: 100, 6: 250, 7: 500 ha)", () => {
   it("nivå efter areal och vad som saknas till nästa", () => {
-    // Nivå 6 vid 500 ha (2026-12-27, den ullhåriga noshörningen; förut 250 ha).
-    expect([19_999, 20_000, 79_999, 80_000, 249_999, 250_000, 499_999, 500_000, 999_999, 1_000_000, 2_500_000, 4_999_999, 5_000_000, 9_000_000].map(levelForArea)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6]);
+    // Nivå 6 vid 250 ha och nivå 7 vid 500 ha (Per 2026-12-27).
+    expect([19_999, 20_000, 79_999, 80_000, 249_999, 250_000, 499_999, 500_000, 999_999, 1_000_000, 2_499_999, 2_500_000, 4_999_999, 5_000_000, 9_000_000].map(levelForArea)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]);
     expect(toNextLevelM2(30_000)).toBe(50_000);
     expect(toNextLevelM2(600_000)).toBe(400_000);
-    expect(toNextLevelM2(1_200_000)).toBe(3_800_000);
+    expect(toNextLevelM2(1_200_000)).toBe(1_300_000);
     expect(toNextLevelM2(2_600_000)).toBe(2_400_000);
     expect(toNextLevelM2(5_100_000)).toBeNull();
   });
@@ -38,12 +38,12 @@ describe("reservatsnivåer (Per 2026-12-05: 1: 2 ha, 2: 8, 3: 25, 4: 50, 5: 100 
 });
 
 describe("reservatsdjur: nivån styr sällsynthet", () => {
-  const big = new LevelIndex([square("big", -950, -950, 900)]); // 81 ha ⇒ nivå 4
+  const big = new LevelIndex([square("big", -1000, -1000, 1050)]); // 110 ha ⇒ nivå 5
   const days = Array.from({ length: 12 }, (_, k) => windowOf(Date.UTC(2026, 10, 1 + k, 15, 0, 0))); // skymning
   const cells = [] as ReturnType<typeof cellOf>[];
   for (let x = -900; x <= -100; x += 250) for (let y = -900; y <= -100; y += 250) cells.push(cellOf(simPoint(x, y)));
   const rareShare = (cs: { species: keyof typeof SPECIES }[]) => cs.filter((c) => ["rare", "very_rare"].includes(SPECIES[c.species].rarity)).length / Math.max(1, cs.length);
-  it("i ett nivå 4-reservat är sällsynta och mycket sällsynta arter mycket vanligare än i basvärlden", () => {
+  it("i ett nivå 5-reservat är sällsynta och mycket sällsynta arter mycket vanligare än i basvärlden", () => {
     const base = days.flatMap((w) => cells.flatMap((c) => candidates(c, w, env)));
     const res = days.flatMap((w) => cells.flatMap((c) => reserveCandidates(c, w, env, "p1", big)));
     expect(res.length).toBeGreaterThan(50);
@@ -51,17 +51,20 @@ describe("reservatsdjur: nivån styr sällsynthet", () => {
     expect(res.some((c) => SPECIES[c.species].rarity === "very_rare")).toBe(true);
     expect(base.some((c) => SPECIES[c.species].rarity === "very_rare")).toBe(false);
   });
-  it("de mycket sällsynta arterna kräver 50 ha (lodjur, varg) eller 100 ha (björn), inte 25 ha (Per)", () => {
-    const l3 = new LevelIndex([square("l3", -950, -950, 520)]); // 27 ha ⇒ nivå 3
+  it("de mycket sällsynta arterna kräver 100 ha (lodjur) eller 250 ha (varg, björn), inte 50 ha (Per 2026-12-27)", () => {
     const l4 = new LevelIndex([square("l4", -950, -950, 900)]); // 81 ha ⇒ nivå 4
     const l5 = new LevelIndex([square("l5", -1000, -1000, 1050)]); // 110 ha ⇒ nivå 5
+    const l6 = new LevelIndex([square("l6", -1000, -1000, 1600)]); // 256 ha ⇒ nivå 6
     const of = (idx: LevelIndex) => new Set(days.flatMap((w) => cells.flatMap((c) => reserveCandidates(c, w, env, "p1", idx))).map((c) => c.species));
-    const s3 = of(l3), s4 = of(l4), s5 = of(l5);
-    expect([...s3].some((sp) => SPECIES[sp].rarity === "very_rare")).toBe(false);
-    expect(s4.has("brown_bear")).toBe(false);
-    expect(s4.has("lynx") || s4.has("wolf")).toBe(true);
-    expect(SPECIES.brown_bear.needs?.minLevel).toBe(5);
-    expect(s5.has("lynx") || s5.has("wolf") || s5.has("brown_bear")).toBe(true);
+    const s4 = of(l4), s5 = of(l5), s6 = of(l6);
+    expect([...s4].some((sp) => SPECIES[sp].rarity === "very_rare")).toBe(false);
+    expect(s5.has("lynx")).toBe(true);
+    expect(s5.has("wolf") || s5.has("brown_bear")).toBe(false);
+    expect(s6.has("wolf") || s6.has("brown_bear")).toBe(true);
+    // Alla guldarter kräver 100 eller 250 ha, två på varje.
+    const gold = (l: number) => ALL_SPECIES.filter((id) => SPECIES[id].rarity === "very_rare" && SPECIES[id].needs?.minLevel === l);
+    expect(gold(5)).toEqual(["lynx", "rainbow_trout"]);
+    expect(gold(6)).toEqual(["wolf", "brown_bear"]);
   });
   it("reservatsdjur är per profil, basdjuren är samma för alla", () => {
     const c = cells[0], w = days[0];

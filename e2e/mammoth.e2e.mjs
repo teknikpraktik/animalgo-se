@@ -1,4 +1,4 @@
-// Det hemliga diamantdjuret (2026-12-24) i headless Chromium: testprofilen med ett reservat på nivå 6, inget namn före första fotot
+// Det hemliga diamantdjuret (2026-12-24) i headless Chromium: testprofilen med ett reservat på nivå 7, inget namn före första fotot
 // (startsidan, hjälpen, Mina reservat, kartan, Mina djur), inflyttningen, kameran på 100, 50, 20 och 10 m, fotot och räknaren alla av alla + 1.
 // GPS:en är mockad som i walk.e2e.mjs (injektion med simulerad klocka). Skärmbilder till PR:en i e2e/out/mammoth.
 import { destPoint } from "./geo.mjs";
@@ -43,35 +43,33 @@ const aim = (yaw) => page.evaluate((yaw) => {
 try {
   await page.goto(base + "/");
   await page.waitForFunction(() => !!window.__animalGo, null, { timeout: 10000 });
-  // Testläget: en egen profil med ett reservat på nivå 6 runt START (samma som knappen på fältsidan).
-  await page.evaluate((c) => window.__animalGo.createLevel6TestProfile("Test nivå 6", c), { lat: START.latitude, lon: START.longitude });
+  // Testläget: en egen profil med ett reservat på nivå 7 runt START (samma som knappen på fältsidan).
+  await page.evaluate((c) => window.__animalGo.createTopLevelTestProfile("Test nivå 7", c), { lat: START.latitude, lon: START.longitude });
   await page.reload();
   await page.waitForFunction(() => !!window.__animalGo?.getView().profile, null, { timeout: 10000 });
-  check("testprofilen är vald och har ett reservat på nivå 6", await page.evaluate(() => { const v = window.__animalGo.getView(); return v.profile?.name === "Test nivå 6" && v.reserves.length === 1 && v.reserves[0].areaM2 >= 2_500_000; }));
+  check("testprofilen är vald och har ett reservat på nivå 7", await page.evaluate(() => { const v = window.__animalGo.getView(); return v.profile?.name === "Test nivå 7" && v.reserves.length === 1 && v.reserves[0].areaM2 >= 5_000_000; }));
 
   // Före inflyttningen: startsidan, hjälpen, Mina reservat och Mina djur.
   await noName("startsidan");
   await page.getByTestId("howto").click();
   await page.getByTestId("howto-steps").waitFor();
   const help = await page.locator(".modal").innerText();
-  check("hjälpen visar nivå 6 med \"något okänt kan vakna\"", /Nivå 6 · från 500 ha/.test(help) && /något okänt kan vakna/.test(help), help.slice(-300).replace(/\n/g, " "));
+  check("hjälpen visar nivå 7 med \"något okänt kan vakna\"", /Nivå 7 · från 500 ha/.test(help) && /något okänt kan vakna/.test(help), help.slice(-300).replace(/\n/g, " "));
   await noName("hjälpen");
   await page.keyboard.press("Escape");
   await page.goto(base + "/reserves");
   await page.getByTestId("level-ladder").waitFor({ timeout: 10000 });
-  await page.waitForFunction(() => /Nivå 6/.test(document.querySelector('[data-testid="reserves-head"]')?.textContent ?? ""), null, { timeout: 10000 }).catch(() => undefined);
+  await page.waitForFunction(() => /Nivå 7/.test(document.querySelector('[data-testid="reserves-head"]')?.textContent ?? ""), null, { timeout: 10000 }).catch(() => undefined);
   const head = await page.getByTestId("reserves-head").innerText();
-  check("Mina reservat: nivå 6 och \"Något stort bor här\"", /Nivå 6/.test(head) && /Högsta nivån! Något stort bor här\./.test(head), head.replace(/\n/g, " "));
-  check("nivåstegen har sex steg", (await page.locator('[data-testid^="ladder-step-"]').count()) === 6);
+  check("Mina reservat: nivå 7 och \"Något stort bor här\"", /Nivå 7/.test(head) && /Högsta nivån! Något stort bor här\./.test(head), head.replace(/\n/g, " "));
+  check("nivåstegen har sju steg", (await page.locator('[data-testid^="ladder-step-"]').count()) === 7);
   await noName("Mina reservat");
   // Nivåstegen på en smal mobil (360 px): allt ryms, inget sticker ut.
   await page.setViewportSize({ width: 360, height: 780 });
   await page.waitForTimeout(400);
   const over = await page.evaluate(() => [...document.querySelectorAll('[data-testid="level-ladder"] *, [data-testid="size-squares"]')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length);
   const tops = await page.locator('[data-testid^="ladder-step-"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  check("nivåstegen: alla sex steg på en rad på 360 px", new Set(tops).size === 1, tops.join(","));
-  const overlap = await page.locator('[data-testid^="ladder-step-"] span').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).some((r, i, a) => i > 0 && r.left < a[i - 1].right - 0.5));
-  check("nivåstegen: hektaren överlappar inte varandra", !overlap);
+  check("nivåstegen: sju steg under varandra på 360 px", tops.length === 7 && tops.every((y, i) => i === 0 || y > tops[i - 1]), tops.join(","));
   check("nivåstegen ryms på 360 px", over === 0 && (await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), `${over} utanför`);
   await page.getByTestId("level-ladder").screenshot({ path: `${OUT}/01-ladder-360.png` });
   await page.screenshot({ path: `${OUT}/01b-reserves-360.png`, fullPage: true });

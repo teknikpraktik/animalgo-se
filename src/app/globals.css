@@ -525,17 +525,34 @@ p.good { color: var(--good); margin: 0; }
 .reshead h3 { font-size: var(--fs-h2); margin: 0 0 2px; }
 .reshead p { margin: 2px 0; }
 .small { font-size: var(--fs-sm); }
-.ladder { margin: 14px 4px 4px; }
-.ladder-track { position: relative; height: 10px; border-radius: 5px; background: #ffffff2b; margin: 0 10% 0 0; }
-.ladder-track i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #a6f06c, #8fe85a 30%, #ffd84a 50%, #ffb347 75%, #c8f0ff); }
-.ladder-me { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--ink); border: 3px solid var(--accent); box-shadow: 0 1px 4px #0008; }
-.ladder-steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(6, 1fr); margin-right: 10%; } /* nivå 1–6 (2026-12-24) */
-.ladder-steps li { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--muted); font-size: 14px; text-align: right; }
-.ladder-steps li b { display: grid; place-items: center; width: 26px; height: 26px; margin-right: -13px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); font-size: 14px; background: #1f231ccc; }
-.ladder-steps li span { margin-right: -13px; white-space: nowrap; }
-@media (max-width: 420px) { .ladder-steps li { font-size: 12px; } }
-.ladder-steps li.on b { background: var(--c); color: #1f231c; }
-.ladder-steps li.on { color: var(--ink); }
+/* Mätaren till nästa nivå och den lodräta nivåstegen (Per 2026-12-27). */
+.nextmeter { margin: 14px 0 8px; }
+.nextmeter-track { height: 16px; border-radius: 8px; background: #ffffff2b; overflow: hidden; }
+.nextmeter-track i { display: block; height: 100%; min-width: 4px; border-radius: 8px; }
+.nextmeter-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ladder-title { font-size: var(--fs-md); margin: 0 0 12px; }
+.ladder { list-style: none; margin: 0; padding: 0; }
+.ladder li { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding-bottom: 18px; }
+.ladder li:last-child { padding-bottom: 0; }
+.ladder-badge { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); background: var(--card); font-size: 15px; }
+.ladder li.on .ladder-badge { background: var(--c); color: #1f231c; }
+/* Linjen går från den här nivåns märke till nästa; fyllningen är hur långt reservatet räcker. */
+.ladder-rail { position: absolute; left: 13px; top: 32px; bottom: 0; width: 6px; background: #ffffff24; }
+.ladder-rail i { display: block; width: 100%; background: var(--accent); }
+.ladder-me { position: absolute; left: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--ink); border: 3px solid var(--accent); box-shadow: 0 1px 4px #0008; }
+.ladder-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 4px; }
+.ladder-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.ladder-status { margin-left: auto; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ladder li.on .ladder-status { color: var(--good); font-weight: 700; }
+.ladder-hint { display: block; color: var(--muted); }
+.ladder-hint::first-letter { text-transform: uppercase; }
+.ladder li.on .ladder-hint { color: var(--ink); }
+.ladder-animals { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.ladder-animals img { height: 52px; max-width: 45%; object-fit: contain; }
+.ladder-animals img.missing { filter: brightness(0); opacity: .55; }
+.ladder-secret { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 2px dashed var(--c); color: var(--c); font-size: 22px; font-weight: 700; }
+.ladder-here { align-self: flex-start; margin-top: 4px; padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: var(--fs-sm); font-weight: 700; }
+.resrules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .sizes { margin: 0; padding: 12px; border-radius: var(--radius); background: var(--card); }
 .sizes svg { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
 .sizes figcaption { display: flex; justify-content: center; gap: 18px; margin-top: 8px; font-size: var(--fs-sm); color: var(--muted); }

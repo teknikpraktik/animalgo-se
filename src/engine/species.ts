@@ -44,7 +44,7 @@ export interface Species {
     /** Bara i höglänt terräng (fjällen och de högre delarna av norra Dalarna och Värmland), se `geo/regions.ts`. */
     upland?: boolean;
     /** Lägsta reservatsnivå där arten kan finnas (fas 2.3). */
-    minLevel?: 0 | 1 | 2 | 3 | 4 | 5;
+    minLevel?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   };
   escape: Escape;
   /** Upptäcktsradie i gångtempo (m); multipliceras med tempofaktorn. */
@@ -159,14 +159,14 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     id: "lynx", rarity: "very_rare", escape: "run",
     habitat: { forest: 1, edge: 0.4, wetland: 0.2 },
     active: { dusk: 1, night: 0.6, dawn: 0.6, day: 0.1 },
-    needs: { minLevel: 4 },
+    needs: { minLevel: 5 },
     detectionM: 60, photoM: 35, skittish: 0.8, walkMps: 0.8, fleeMps: 8, heightM: 0.65, lifetimeS: L.rare,
   },
   wolf: {
     id: "wolf", rarity: "very_rare", escape: "run",
     habitat: { forest: 1, edge: 0.3, wetland: 0.3 },
     active: { dusk: 1, night: 0.6, dawn: 0.7, day: 0.1 },
-    needs: { minLevel: 4 },
+    needs: { minLevel: 6 },
     // 80 m igen (2026-12-25), som före fotoavståndet 20 m (då 57 m); blir 56 m efter EASE (0,7).
     detectionM: 80, photoM: 45, skittish: 0.8, walkMps: 1.2, fleeMps: 9, heightM: 0.8, lifetimeS: L.very_rare,
   },
@@ -174,7 +174,7 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     id: "brown_bear", rarity: "very_rare", escape: "run",
     habitat: { forest: 1, wetland: 0.4, edge: 0.3 },
     active: { day: 1, dusk: 1, dawn: 0.6, night: 0.1 },
-    needs: { minLevel: 5 },
+    needs: { minLevel: 6 },
     detectionM: 60, photoM: 45, skittish: 0.4, walkMps: 0.8, fleeMps: 6, heightM: 1.1, lifetimeS: L.very_rare,
   },
   white_tailed_eagle: {
@@ -212,7 +212,7 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     active: { dusk: 1, dawn: 1, night: 0.5, day: 0.3 },
     detectionM: 70, photoM: 40, skittish: 0.75, walkMps: 0.7, fleeMps: 8, heightM: 1.8, lifetimeS: L.uncommon,
   },
-  // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når nivå 6 (SECRET_RESERVE_M2, 500 ha sedan 2026-12-27).
+  // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når nivå 7 (SECRET_RESERVE_M2, 500 ha sedan 2026-12-27).
   // Lottas aldrig: finns inte i ALL_SPECIES. Lugn (motorn), aktiv dygnet runt i alla miljöer.
   // Sedan 2026-12-27 är det en ullhårig noshörning (Coelodonta antiquitatis; Per: "Noshörning ersätter"), inte en mammut. Id:t `mammoth`
   // är kvar så att sparade spel (inflyttade djur, observationer, foton, export) fungerar utan migrering; allt spelaren ser och hör är
@@ -236,9 +236,9 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
   brown_trout: fishSpecies("brown_trout", "uncommon", 0.4),
   // Per 2026-12-27: "flytta regnbågsöringen från hemlig fångst till ett gulddjur. flytta ner laxen till ett silverdjur." Laxen är
   // sällsynt (silver) utan reservatskrav; regnbågsöringen är mycket sällsynt (guld) och nappar, som de andra guldarterna, bara i ett
-  // reservat på minst nivå 4.
+  // reservat på minst nivå 5 (100 ha).
   salmon: fishSpecies("salmon", "rare", 0.8),
-  rainbow_trout: { ...fishSpecies("rainbow_trout", "very_rare", 0.5), needs: { minLevel: 4 } },
+  rainbow_trout: { ...fishSpecies("rainbow_trout", "very_rare", 0.5), needs: { minLevel: 5 } },
 };
 
 function fishSpecies(id: SpeciesId, rarity: Rarity, lengthM: number): Species {
@@ -327,7 +327,7 @@ export interface WeightContext {
   water: WaterContext;
   phase: DayPhase;
   /** Reservatsnivå på platsen (0 utanför reservat). */
-  level: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  level: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
   /** Platsen ligger i höglänt terräng (`geo/regions.ts`). */
   upland?: boolean;
   /** Klassvikter för nivån (fas 2.3); standard RARITY_WEIGHT. */
