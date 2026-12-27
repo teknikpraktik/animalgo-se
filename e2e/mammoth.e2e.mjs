@@ -2,7 +2,7 @@
 // (startsidan, hjälpen, Mina reservat, kartan, Mina djur), inflyttningen, kameran på 100, 50, 20 och 10 m, fotot och räknaren alla av alla + 1.
 // GPS:en är mockad som i walk.e2e.mjs (injektion med simulerad klocka). Skärmbilder till PR:en i e2e/out/mammoth.
 import { destPoint } from "./geo.mjs";
-import { setup, START } from "./lib.mjs";
+import { openStats, setup, START } from "./lib.mjs";
 /** Samlingens vanliga arter (ALL_SPECIES): 18 på land och 8 fiskar. */
 const TOTAL = 26;
 
@@ -79,8 +79,8 @@ try {
   await page.goto(base + "/fieldbook");
   await page.getByTestId("fb-secret").waitFor({ timeout: 10000 });
   check("Mina djur före: \"Hemligt djur\" och frågetecken", /Hemligt djur/.test(await page.getByTestId("fb-secret").innerText()));
-  const gem = await page.getByTestId("fb-secret").evaluate((el) => ({ gem: !!el.querySelector(".gem .fbsecret-q"), sparks: el.querySelectorAll(".spark").length, img: el.querySelectorAll("img").length, border: getComputedStyle(el).backgroundImage.includes("conic-gradient") }));
-  check("diamantrutan: slipad diamant med frågetecken, gnistor och skimrande kant, ingen bild", gem.gem && gem.sparks === 3 && gem.img === 0 && gem.border, JSON.stringify(gem));
+  const gem = await page.getByTestId("fb-secret").evaluate((el) => ({ gem: !!el.querySelector(".gem .fbsecret-q"), diamond: el.classList.contains("diamondcard") && getComputedStyle(el).borderTopColor === "rgb(200, 240, 255)", img: el.querySelectorAll("img").length }));
+  check("diamantrutan: slipad diamant med frågetecken, isblå kant, ingen bild", gem.gem && gem.diamond && gem.img === 0, JSON.stringify(gem));
   await noName("Mina djur");
   await page.screenshot({ path: `${OUT}/02-list-before.png`, fullPage: true });
 
@@ -203,7 +203,9 @@ try {
     for (const sp of ids) await repo.addObservation({ id: `t${k}`, profileId: pid, walkId: "w", animalId: `a${k}`, species: sp, photoId: `ph${k}`, stars: 1, distM: 10, tMs: Date.UTC(2026, 5, 2) + k++ * 1000, lat: 59.4, lon: 13.4 });
   });
   await page.goto(base + "/");
-  await page.getByTestId("stat-species").waitFor({ timeout: 10000 });
+  // Promenaden är gammal enligt den simulerade klockan: appen frågar först om den ska fortsätta eller avslutas.
+  await page.getByTestId("stale-end").click({ timeout: 10000 });
+  await openStats(page);
   const stat = await page.getByTestId("stat-species").innerText();
   check(`startsidan: ${TOTAL}/${TOTAL} + 1`, new RegExp(`^${TOTAL}/${TOTAL}\\s*\\+1`).test(stat.trim()), stat.replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/10-home-all.png` });

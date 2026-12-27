@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
+import { PALETTE } from "@/config/palette";
 import { NetScene, drawCover, fishSwimSrc } from "./netScene";
 import { audio } from "./audio";
 import { reducedMotion } from "./motion";
@@ -110,7 +112,7 @@ export function NetView(props: {
         <strong className="fish-weight" data-testid="fish-weight" data-weight={props.weightG}>{formatWeight(props.weightG, lang)}</strong>
         {o && <span className={`fish-pb ${o.kind}`} data-testid="fish-pb" data-pb={o.kind}>
           {o.kind === "first" ? t("fishing.pb.first") : o.kind === "normal" ? t("fishing.pb.normal", { w: formatWeight(o.bestG, lang) }) : <>
-            <b>{t("fishing.pb.record")}</b>
+            <b><Icon name="record" />{t("fishing.pb.record")}</b>
             {o.previousG != null && <span className="pb-prev">{t("fishing.pb.previous", { w: formatWeight(o.previousG, lang) })} · {t("fishing.pb.gain", { w: formatWeight(o.weightG - o.previousG, lang) })}</span>}
           </>}
         </span>}
@@ -118,11 +120,11 @@ export function NetView(props: {
       {!releasing && (
         <div className="fish-net-actions">
           <button className="iconbtn fish-net-photo" onClick={photo} disabled={photoTaken} aria-label={t("fishing.photo")} data-testid="fish-photo">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="12" cy="13.2" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
+            <Icon name="camera" />
           </button>
           <button className="btn fish-release" onClick={release} data-testid="fish-release" aria-label={t("fishing.releaseBtn")}>
             {/* Fisken som simmar ut ur håven: symbolen räcker för barnen. */}
-            <svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true"><path d="M3 12c4-5 10-6 15-3l6-4v14l-6-4c-5 3-11 2-15-3z" fill="currentColor" /><circle cx="8" cy="11" r="1.3" fill="#1f5d2b" /><path d="M2 21c3-2 6-2 9 0s6 2 9 0 6-2 9 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            <svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true"><path d="M3 12c4-5 10-6 15-3l6-4v14l-6-4c-5 3-11 2-15-3z" fill="currentColor" /><circle cx="8" cy="11" r="1.3" fill={PALETTE.lake} /><path d="M2 21c3-2 6-2 9 0s6 2 9 0 6-2 9 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
             <span>{t("fishing.releaseBtn")}</span>
           </button>
         </div>

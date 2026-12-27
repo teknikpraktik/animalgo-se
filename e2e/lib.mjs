@@ -25,6 +25,12 @@ export async function mockOpenFreeMap(ctx) {
   await ctx.route("https://s3.amazonaws.com/elevation-tiles-prod/**", (route) => route.fulfill({ status: 204, body: "" }));
 }
 
+/** Spelarens siffror (arter, individer, största reservatet, promenerat) ligger i dialogen under spelarens namn på startsidan. */
+export async function openStats(page) {
+  await page.getByTestId("profile-chip").click({ timeout: 10000 });
+  await page.getByTestId("stats").waitFor({ timeout: 10000 });
+}
+
 export async function setup({ out, geolocation = START, init } = {}) {
   const server = await serve(Number(process.env.PORT ?? 3100));
   const base = process.env.BASE_URL ?? `http://localhost:${server.address().port}`;
@@ -33,7 +39,7 @@ export async function setup({ out, geolocation = START, init } = {}) {
     executablePath: process.env.CHROMIUM_PATH ?? "/opt/pw-browsers/chromium",
     args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, permissions: ["geolocation", "camera", "accelerometer", "gyroscope", "magnetometer"], geolocation, locale: "sv-SE" });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.E2E_DSF ?? 1), isMobile: true, hasTouch: true, permissions: ["geolocation", "camera", "accelerometer", "gyroscope", "magnetometer"], geolocation, locale: "sv-SE" });
   await mockOpenFreeMap(ctx);
   if (init) await ctx.addInitScript(init);
   // E2E_IOS_PWA=1: kör samma flöden med iOS PWA-reglerna (html.ios-pwa, body bär scrollningen) påtvingade, för regressionstest av dem.

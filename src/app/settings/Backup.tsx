@@ -72,7 +72,7 @@ export function Backup() {
   const replaceTarget = pending ? v.profiles.find((x) => x.id === pending.data.profile.id) ?? v.profile : null;
 
   return (
-    <section className="card form" data-testid="settings-backup">
+    <section className="form section" data-testid="settings-backup">
       <h3>{t("backup.title")}</h3>
       <p className="warn-text">{t("backup.warning")}</p>
       <p className="muted">{t("backup.storage", { used: mb(info.used), quota: mb(info.quota) })} · {t("backup.persisted", { state: info.persisted == null ? "–" : info.persisted ? t("field.yes") : t("field.no") })}</p>

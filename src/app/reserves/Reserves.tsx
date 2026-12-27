@@ -6,12 +6,15 @@ import { LEVELS, MAX_LEVEL, levelForArea, toNextLevelM2 } from "@/engine/levels"
 import type { Reserve } from "@/geo/reserves/reserves";
 import { PageHeader } from "../_client/Modal";
 import { useLang, useT } from "../_client/i18n";
-import { useWalkView } from "../_client/SessionProvider";
+import { useSession, useWalkView } from "../_client/SessionProvider";
+import { animalManifest, type AnimalManifest } from "../_client/animalImages";
+import { LEVEL_COLOR } from "@/config/palette";
+import { pointInPolygon } from "@/geo/geometry";
+import { totalWalkedM } from "@/play/session";
+import { Repo, type Observation } from "@/storage/repo";
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
 const MINS = LEVELS.minAreaM2 as readonly number[];
-/** Samma färger som reservaten på kartan (GameMap), nivå 0–6. Nivå 6 är diamant. */
-export const LEVEL_COLOR = ["#b4f57c", "#a6f06c", "#8fe85a", "#ffd84a", "#ffc94a", "#ffb347", "#c8f0ff"] as const;
 /** En fotbollsplan, 105 × 68 m. */
 const PITCH_M: [number, number] = [105, 68];
 
@@ -78,12 +81,12 @@ function SizeSquares({ m2 }: { m2: number }) {
         {/* Från nedre vänstra hörnet: största först, så att de mindre hamnar ovanpå. */}
         {[...MINS].reverse().map((min, j) => {
           const n = MINS.length - j, s = side(min);
-          return <rect key={n} x={0} y={100 - s} width={s} height={s} fill="#00000030" stroke={LEVEL_COLOR[n]} strokeWidth={0.8} />;
+          return <rect key={n} x={0} y={100 - s} width={s} height={s} fill={LEVEL_COLOR[n]} fillOpacity={0.1} stroke={LEVEL_COLOR[n]} strokeWidth={0.8} />;
         })}
-        {m2 > 0 && <rect x={0} y={100 - me} width={me} height={me} fill="var(--accent)" fillOpacity={0.5} stroke="var(--accent)" strokeWidth={0.6} data-testid="size-me" />}
+        {m2 > 0 && <rect x={0} y={100 - me} width={me} height={me} fill="var(--berry)" fillOpacity={0.45} stroke="var(--berry-deep)" strokeWidth={0.6} data-testid="size-me" />}
         {MINS.map((min, i) => {
           const n = i + 1, s = side(min);
-          return <text key={n} x={s - 1.6} y={100 - s + 5.6} textAnchor="end" fill={LEVEL_COLOR[n]} stroke="#1f231c" strokeWidth={0.5} paintOrder="stroke" fontSize={n === 1 ? 4.5 : 5.2} fontWeight={700}>{n}</text>;
+          return <text key={n} x={s - 1.6} y={100 - s + 5.6} textAnchor="end" fill={LEVEL_COLOR[n]} stroke="var(--paper)" strokeWidth={0.9} paintOrder="stroke" fontSize={n === 1 ? 4.5 : 5.2} fontWeight={700}>{n}</text>;
         })}
         <g transform={`translate(${side(MINS[0]) + 2} ${100 - 1.6 - PITCH_M[1] * u})`}>
           <rect width={PITCH_M[0] * u} height={PITCH_M[1] * u} fill="#3f8f3a" stroke="#fff" strokeWidth={0.35} />
@@ -121,30 +124,59 @@ export function ReservesPage() {
   const level = levelForArea(m2);
   const left = toNextLevelM2(m2);
 
+  const km = (totalWalkedM(v ?? { walkedM: 0, walk: null }) / 1000).toLocaleString(lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  // Arterna spelaren har fotograferat inne i det valda reservatet, det senaste först (visning; påverkar inga regler).
+  const ctx = useSession();
+  const profileId = v?.profile?.id;
+  const [obs, setObs] = useState<Observation[]>([]);
+  const [manifest, setManifest] = useState<AnimalManifest | null>(null);
+  useEffect(() => { void animalManifest().then(setManifest); }, []);
+  useEffect(() => { if (ctx?.db && profileId) void new Repo(ctx.db).observations(profileId).then(setObs); }, [ctx?.db, profileId]);
+  const residents = useMemo(() => {
+    if (!cur) return [];
+    return [...new Set([...obs].sort((a, b) => b.tMs - a.tMs).filter((o) => cur.rings[0] && pointInPolygon(o, cur.rings[0])).map((o) => o.species))];
+  }, [obs, cur]);
+
   return (
     <main className="page">
       <PageHeader title={t("reserves.title")} />
       <div className="pagebody">
-        <div className="card fbhead reshead" data-testid="reserves-head" style={{ backgroundImage: "linear-gradient(rgba(20,24,18,.55), rgba(20,24,18,.85)), url(/backgrounds/forest-path.webp)" }}>
+        {/* Fjällen ur startsidans illustration: reservatet är en plats i samma värld. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <div className="reshero" aria-hidden="true"><img className="reshero-art" src="/brand/fjall-1.webp" alt="" /></div>
+        <header className="reshead" data-testid="reserves-head">
           {cur ? (
             <>
-              <p className="muted">{t("reserves.reserveName", { n: curIdx + 1 })}{sorted.length > 1 && curIdx === 0 ? ` · ${t("reserves.largest")}` : ""}</p>
-              <h3 data-testid="reserves-size">{fmtHa(m2)} ha</h3>
-              <p data-testid="reserves-level">{level > 0 ? <b style={{ color: LEVEL_COLOR[level] }}>{t("reserves.level", { level })}</b> : <b>{t("reserves.level0")}</b>}{level > 0 && <span className="muted"> · {t(`walk.levelHint.${level as 1 | 2 | 3 | 4 | 5}`)}</span>}</p>
+              <p>{t("reserves.reserveName", { n: curIdx + 1 })}{sorted.length > 1 && curIdx === 0 ? ` · ${t("reserves.largest")}` : ""}</p>
+              <h2 data-testid="reserves-size">{fmtHa(m2)} ha</h2>
+              <p data-testid="reserves-level"><span className="reslevel" style={{ ["--c" as string]: LEVEL_COLOR[level] }}>{level > 0 ? t("reserves.level", { level }) : t("reserves.level0")}</span>{level > 0 && <span className="muted"> {t(`walk.levelHint.${level as 1 | 2 | 3 | 4 | 5}`)}</span>}</p>
             </>
           ) : (
             <>
-              <h3>{t("reserves.noneTitle")}</h3>
-              <p className="muted" data-testid="reserves-empty">{t("reserves.none")}</p>
+              <h2 className="reshead-none">{t("reserves.noneTitle")}</h2>
+              <p data-testid="reserves-empty">{t("reserves.none")}</p>
             </>
           )}
           <LevelLadder m2={m2} />
-          <p className="muted small" data-testid="reserves-next">
+          <p className="muted" data-testid="reserves-next">
             {left == null ? t("reserves.max") : t("reserves.next", { ha: fmtHa(left), level: level + 1, hint: t(`walk.levelHint.${(level + 1) as 1 | 2 | 3 | 4 | 5 | 6}`) })}
           </p>
-        </div>
+        </header>
+        {residents.length > 0 && (
+          <section>
+            <h3>{t("reserves.animals")}</h3>
+            <ul className="resanimals" data-testid="reserves-animals">
+              {residents.map((sp) => {
+                const img = manifest?.species[sp]?.views.side.calm.src;
+                // eslint-disable-next-line @next/next/no-img-element
+                return <li key={sp}>{img && <img src={img} alt="" />}{t(`species.${sp}`)}</li>;
+              })}
+            </ul>
+          </section>
+        )}
         <SizeSquares m2={m2} />
-        <p className="muted small">{t("reserves.explain")}</p>
+        <p className="muted">{t("reserves.explain")}</p>
+        <p className="muted" data-testid="reserves-walked">{t("reserves.walked", { km })}</p>
         {sorted.length > 0 && (
           <>
             <div className="fbmap" data-testid="reserves-map">
@@ -157,7 +189,7 @@ export function ReservesPage() {
                   <button key={r.id} className={`fbreserve ${cur?.id === r.id ? "on" : ""}`} onClick={() => setSel(r.id)} data-testid="reserve-row" aria-pressed={cur?.id === r.id}>
                     <span className="resrow"><b>{t("reserves.reserveName", { n: i + 1 })}</b><span className="reslevel" style={{ ["--c" as string]: LEVEL_COLOR[l] }}>{l > 0 ? t("reserves.levelShort", { level: l }) : "–"}</span></span>
                     <span>{fmtHa(r.areaM2)} ha · {new Date(r.createdAt).toLocaleDateString(lang === "en" ? "en-GB" : "sv-SE", { day: "numeric", month: "short", year: "numeric" })}</span>
-                    <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${(ladderPos(r.areaM2) / MAX_LEVEL) * 100}%`, background: LEVEL_COLOR[l] }} /></span>
+                    <span className="meter" aria-hidden="true"><i style={{ width: `${(ladderPos(r.areaM2) / MAX_LEVEL) * 100}%`, background: LEVEL_COLOR[l] }} /></span>
                   </button>
                 );
               })}

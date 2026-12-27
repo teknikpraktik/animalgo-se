@@ -45,7 +45,7 @@ try {
   await page.goto(base + "/");
   await page.getByTestId("profile-chip").waitFor();
   check("startsidan på engelska med Alva", /Profile: Alva/.test(await page.getByTestId("profile-chip").getAttribute("aria-label")));
-  check("engelska: produktnamnet är Animal Go och knapparna Let’s Go! och My Animals (med tassikon)", (await page.locator("h1.title").innerText()).trim() === "ANIMAL GO" && (await page.getByTestId("home-start").innerText()).includes("Let’s Go!") && (await page.getByTestId("home-fieldbook").innerText()).includes("My Animals") && (await page.getByTestId("home-fieldbook").locator("svg ellipse").count()) > 0);
+  check("engelska: produktnamnet är Animal Go och knapparna Explore och My Animals (med tassikon)", (await page.locator("h1.title").innerText()).trim().replace(/\s+/g, " ") === "Animal Go" && (await page.getByTestId("home-start").innerText()).includes("Explore") && (await page.getByTestId("home-fieldbook").innerText()).includes("My Animals") && (await page.getByTestId("home-fieldbook").locator("svg ellipse").count()) > 0);
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
   check("engelska: sidrubriken heter My Animals", (await page.locator("h1").first().innerText()).trim() === "My Animals");

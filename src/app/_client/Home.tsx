@@ -10,6 +10,7 @@ import { versionLabel } from "./build";
 import { ALL_SPECIES, SPECIES, isSecret } from "@/engine/species";
 import { plural } from "@/i18n";
 import { MEDAL } from "@/config/medals";
+import { BookDrawing, Icon, IslandDrawing, Medal } from "./icons";
 import { LEVELS } from "@/engine/levels";
 import { audio } from "./audio";
 import { mapCompass } from "./mapCompass";
@@ -19,34 +20,26 @@ import { Modal } from "./Modal";
 import { useSession, useWalkView } from "./SessionProvider";
 import { totalWalkedM } from "@/play/session";
 
-/** Startsidans bakgrund (Per, 2026-12-04: skogsstigen med djuren). Fler namn här ger en bild per dag. */
-export const HOME_BACKGROUNDS = ["forest-path"] as const;
+/**
+ * Startsidans illustration (docs/DESIGN.md). Ett eget namn per version, så att en uppdaterad app alltid hämtar den nya bilden. Breda
+ * skärmar använder samma stående bild som vänstersida i ett uppslag; en egen liggande illustration läggs till som en `source` med `media`.
+ */
+export const HOME_ART = { avif: "/brand/hem-1.avif", webp: "/brand/hem-1.webp", width: 862, height: 1824 } as const;
 
-/** Startsidans bakgrund för dagens datum. */
-export function homeBackground(tMs: number): string {
-  const day = Math.floor(tMs / 86_400_000);
-  return `/backgrounds/${HOME_BACKGROUNDS[day % HOME_BACKGROUNDS.length]}.webp`;
-}
+/** Titelns bokstäver sitter lite ojämnt, som handsatta: lutning i grader och förskjutning i em. */
+const TITLE: { ch: string; rot: number; dy: number }[][] = [
+  [["A", -3, 0], ["n", 2, .015], ["i", -2, -.01], ["m", 1.5, .015], ["a", -2, 0], ["l", 3, -.015]],
+  [["G", -4, 0], ["o", 4, .02]],
+].map((line) => line.map(([ch, rot, dy]) => ({ ch: ch as string, rot: rot as number, dy: dy as number })));
 
 /** En promenad som varit inaktiv längre än så här frågas om när appen öppnas (fortsätta eller avsluta), i stället för att öppnas direkt. */
 export const STALE_WALK_MS = 3 * 3_600_000;
 /** Bara första gången startsidan visas efter att appen öppnats: en pågående promenad öppnas då direkt (inte när man går hit från kartan). */
 let launchHandled = false;
 
-/** Små ikoner för startsidan (streck i textens färg). */
-const Icon = {
-  help: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="12" cy="16.9" r="1.1" fill="currentColor" /></svg>,
-  // Exakt symmetriskt kring mitten (12, 12): åtta lika tänder och navet som egen cirkel (Per: det gamla kugghjulet var snett).
-  gear: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M19.26 10.59 L21.53 10.83 L21.53 13.17 L19.26 13.41 L18.13 16.14 L19.56 17.91 L17.91 19.56 L16.14 18.13 L13.41 19.26 L13.17 21.53 L10.83 21.53 L10.59 19.26 L7.86 18.13 L6.09 19.56 L4.44 17.91 L5.87 16.14 L4.74 13.41 L2.47 13.17 L2.47 10.83 L4.74 10.59 L5.87 7.86 L4.44 6.09 L6.09 4.44 L7.86 5.87 L10.59 4.74 L10.83 2.47 L13.17 2.47 L13.41 4.74 L16.14 5.87 L17.91 4.44 L19.56 6.09 L18.13 7.86 Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><circle cx="12" cy="12" r="3.3" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>,
-  chevron: <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  paw: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="15.6" rx="4.6" ry="3.9" /><ellipse cx="6.4" cy="9.4" rx="1.9" ry="2.4" /><ellipse cx="10" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="14" cy="6.4" rx="1.9" ry="2.5" /><ellipse cx="17.6" cy="9.4" rx="1.9" ry="2.4" /></g></svg>,
-  tree: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 6.5 10.5h3L5.5 16h5v4.5h3V16h5l-4-5.5h3Z" fill="currentColor" /></svg>,
-  compass: <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.9" /><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1Z" fill="currentColor" /></svg>,
-};
-
 /**
- * Startskärmen (fälttest 2, ny startsida): toppfält med spelare, hjälp och inställningar; logotypen och "Hur vild är du?"; två kort för
- * artsamlingen och reservatsytan; Nu kör vi!; Mina djur. Inga poäng: upptäckten är belöningen.
+ * Startsidan: illustrationen bär sidan. Överst vem som spelar, hjälp och inställningar; titeln på himlen; Utforska och de två platserna
+ * Mina djur och Mina reservat i vattnet. Siffrorna finns under spelarens namn och på sina egna sidor. Inga poäng: upptäckten är belöningen.
  */
 export function Home() {
   const t = useT();
@@ -59,9 +52,7 @@ export function Home() {
   const [picker, setPicker] = useState(false);
   const [howto, setHowto] = useState(false);
   const { setLang } = useLang();
-  const [bg, setBg] = useState<string | null>(null);
-  // Bakgrund efter solens läge (mitt i Sverige; platsen är okänd på startsidan). Sätts efter hydreringen så att serverns HTML är densamma.
-  useEffect(() => { setBg(homeBackground(Date.now())); }, []);
+  const [install, setInstall] = useState(false);
   const canInstall = useSyncExternalStore(installPrompt.subscribe, installPrompt.available, () => false);
   useEffect(() => { setStandalone(isStandalone()); setIos(isIos()); }, []);
 
@@ -103,62 +94,43 @@ export function Home() {
   const km = (totalWalkedM(v ?? { walkedM: 0, walk: null }) / 1000).toLocaleString(v?.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   return (
     <main className="home">
-      {/* Bakgrundsbilden täcker hela skärmen (eget fast lager). Överst och i mitten är skogen orörd; nedåt mörknar den för läsbarheten. */}
-      <div className="homebg" aria-hidden="true" style={bg ? { backgroundImage: `linear-gradient(rgba(20,24,18,.5), rgba(20,24,18,0) calc(var(--safe-top) + 36px)), linear-gradient(rgba(31,35,28,0) 42%, rgba(31,35,28,.55) 60%, rgba(31,35,28,.9) 78%, #1f231c 94%), url(${bg})` } : undefined} />
+      <picture className="home-art">
+        <source srcSet={HOME_ART.avif} type="image/avif" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={HOME_ART.webp} width={HOME_ART.width} height={HOME_ART.height} alt="" fetchPriority="high" />
+      </picture>
       <div className="hometop">
-        {v?.profile ? (
+        {v?.profile && (
           <button className="homeprofile" onClick={() => setPicker(true)} data-testid="profile-chip" aria-label={t("home.profile", { name: v.profile.name })} aria-haspopup="dialog">
             <span className="avatar" aria-hidden="true">{v.profile.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span>
             <span className="name">{v.profile.name}</span>
-            {Icon.chevron}
           </button>
-        ) : <span />}
-        <div className="hometop-icons">
-          <button className="iconlink" onClick={() => setHowto(true)} data-testid="howto" aria-label={t("howto.link")}>{Icon.help}</button>
-          <Link className="iconlink" href="/settings" data-testid="home-settings" aria-label={t("home.settings")}>{Icon.gear}</Link>
-        </div>
+        )}
+        <span className="spacer" />
+        {!standalone && <button className="homeinstall" onClick={() => setInstall(true)} data-testid="install" aria-haspopup="dialog"><Icon name="install" />{t("install.button")}</button>}
+        <button className="iconlink" onClick={() => setHowto(true)} data-testid="howto" aria-label={t("howto.link")}><Icon name="help" /></button>
+        <Link className="iconlink" href="/settings" data-testid="home-settings" aria-label={t("home.settings")}><Icon name="gear" /></Link>
       </div>
-      <header className="homehead">
-        <h1 className="title">{t("app.name")}</h1>
-      </header>
+      <h1 className="title" aria-label={t("app.name")}>
+        {TITLE.map((line, i) => (
+          <span key={i} className="title-line" aria-hidden="true">
+            {line.map((l, j) => <span key={j} style={{ transform: `translateY(${l.dy}em) rotate(${l.rot}deg)` }}>{l.ch}</span>)}
+          </span>
+        ))}
+      </h1>
       <section className="homebottom">
-        {!standalone && (
-          <div className="card install" data-testid="install">
-            <h3>{t("install.title")}</h3>
-            <p className="muted">{ios ? t("install.ios") : t("install.android")}</p>
-            {canInstall && <button className="btn primary wide" onClick={() => void installPrompt.show()}>{t("install.button")}</button>}
-          </div>
-        )}
-        {v && v.storage === "ok" && (
-          <div className="homecards" data-testid="stats">
-            <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total, individuals: individualsText }) + (secretFound ? ` ${secretsFound > 1 ? t("fieldbook.secretPlusN", { n: secretsFound }) : t("fieldbook.secretPlus")}` : "")}>
-              <span className="homecard-icon" aria-hidden="true">{Icon.paw}</span>
-              <b aria-hidden="true">{found}/{total}{secretFound && <> <span className="plus-secret" data-testid="stat-plus">+{secretsFound}</span></>}</b>
-              <span className="homecard-label" aria-hidden="true">{t("home.statSpecies")}</span>
-              <span className="homecard-sub" aria-hidden="true" data-testid="stat-individuals">{individualsText}</span>
-              <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
-            </Link>
-            <Link className="homecard" href="/reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha, km, level: bigLevel })}>
-              <span className="homecard-icon" aria-hidden="true">{Icon.tree}</span>
-              <b aria-hidden="true">{ha} ha</b>
-              <span className="homecard-label" aria-hidden="true">{t("home.statReserve")}</span>
-              <span className="homecard-sub" aria-hidden="true" data-testid="stat-walked">{t("home.walked", { km })}</span>
-              <span className="homecard-bar" aria-hidden="true"><i style={{ width: `${(ladderPos(bigM2) / MAX_LEVEL) * 100}%` }} /></span>
-            </Link>
-          </div>
-        )}
         {going && v?.walk ? (
-          <div className="card walkcard" data-testid="walk-active">
-            <p>{t("home.walkActive", { km: (v.walk.distanceM / 1000).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 }), min: Math.max(0, Math.round((Date.now() - v.walk.startedAt) / 60_000)) })}</p>
-            <button className="btn primary wide homego" onClick={() => { audio.unlock(); void mapCompass.requestPermission(); router.push("/walk"); }} data-testid="home-start">{Icon.compass}{t("home.toWalk")}</button>
-          </div>
+          <button className="btn primary homego" onClick={() => { audio.unlock(); void mapCompass.requestPermission(); router.push("/walk"); }} data-testid="home-start">
+            {t("home.toWalk")}
+            <small data-testid="walk-active">{t("home.walkActive", { km: (v.walk.distanceM / 1000).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: 1 }), min: Math.max(0, Math.round((Date.now() - v.walk.startedAt) / 60_000)) })}</small>
+          </button>
         ) : (
-          <button className="btn primary homego" onClick={start} disabled={!ctx} data-testid="home-start">{Icon.compass}{t("home.startWalk")}</button>
+          <button className="btn primary homego" onClick={start} disabled={!ctx} data-testid="home-start">{t("home.startWalk")}</button>
         )}
-        <div className="homerow">
-          <Link className="btn homebook" href="/fieldbook" data-testid="home-fieldbook">{Icon.paw}{t("home.fieldbook")}</Link>
-          <Link className="btn homebook" href="/reserves" data-testid="home-reserves">{Icon.tree}{t("home.reserves")}</Link>
-        </div>
+        <nav className="homenav">
+          <Link href="/fieldbook" data-testid="home-fieldbook"><BookDrawing />{t("home.fieldbook")}</Link>
+          <Link href="/reserves" data-testid="home-reserves"><IslandDrawing />{t("home.reserves")}</Link>
+        </nav>
       </section>
       {stale && v?.walk && (
         <Modal title={t("home.staleTitle", { when: new Date(v.lastActiveAtMs ?? v.walk.startedAt).toLocaleString(v.profile?.lang === "en" ? "en-GB" : "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) })} actions={<>
@@ -181,7 +153,7 @@ export function Home() {
               {/* En rad per metall, med antalet arter (två klasser delar silver). */}
               {(["common", "uncommon", "very_rare"] as const).map((r) => {
                 const medal = MEDAL[r], n = ALL_SPECIES.filter((id) => MEDAL[SPECIES[id].rarity] === medal).length;
-                return <tr key={medal}><td><span className={`medal m-${r}`} aria-hidden="true" />{t(`medal.help.${medal as "bronze" | "silver" | "gold"}`)}</td><td>{t("howto.progress.speciesN", { n })}</td></tr>;
+                return <tr key={medal}><td><Medal rarity={r} />{t(`medal.help.${medal as "bronze" | "silver" | "gold"}`)}</td><td>{t("howto.progress.speciesN", { n })}</td></tr>;
               })}
             </tbody></table>
             <p>{t("howto.progress.levels")}</p>
@@ -195,21 +167,50 @@ export function Home() {
       )}
       {picker && v && (
         <Modal title={t("home.switchProfile")} onClose={() => setPicker(false)} actions={<Link className="btn" href="/settings">{t("home.manageProfiles")}</Link>}>
-          {v.profiles.map((x) => (
-            <button key={x.id} className={`btn wide ${x.id === v.profile?.id ? "on" : ""}`} style={{ marginBottom: 8 }}
-              onClick={async () => {
-                // Under en promenad: den pausas och sparas (och fortsätter när man byter tillbaka).
-                if (ctx && x.id !== v.profile?.id && (v.stage !== "walking" || confirm(t("settings.switchWhileWalking")))) { if (await ctx.session.switchProfile(x.id)) setLang(x.lang); }
-                setPicker(false);
-              }}>{x.name}</button>
-          ))}
+          {v.storage === "ok" && (
+            <div className="homecards" data-testid="stats">
+              <Link className="homecard" href="/fieldbook" data-testid="stat-species" aria-label={t("home.statSpeciesAria", { found, total, individuals: individualsText }) + (secretFound ? ` ${secretsFound > 1 ? t("fieldbook.secretPlusN", { n: secretsFound }) : t("fieldbook.secretPlus")}` : "")}>
+                <b aria-hidden="true">{found}/{total}{secretFound && <> <span className="plus-secret" data-testid="stat-plus">+{secretsFound}</span></>}</b>
+                <span className="homecard-label" aria-hidden="true">{t("home.statSpecies")}</span>
+                <span className="homecard-sub" aria-hidden="true" data-testid="stat-individuals">{individualsText}</span>
+                <span className="meter" aria-hidden="true"><i style={{ width: `${Math.round((found / total) * 100)}%` }} /></span>
+              </Link>
+              <Link className="homecard" href="/reserves" data-testid="stat-reserves" aria-label={t("home.statReserveAria", { ha, km, level: bigLevel })}>
+                <b aria-hidden="true">{ha} ha</b>
+                <span className="homecard-label" aria-hidden="true">{t("home.statReserve")}</span>
+                <span className="homecard-sub" aria-hidden="true" data-testid="stat-walked">{t("home.walked", { km })}</span>
+                <span className="meter" aria-hidden="true"><i style={{ width: `${(ladderPos(bigM2) / MAX_LEVEL) * 100}%` }} /></span>
+              </Link>
+            </div>
+          )}
+          <ul className="playerlist">
+            {v.profiles.map((x) => (
+              <li key={x.id}><button className={`playerrow ${x.id === v.profile?.id ? "on" : ""}`} aria-pressed={x.id === v.profile?.id}
+                onClick={async () => {
+                  // Under en promenad: den pausas och sparas (och fortsätter när man byter tillbaka).
+                  if (ctx && x.id !== v.profile?.id && (v.stage !== "walking" || confirm(t("settings.switchWhileWalking")))) { if (await ctx.session.switchProfile(x.id)) setLang(x.lang); }
+                  setPicker(false);
+                }}><span className="avatar" aria-hidden="true">{x.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span><span className="pname">{x.name}</span>{x.id === v.profile?.id && <Icon name="check" />}</button></li>
+            ))}
+          </ul>
+        </Modal>
+      )}
+      {install && (
+        <Modal title={t("install.title")} onClose={() => setInstall(false)} actions={canInstall
+          ? <button className="btn primary" onClick={() => { setInstall(false); void installPrompt.show(); }}>{t("install.button")}</button>
+          : <button className="btn primary" onClick={() => setInstall(false)}>{t("common.ok")}</button>}>
+          <div className="installbody">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/utter-1-180.png" width={88} height={88} alt="" />
+            <p>{ios ? t("install.ios") : t("install.android")}</p>
+          </div>
         </Modal>
       )}
       {warn && (
         <Modal title={t("install.browserTitle")} onClose={() => setWarn(false)} actions={<>
           <button className="btn" onClick={() => void go()} data-testid="play-anyway">{t("install.playAnyway")}</button>
           {canInstall ? <button className="btn primary" onClick={() => { setWarn(false); void installPrompt.show(); }}>{t("install.button")}</button>
-            : <button className="btn primary" onClick={() => setWarn(false)}>{t("install.how")}</button>}
+            : <button className="btn primary" onClick={() => { setWarn(false); setInstall(true); }}>{t("install.how")}</button>}
         </>}><p>{t("install.browserBody")}</p><p className="muted">{ios ? t("install.ios") : t("install.android")}</p></Modal>
       )}
     </main>

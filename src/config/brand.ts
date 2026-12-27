@@ -1,16 +1,18 @@
 /**
  * Produktens publika namn och varumärkestexter, på ett ställe.
  *
- * Skrivregler: Animal Go i löpande text på båda språken; logotypen visar namnet i versaler (CSS). Interna identifierare (databasnamn, lagringsnycklar, exportformat, världsnyckel, cachenamn, paketnamn)
+ * Skrivregler: Animal Go, med gemener, både i titeln och i löpande text på båda språken. Interna identifierare (databasnamn, lagringsnycklar, exportformat, världsnyckel, cachenamn, paketnamn)
  * använder "animal-go". Databasnamnet, lagringsnycklarna, exportformatet och världsnyckeln bär spelarnas data och den delade världen: byt dem inte när det väl finns spelare.
  */
 export const BRAND = {
-  /** Logotyp, appnamn, ikonnamn på hemskärmen. */
+  /** Titel, appnamn, ikonnamn på hemskärmen. */
   name: "Animal Go",
   /** I löpande svensk text. */
   prose: { sv: "Animal Go", en: "Animal Go" },
   /** Webbläsarens titel. */
   title: "Animal Go – Wildlife Adventure",
+  /** Produktionens adress (delningsbildens adress måste vara fullständig). */
+  url: "https://animalgo-se.vercel.app",
   /** Kort beskrivning (manifest, metadata, delning). */
   description: "Upptäck och fotografera vilda djur där du går, och skapa egna naturreservat genom att gå slutna slingor.",
 } as const;

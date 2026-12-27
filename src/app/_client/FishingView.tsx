@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
 import { CrankMeter, FISH_GAME, FISH_RULES, fishDone, fishInput, fishStep, initialFish, type FishPhase, type FishRules, type FishState } from "@/play/fishingGame";
 import { wrap180 } from "@/sensors/heading";
 import { drawWeightG, recordOutcome, sizeFactor, visualSize, type CatchRecordOutcome, type FishRecord } from "@/engine/fishWeight";
@@ -361,7 +362,7 @@ export function FishingView(props: {
       <div className="cam-top">
         {phase === "aim" && props.textHelp && <span className="chip" data-testid="fish-aim">{t("fishing.aim")}</span>}
         {(phase === "float" || phase === "bite" || phase === "fight") && <span className="chip" data-testid="fish-line">{t("fishing.line", { m: ui.lineM })}</span>}
-        {camOk === false && <span className="chip warn">{t("fishing.noCamera")}</span>}
+        {camOk === false && phase !== "landed" && <span className="chip warn">{t("fishing.noCamera")}</span>}
       </div>
       {/* Sensorstyrning (valfri): flötet ligger kvar på vattnet när man vrider telefonen. Frågar om sensorerna först när man slår på den. */}
       {sensor.available && !done && (
@@ -425,7 +426,7 @@ export function FishingView(props: {
         </div>
       )}
       <div className="cam-bottom fish-bottom">
-        <button className="xbtn" onClick={close} aria-label={t("fishing.close")} data-testid="fish-close">✕</button>
+        <button className="xbtn" onClick={close} aria-label={t("fishing.close")} data-testid="fish-close"><Icon name="close" /></button>
       </div>
     </div>
   );

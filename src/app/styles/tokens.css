@@ -1,0 +1,99 @@
+/*
+ * Animal Go – designsystemets grundvärden (docs/DESIGN.md). Färger, typografi, mått och tider sätts bara här.
+ *
+ * Två material bär hela spelet:
+ *   natt    – världen: startsidan, kartans kontroller, kameran och fisket. Mörkt blåbär med månskensvit text.
+ *   papper  – boken: album, reservat, inställningar och alla dialoger. Ljust papper med mörkblå text.
+ * Komponenterna använder bara de semantiska variablerna, så att samma knapp fungerar på båda.
+ */
+@font-face {
+  font-family: "Fraunces"; src: url("/fonts/fraunces-soft-latin-1.woff2") format("woff2");
+  font-weight: 600 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Nunito Sans"; src: url("/fonts/nunito-sans-latin-1.woff2") format("woff2");
+  font-weight: 400 800; font-style: normal; font-display: swap;
+}
+
+:root {
+  /* --- Paletten (råa färger; används inte direkt i komponenter) --- */
+  --blueberry: #211b50;      /* blåbärsnatt */
+  --blueberry-deep: #171240; /* skuggad blåbärsnatt */
+  --midnight: #152d52;       /* midnattsblått */
+  --dusk: #5065ac;           /* skymningsblått */
+  --lake: #85d5d5;           /* sjöglas */
+  --lake-deep: #1c6a73;      /* sjöglas som text och kant på papper (6,1:1) */
+  --berry: #fa788a;          /* smultron */
+  --berry-deep: #b83f63;     /* mörkt hallon */
+  --berry-ink: #a02f53;      /* hallon som text på papper (6,5:1) */
+  --peach: #ffab91;          /* persikohimmel */
+  --moon: #fff3dc;           /* månsken */
+  --paper: #fff9f0;          /* ljust papper */
+  --paper-shade: #f7ecdd;    /* papper i skugga */
+
+  /* Sällsynthet: bara för djurens klasser, aldrig i övriga gränssnittet. Samma värden i src/config/medals.ts. */
+  --bronze: #a8612a; --silver: #8d9aa6; --gold: #d9a316; --diamond: #c8f0ff; --diamond-edge: #3aa6dc;
+
+  /* --- Typografi --- */
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-ui: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-sm: 0.9375rem; --fs-base: 1.0625rem; --fs-md: 1.1875rem; --fs-h3: 1.25rem; --fs-stat: 1.5rem; --fs-h2: 1.625rem; --fs-h1: 1.75rem;
+  --fw-text: 500; --fw-strong: 700; --fw-heavy: 800; --fw-display: 750;
+  --lh-tight: 1.1; --lh-snug: 1.25; --lh-base: 1.5;
+
+  /* --- Avstånd, hörn, ikoner, tryckytor --- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-full: 999px;
+  --icon-sm: 18px; --icon: 24px; --icon-lg: 36px;
+  --tap: 48px; --btn-lg: 68px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* --- Rörelse --- */
+  --t-press: 120ms; --t-move: 220ms; --t-reveal: 450ms;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+
+  /* --- Djup: knappar har en underkant i stället för en suddig skugga; lyfta ytor en enda mjuk skugga --- */
+  --depth: 3px; --depth-lg: 6px;
+}
+
+/* --- Papper (grundläget) --- */
+:root, .page, .modal {
+  --bg: var(--paper);
+  --surface: #fffdf9;
+  --surface-2: var(--paper-shade);
+  --ink: var(--blueberry);
+  --ink-2: #5b5678;             /* sekundär text (6,6:1) */
+  --line: #211b5024;
+  --line-strong: #211b5070;
+  --action: var(--berry); --action-ink: var(--blueberry); --action-edge: var(--berry-deep);
+  --action-2: #ebe6ee; --action-2-ink: var(--blueberry); --action-2-edge: #c9c1d4;
+  --selected: var(--blueberry); --selected-ink: var(--moon);
+  --accent: var(--dusk);
+  --good: var(--lake-deep); --warn: #8a4a12; --bad: #a8213f;
+  --disabled: #e6e0e4; --disabled-ink: #6b6680;
+  --focus: var(--dusk);
+  --track: #211b501f; --fill: var(--dusk);
+  --shadow: 0 8px 28px #17124033;
+  color-scheme: light;
+}
+
+/* --- Natt --- */
+.home, .mapshell, .camview, .pmoment, .loading, .topbar, .on-night {
+  --bg: var(--blueberry);
+  --surface: var(--blueberry);
+  --surface-2: #322b68;
+  --ink: var(--moon);
+  --ink-2: #cfc8e2;
+  --line: #fff3dc33;
+  --line-strong: #fff3dc80;
+  --action-2: #3b3476; --action-2-ink: var(--moon); --action-2-edge: var(--blueberry-deep);
+  --selected: var(--lake); --selected-ink: var(--blueberry);
+  --accent: var(--lake);
+  --good: var(--lake); --warn: var(--peach); --bad: #ffa3ae;
+  --disabled: #3b3476; --disabled-ink: #bdb6d6;
+  --focus: var(--moon);
+  --track: #fff3dc3d; --fill: var(--lake);
+  --shadow: 0 6px 20px #17124066;
+  color-scheme: dark;
+}

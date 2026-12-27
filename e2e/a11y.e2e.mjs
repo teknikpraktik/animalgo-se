@@ -1,4 +1,4 @@
-// Tillgänglighet (plan fas 3, 1B) i headless Chromium: tryckytor minst 44 × 44, text minst 14 px (utom kartans källhänvisning, som
+// Tillgänglighet (plan fas 3, 1B) i headless Chromium: tryckytor minst 48 × 48, text minst 14 px (utom kartans källhänvisning, som
 // licensen kräver) och inga pågående animationer med reducerad rörelse. Mäter startsidan, inställningarna, Mina djur, Mina reservat och
 // promenadens karta med menyn öppen.
 import { setup } from "./lib.mjs";
@@ -6,7 +6,7 @@ import { setup } from "./lib.mjs";
 const OUT = process.env.E2E_OUT ?? "e2e/out/a11y";
 const { base, ctx, page, check, done } = await setup({ out: OUT, init: () => { try { localStorage.setItem("animal-go.debug", "on"); } catch {} } });
 
-/** Synliga tryckbara element som är mindre än 44 × 44 (räknat med en osynlig marginal från ::after) och text under 14 px. */
+/** Synliga tryckbara element som är mindre än 48 × 48 (räknat med en osynlig marginal från ::after) och text under 14 px. */
 const audit = () => page.evaluate(() => {
   const small = [], tiny = [];
   const visible = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
@@ -19,7 +19,7 @@ const audit = () => page.evaluate(() => {
       w += px(a.left) + px(a.right); h += px(a.top) + px(a.bottom);
     }
     if (el.type === "range") continue; // reglaget mäts på sitt grepp, som är större
-    if (w < 43.5 || h < 43.5) small.push(`${el.tagName.toLowerCase()}.${el.className || el.dataset.testid || ""} ${Math.round(w)}×${Math.round(h)}`);
+    if (w < 47.5 || h < 47.5) small.push(`${el.tagName.toLowerCase()}.${el.className || el.dataset.testid || ""} ${Math.round(w)}×${Math.round(h)}`);
   }
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -37,7 +37,7 @@ try {
     await page.goto(base + path);
     await page.waitForTimeout(800);
     const a = await audit();
-    check(`${name}: tryckytor minst 44 × 44`, a.small.length === 0, a.small.slice(0, 4).join(", "));
+    check(`${name}: tryckytor minst 48 × 48`, a.small.length === 0, a.small.slice(0, 4).join(", "));
     check(`${name}: text minst 14 px`, a.tiny.length === 0, a.tiny.slice(0, 4).join(", "));
     await page.screenshot({ path: `${OUT}/${path.replace(/\//g, "") || "home"}.png` });
   }
@@ -48,7 +48,7 @@ try {
   // Vänta ut menyns öppningsanimation (ddin skalar från 0,96): annars mäts knapparna mitt i den.
   await page.getByTestId("menu-panel").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const a = await audit();
-  check("promenaden med menyn: tryckytor minst 44 × 44", a.small.length === 0, a.small.slice(0, 4).join(", "));
+  check("promenaden med menyn: tryckytor minst 48 × 48", a.small.length === 0, a.small.slice(0, 4).join(", "));
   check("promenaden med menyn: text minst 14 px", a.tiny.length === 0, a.tiny.slice(0, 4).join(", "));
   await page.screenshot({ path: `${OUT}/walk-menu.png` });
 

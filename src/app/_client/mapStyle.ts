@@ -52,8 +52,8 @@ export const PALETTE = {
   major: "#f4cf86",
   majorCase: "#a8783c",
   motorway: "#ef9f62",
-  label: "#3b3226",
-  halo: "#f7f1e3",
+  label: "#2c2658",
+  halo: "#fff9f0",
   waterLabel: "#2a6690",
   reserveLabel: "#356f26",
 } as const;
