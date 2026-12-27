@@ -411,7 +411,7 @@ export function Walk() {
         <FishingView target={fishing} child={modeOf(v.profile).forgivingFishing} textHelp={textHelp} getHeading={getHeading}
           onClose={() => setFishing(null)} onLog={(e, d) => s.logEvent(e, d)}
           pickSpecies={() => s.pickFish(fishing)} fishImage={(sp) => manifest?.species[sp]?.views.side.calm.src}
-          onCatch={(sp, shot) => s.recordCatch(sp, shot, fishing.distM)}
+          onCatch={(sp, shot, g) => s.recordCatch(sp, shot, fishing.distM, g)}
           onLanded={(sp) => { if (modeOf(v.profile).speakSpeciesName) voice.speakName(sp); }} />
       )}
       {moment && (() => {

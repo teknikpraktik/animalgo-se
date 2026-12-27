@@ -17,6 +17,7 @@ import { SECRET_RESERVE_M2 } from "@/engine/levels";
 import type { SpeciesId } from "@/engine/species";
 import { hasVoice, voiceUrl, factLine } from "@/audio/voice";
 import { sampleUrl } from "@/audio/samples";
+import { fishRecords, formatWeight } from "@/engine/fishWeight";
 import { audio } from "../_client/audio";
 
 /** Ett foto ur IndexedDB som objekt-URL (släpps när komponenten försvinner). */
@@ -128,11 +129,21 @@ export function FieldBookPage() {
           )}
           <p className="muted"><span className={`medal m-${SPECIES[open.species].rarity}`} aria-hidden="true" />{t(`fieldbook.class.${SPECIES[open.species].rarity}`)}</p>
           <dl className="fbfacts" data-testid="fb-detail">
-            <div><dt>{t("fieldbook.individualsLabel")}</dt><dd data-testid="fb-detail-individuals">{open.individuals}</dd></div>
+            <div><dt>{t(isFish(open.species) ? "fieldbook.caughtLabel" : "fieldbook.individualsLabel")}</dt><dd data-testid="fb-detail-individuals">{open.individuals}</dd></div>
             <div><dt>{t("fieldbook.photosLabel")}</dt><dd>{open.photos}</dd></div>
             {open.firstMs != null && <div><dt>{t("fieldbook.firstSighting")}</dt><dd>{fmtDate(open.firstMs)}</dd></div>}
             {/* Senaste fyndet visas bara när det är en annan dag än det första. */}
             {open.lastMs != null && open.firstMs != null && fmtDate(open.lastMs) !== fmtDate(open.firstMs) && <div><dt>{t("fieldbook.latestSighting")}</dt><dd>{fmtDate(open.lastMs)}</dd></div>}
+            {/* Fiskarnas personbästa (fiskvikten 2026-12-27): ur fångsterna med vikt; äldre fångster utan vikt räknas bara i antalet (Fångade,
+                första raden: varje fångst är en egen individ). "–" där uppgiften saknas. */}
+            {isFish(open.species) && (() => {
+              const rec = fishRecords(obs)[open.species];
+              return <>
+                <div><dt>{t("fieldbook.pb")}</dt><dd data-testid="fb-pb">{rec?.bestG != null ? formatWeight(rec.bestG, lang) : "–"}</dd></div>
+                <div><dt>{t("fieldbook.pbDate")}</dt><dd data-testid="fb-pb-date">{rec?.bestMs != null ? fmtDate(rec.bestMs) : "–"}</dd></div>
+                <div><dt>{t("fieldbook.pbPlace")}</dt><dd data-testid="fb-pb-place">{rec?.bestAt ? fmtPlace(rec.bestAt, lang) : "–"}</dd></div>
+              </>;
+            })()}
           </dl>
           {/* Varianter man fotograferat visas med egna bilder när de finns (plan fas 3, 1D); utan bilder bara med namn, som förut. */}
           {(() => {
@@ -198,4 +209,11 @@ function SpeakerIcon() {
 /** Pratbubbla med ljudvågor: läs upp faktan. */
 function ReadIcon() {
   return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5.5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3.5V15.5H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z" fill="currentColor" opacity=".9" /><path d="M19.5 8.5a3.5 3.5 0 0 1 0 5M21.5 6.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
+}
+
+/** Platsen för ett rekord som koordinater (appen har inga ortnamn): "59,3293° N, 18,0686° Ö". */
+function fmtPlace(p: { lat: number; lon: number }, lang: "sv" | "en"): string {
+  const loc = lang === "sv" ? "sv-SE" : "en-GB", f = (x: number) => Math.abs(x).toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const ns = p.lat >= 0 ? "N" : lang === "sv" ? "S" : "S", ew = p.lon >= 0 ? (lang === "sv" ? "Ö" : "E") : (lang === "sv" ? "V" : "W");
+  return `${f(p.lat)}° ${ns}, ${f(p.lon)}° ${ew}`;
 }

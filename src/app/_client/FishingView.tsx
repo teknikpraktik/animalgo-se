@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CrankMeter, FISH_GAME, FISH_RULES, fishDone, fishInput, fishStep, initialFish, type FishPhase, type FishRules, type FishState } from "@/play/fishingGame";
 import { wrap180 } from "@/sensors/heading";
+import { drawWeightG, formatWeight, sizeFactor, type CatchRecordOutcome } from "@/engine/fishWeight";
 import { FISH_BITE, pickFish } from "@/engine/fishing";
 import { isSecret, type SpeciesId } from "@/engine/species";
 import type { Discovery } from "@/engine/collection";
@@ -17,7 +18,7 @@ import { useFishSensor } from "./fishingSensor";
 export interface FishingTarget { distM: number; bearingDeg: number; tier: 1 | 2 | 3; water: "lake" | "river" | "sea" }
 
 /** Vad fångsten betydde för samlingen (sessionen sparar den). */
-export interface CatchResult { discovery: Discovery; speciesIndividuals: number }
+export interface CatchResult { discovery: Discovery; speciesIndividuals: number; record?: CatchRecordOutcome }
 
 /** Kastet tillåts bara åt vattnet: telefonen får peka högst så här mycket vid sidan av (med kompass). */
 const AIM_TOLERANCE_DEG = 60;
@@ -61,7 +62,9 @@ export function FishingView(props: {
   /** Fiskens bild (manifestet). */
   fishImage: (sp: SpeciesId) => string | undefined;
   /** Sparar fångsten. Saknas (testsidan): inget sparas. */
-  onCatch?: (sp: SpeciesId, shot: { blob: Blob; width: number; height: number }) => Promise<CatchResult | null>;
+  onCatch?: (sp: SpeciesId, shot: { blob: Blob; width: number; height: number }, weightG: number) => Promise<CatchResult | null>;
+  /** Testsidan: väljer vikten (g) i stället för att lotta den. */
+  pickWeight?: (sp: SpeciesId) => number;
   /** Fisken är i land (barnläget: artnamnet läses upp). */
   onLanded?: (sp: SpeciesId) => void;
   /** Testläge: spelet börjar i det här tillståndet (testsidan, `fishingScenarios.ts`). */
@@ -92,7 +95,10 @@ export function FishingView(props: {
   propsRef.current = props;
   /** Fisken på kroken (lottas vid kastet, visas först när den är i land). */
   const species = useRef<SpeciesId | null>(props.initial ? (props.pickSpecies?.() ?? "perch") : null);
-  const [caught, setCaught] = useState<{ species: SpeciesId; result: CatchResult | null | undefined } | null>(null);
+  /** Fiskens vikt (g): lottas med arten vid kastet, ändras inte under kampen och visas först när fisken är i land. */
+  const weight = useRef<number | null>(null);
+  if (weight.current === null && species.current) weight.current = props.pickWeight?.(species.current) ?? drawWeightG(species.current);
+  const [caught, setCaught] = useState<{ species: SpeciesId; weightG: number; result: CatchResult | null | undefined } | null>(null);
   /** Långtrycket vid kastet: var och när fingret trycktes ner (ett finger i taget). */
   const press = useRef<{ id: number; x: number; y: number; t0: number } | null>(null);
   /** Veven: fingret som håller den, senaste vinkeln och klickens räknare. */
@@ -131,11 +137,14 @@ export function FishingView(props: {
       if (!audio.fishSfx("surface", 0.8)) audio.play({ kind: "splash", pan: 0, gain: 0.8 });
       audio.play({ kind: "chime", pan: 0, gain: 0.6 });
       propsRef.current.onLanded?.(sp);
-      setCaught({ species: sp, result: undefined });
-      // Fångstbilden: kamerabilden (eller vattnet) med fisken, och den sparas i samlingen.
+      const g = weight.current ?? drawWeightG(sp);
+      setCaught({ species: sp, weightG: g, result: undefined });
+      // Fångstbilden: kamerabilden (eller vattnet) med fisken, och den sparas i samlingen med vikten. En gång per fångst.
       void catchPhoto(video.current, propsRef.current.fishImage(sp)).then(async (shot) => {
-        const r = propsRef.current.onCatch && shot ? await propsRef.current.onCatch(sp, shot) : null;
+        const r = propsRef.current.onCatch && shot ? await propsRef.current.onCatch(sp, shot, g) : null;
         setCaught((c) => (c && c.species === sp ? { ...c, result: r } : c));
+        // Nytt personbästa: en andra, ljusare klang (följer ljudinställningen som alla ljud).
+        if (r?.record?.kind === "record") audio.play({ kind: "chime", pan: 0, gain: 0.8 });
       });
     }
     if (fishDone(s.phase)) audio.stopLoops();
@@ -259,9 +268,12 @@ export function FishingView(props: {
     const power = held <= TAP_MS ? 0 : Math.min(1, (held - TAP_MS) / (FISH_GAME.chargeMs - TAP_MS));
     const sp = propsRef.current.pickSpecies?.() ?? pickFish(propsRef.current.target, 0, rand);
     species.current = sp;
+    // Vikten lottas oberoende av tidigare fångster (Math.random, inte spelets slump, så att testsidans fasta slump inte ger samma vikt).
+    const g = propsRef.current.pickWeight?.(sp) ?? drawWeightG(sp);
+    weight.current = g;
     sensorRef.current.anchor();
     const b = FISH_BITE[sp];
-    commit.current(fishInput(cur, { kind: "cast", x: pr.x, y: pr.y, power, waterDistM: propsRef.current.target.distM, tier: propsRef.current.target.tier, strength: b.strength, tempo: b.tempo, jumpy: b.jumpy }, rules, rand));
+    commit.current(fishInput(cur, { kind: "cast", x: pr.x, y: pr.y, power, waterDistM: propsRef.current.target.distM, tier: propsRef.current.target.tier, strength: b.strength, size: sizeFactor(sp, g), tempo: b.tempo, jumpy: b.jumpy }, rules, rand));
   };
   // Avbruten gest (systemet tog över): inget kast.
   const onStageCancel = (e: React.PointerEvent<HTMLDivElement>) => { if (press.current?.id === e.pointerId) press.current = null; };
@@ -379,7 +391,7 @@ export function FishingView(props: {
       )}
 
       {done && (
-        <div className={`fish-result ${phase} ${phase === "landed" && caught && isSecret(caught.species) ? "diamond" : ""}`} role="status" data-testid="fish-result" data-result={phase}>
+        <div className={`fish-result ${phase} ${phase === "landed" && caught && isSecret(caught.species) ? "diamond" : ""} ${phase === "landed" && caught?.result?.record?.kind === "record" ? "pb" : ""}`} role="status" data-testid="fish-result" data-result={phase}>
           {phase === "landed" && caught ? (() => {
             const img = props.fishImage(caught.species), noun = NOUNS[lang][caught.species], r = caught.result;
             return (
@@ -389,7 +401,10 @@ export function FishingView(props: {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img className="fish-caught" src={img} alt="" />}
                 <b data-testid="fish-species" data-species={caught.species}>{t(`species.${caught.species}`)}</b>
-                <p data-testid="fish-discovery" data-discovery={r?.discovery ?? ""}>
+                <strong className="fish-weight" data-testid="fish-weight" data-weight={caught.weightG}>{formatWeight(caught.weightG, lang)}</strong>
+                <PbLine r={r?.record} lang={lang} />
+                {/* Första vägda fångsten av arten säger rekordraden redan ("Första fångsten av arten!"): då ingen andra rad om samma sak. */}
+                <p data-testid="fish-discovery" data-discovery={r?.discovery ?? ""} hidden={r?.record?.kind === "first"}>
                   {r === undefined ? t("fishing.saving") : r?.discovery === "species" ? t("fishing.caught.first", { noun: noun.one }) : r ? t("fishing.caught.count", { n: r.speciesIndividuals, nouns: noun.many }) : t("fishing.result.landed")}
                 </p>
                 <p className="muted">{t("fishing.release")}</p>
@@ -463,4 +478,18 @@ async function catchPhoto(v: HTMLVideoElement | null, fishSrc: string | undefine
   }
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.85));
   return blob ? { blob, width, height } : null;
+}
+
+/** Personbästat i fångstrutan: första av arten, nytt rekord (med tidigare rekord och förbättringen) eller artens rekord. */
+function PbLine({ r, lang }: { r: CatchRecordOutcome | undefined; lang: "sv" | "en" }) {
+  const t = useT();
+  if (!r) return null;
+  if (r.kind === "first") return <p className="fish-pb" data-testid="fish-pb" data-pb="first">{t("fishing.pb.first")}</p>;
+  if (r.kind === "normal") return <p className="fish-pb" data-testid="fish-pb" data-pb="normal">{t("fishing.pb.normal", { w: formatWeight(r.bestG, lang) })}</p>;
+  return (
+    <div className="fish-pb record" data-testid="fish-pb" data-pb="record">
+      <b>{t("fishing.pb.record")}</b>
+      {r.previousG != null && <span>{t("fishing.pb.previous", { w: formatWeight(r.previousG, lang) })} · {t("fishing.pb.gain", { w: formatWeight(r.weightG - r.previousG, lang) })}</span>}
+    </div>
+  );
 }

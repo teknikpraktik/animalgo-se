@@ -629,6 +629,18 @@ html.ios-pwa .fish-tools { top: calc(32px + var(--safe-top)); }
 .fish-result { position: absolute; left: 16px; right: 16px; top: 34%; display: grid; gap: 10px; justify-items: center; text-align: center; padding: 18px 14px; border-radius: var(--radius); background: #1f231ce6; z-index: 4; }
 .fish-result b { font-size: 24px; }
 .fish-result.landed b { color: var(--accent); }
+/* Fiskvikten och personbästat (2026-12-27). Vikten är tydlig; rekordet får guldkant, en kort glans och en liten studs. */
+.fish-result .fish-weight { font-family: var(--font-display); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.fish-result .fish-pb { margin: 0; font-size: 15px; opacity: .9; }
+.fish-result .fish-pb.record { display: grid; gap: 4px; opacity: 1; }
+.fish-result .fish-pb.record b { font-size: 19px; color: #ffd75e; }
+.fish-result .fish-pb.record span { font-size: 14px; opacity: .85; }
+.fish-result.pb { border: 2px solid #e9b93c; box-shadow: 0 0 22px #e9b93c66; overflow: hidden; }
+.fish-result.pb .fish-weight { color: #ffd75e; animation: pb-pop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fish-result.pb::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, #fff3c255 50%, transparent 65%); transform: translateX(-100%); animation: pb-shine 1.4s .2s ease-out 1 both; }
+@keyframes pb-pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
+@keyframes pb-shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .fish-result.pb .fish-weight, .fish-result.pb::after { animation: none; } .fish-result.pb::after { display: none; } }
 .fish-result p { margin: 0; }
 .fish-bottom { left: 16px; right: auto; justify-content: flex-start; }
 @media (prefers-reduced-motion: reduce) { .fish-tension.red { animation: none; } }

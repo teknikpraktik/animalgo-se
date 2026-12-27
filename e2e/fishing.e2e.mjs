@@ -145,6 +145,33 @@ try {
   await page.getByTestId("fish-species").waitFor({ timeout: 4000 });
   check("testläget landed visar fångsten", (await page.getByTestId("fish-result").getAttribute("data-result")) === "landed");
 
+  // Fiskvikten och personbästat (2026-12-27): tre fångster med fasta vikter (?w=) i barnläget. Vikten syns inte under kampen; i land visas
+  // vikten och första fångsten, sedan artens personbästa, sedan ett nytt rekord med tidigare rekord och förbättringen.
+  {
+    await page.goto(base + "/field/fishing/?r=0.1&w=1500,800,2300");
+    await page.getByTestId("fish-child").click();
+    await page.getByTestId("fish-open").click();
+    const got = [];
+    for (let k = 0; k < 3; k++) {
+      await tapWater();
+      await waitPhase("bite", 8000);
+      await tapWater(0.3, 0.5);
+      if (k === 0) {
+        const txt = await page.getByTestId("fishing").innerText();
+        check("vikten syns inte under kampen", (await page.getByTestId("fish-weight").count()) === 0 && !/\d\s?(kg|g)\b/.test(txt.replace(/\d+ m lina/g, "")), txt.replace(/\n/g, " ").slice(0, 200));
+      }
+      for (let i = 0; i < 12 && (await phase()) === "fight"; i++) await crank(1.4, 3000);
+      await page.getByTestId("fish-pb").waitFor({ timeout: 5000 }).catch(() => {});
+      got.push({ w: await page.getByTestId("fish-weight").innerText().catch(() => ""), pb: await page.getByTestId("fish-pb").getAttribute("data-pb").catch(() => null), txt: (await page.getByTestId("fish-pb").innerText().catch(() => "")).replace(/\n/g, " "), gold: await page.getByTestId("fish-result").evaluate((el) => el.classList.contains("pb")).catch(() => false) });
+      await page.screenshot({ path: `${OUT}/weight-${k + 1}.png` });
+      if (k < 2) { await page.getByTestId("fish-again").click(); await waitPhase("aim", 3000); }
+    }
+    check("första fångsten: vikten och Första fångsten av arten", got[0].w === "1,50 kg" && got[0].pb === "first" && /Första fångsten av arten/.test(got[0].txt), JSON.stringify(got[0]));
+    check("vanlig fångst: gram under 1 kg och artens personbästa", got[1].w === "800 g" && got[1].pb === "normal" && /Personbästa: 1,50 kg/.test(got[1].txt) && !got[1].gold, JSON.stringify(got[1]));
+    check("nytt rekord: tidigare rekord, förbättringen och guldkant", got[2].w === "2,30 kg" && got[2].pb === "record" && /Nytt personbästa/.test(got[2].txt) && /Tidigare rekord: 1,50 kg/.test(got[2].txt) && /Förbättring: \+800 g/.test(got[2].txt) && got[2].gold, JSON.stringify(got[2]));
+    await page.getByTestId("fish-close").click();
+  }
+
   // Sensorstyrningen frågar först när man slår på den; nekas den fungerar fisket som vanligt.
   await page.addInitScript(() => { window.DeviceOrientationEvent.requestPermission = async () => "denied"; localStorage.setItem("animal-go.sound", "off"); });
   await page.goto(base + "/field/fishing/?r=0.1");
