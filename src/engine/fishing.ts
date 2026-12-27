@@ -63,17 +63,21 @@ const kindOf = (w: Pick<WaterNear, "cls">): FishingSpot["water"] => (w.cls === "
  * på minst nivå 4. Östersjökusten räknas som nivå 3 och har alla. `weight` är hur ofta arten nappar där den finns, `strength` hur hårt den
  * drar (0–1, fiskevyn).
  */
-export interface FishBite { minTier: FishingTier; riverAnyTier?: boolean; weight: number; strength: number }
+/**
+ * `tempo` (fiskeuppgraderingen 2026-12-27): artens sätt att slåss. Under 1 korta täta ryck (abborre, mört), över 1 långa rusningar (gädda,
+ * lax); rusning och paus skalas lika, så att andelen rusning är densamma. `jumpy`: bryter ofta ytan (öring, lax, regnbåge).
+ */
+export interface FishBite { minTier: FishingTier; riverAnyTier?: boolean; weight: number; strength: number; tempo: number; jumpy?: boolean }
 export const FISH_BITE: Record<string, FishBite> = {
-  perch: { minTier: 1, weight: 1, strength: 0.35 },
-  roach: { minTier: 1, weight: 1, strength: 0.2 },
-  pike: { minTier: 1, weight: 0.6, strength: 0.75 },
-  bream: { minTier: 2, weight: 0.6, strength: 0.45 },
-  zander: { minTier: 3, weight: 0.4, strength: 0.6 },
-  brown_trout: { minTier: 2, riverAnyTier: true, weight: 0.25, strength: 0.7 },
-  salmon: { minTier: 3, riverAnyTier: true, weight: 0.12, strength: 0.95 },
+  perch: { minTier: 1, weight: 1, strength: 0.35, tempo: 0.65 },
+  roach: { minTier: 1, weight: 1, strength: 0.2, tempo: 0.7 },
+  pike: { minTier: 1, weight: 0.6, strength: 0.75, tempo: 1.4 },
+  bream: { minTier: 2, weight: 0.6, strength: 0.45, tempo: 1.05 },
+  zander: { minTier: 3, weight: 0.4, strength: 0.6, tempo: 1 },
+  brown_trout: { minTier: 2, riverAnyTier: true, weight: 0.25, strength: 0.7, tempo: 0.9, jumpy: true },
+  salmon: { minTier: 3, riverAnyTier: true, weight: 0.12, strength: 0.95, tempo: 1.3, jumpy: true },
   // Den hemliga fisken lottas för sig (SECRET_FISH); vikten används inte. Drar hårt, men inte som laxen.
-  rainbow_trout: { minTier: 2, riverAnyTier: true, weight: 0, strength: 0.85 },
+  rainbow_trout: { minTier: 2, riverAnyTier: true, weight: 0, strength: 0.85, tempo: 0.9, jumpy: true },
 };
 
 /**

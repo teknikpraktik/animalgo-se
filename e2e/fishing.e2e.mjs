@@ -97,6 +97,65 @@ try {
   const diamond = await page.getByTestId("fish-result").evaluate((el) => el.classList.contains("diamond")).catch(() => false);
   check("den hemliga fisken: diamantruta och magisk text", res3 === "landed" && diamond && /magisk fångst/.test(await page.getByTestId("fish-result").innerText()) && (await page.getByTestId("fish-species").innerText()) === "Regnbågsöring", `resultat ${res3}, diamant ${diamond}`);
   await page.screenshot({ path: `${OUT}/landed-secret.png` });
+
+  // Fiskeuppgraderingen (2026-12-27): långtryck, rullen, testlägena, råd, sensorstyrning som nekas, ljud av, flera kast och återöppning.
+  await page.goto(base + "/field/fishing/?r=0.1");
+  await page.getByTestId("fish-open").click();
+  const lineAfter = async () => { await waitPhase("float", 3000); return Number((await page.getByTestId("fish-line").innerText()).match(/\d+/)[0]); };
+  await tapWater(0.5, 0.6);
+  const shortM = await lineAfter();
+  check("rullen är minst lika stor som förut och syns medan man väntar", (await page.getByTestId("fish-crank").boundingBox()).width >= 150);
+  // Vevar man in före nappet går flötet in (rullen är tillgänglig medan man väntar).
+  await crank(1.4, 6000);
+  check("vevning före nappet tar in flötet", ["empty", "bite", "fight"].includes(await phase()), await phase());
+  if (await page.getByTestId("fish-again").count()) await page.getByTestId("fish-again").click();
+  else { await page.getByTestId("fish-close").click(); await page.getByTestId("fish-open").click(); }
+  {
+    const r = await page.getByTestId("fish-stage").boundingBox();
+    await page.mouse.move(r.x + r.width * 0.5, r.y + r.height * 0.6); await page.mouse.down(); await page.waitForTimeout(1200); await page.mouse.up();
+  }
+  const longM = await lineAfter();
+  check("ett långtryck kastar längre än ett kort tryck på samma ställe", longM > shortM + 3, `${shortM} → ${longM} m`);
+  const fp = await page.getByTestId("fish-float").boundingBox();
+  check("flötet landar inom bilden", fp && fp.y > 60 && fp.y < 844 * 0.9 && fp.x > 0 && fp.x < 390, fp ? `${Math.round(fp.x)}, ${Math.round(fp.y)}` : "inget flöte");
+  await page.getByTestId("fish-close").click();
+  // Återöppna: vyn börjar om från siktet, utan rester.
+  await page.getByTestId("fish-open").click();
+  check("återöppnad vy börjar om", (await phase()) === "aim");
+  for (let i = 0; i < 3; i++) { await tapWater(0.4 + i * 0.1, 0.4); await waitPhase("float", 3000); await page.getByTestId("fish-close").click(); await page.getByTestId("fish-open").click(); }
+  check("flera nya kast efter varandra fungerar", (await phase()) === "aim");
+  await page.getByTestId("fish-close").click();
+
+  for (const [scen, want] of [["snap", "snapped"], ["lost", "missed"]]) {
+    await page.goto(base + `/field/fishing/?r=0.1&scen=${scen}`);
+    await page.getByTestId("fish-result").waitFor({ timeout: 6000 });
+    const res = await page.getByTestId("fish-result").getAttribute("data-result");
+    check(`testläget ${scen} slutar en gång med orsaken som bild`, res === want && (await page.locator(".fish-cause").getAttribute("data-cause")) === want && (await page.getByTestId("fish-result").count()) === 1, res);
+    await page.screenshot({ path: `${OUT}/scen-${scen}.png` });
+    await page.getByTestId("fish-again").click();
+    check(`efter ${scen} kan man kasta igen`, (await phase()) === "aim");
+  }
+  await page.goto(base + "/field/fishing/?r=0.1&scen=slack");
+  await page.getByTestId("fish-advice").waitFor({ timeout: 4000 }).catch(() => null);
+  check("råd vid slak lina (vuxenläget)", (await page.getByTestId("fish-advice").getAttribute("data-advice").catch(() => null)) === "slack");
+  await page.goto(base + "/field/fishing/?r=0.1&scen=slack&child=1");
+  await page.waitForTimeout(1500);
+  check("barnläget visar inga råd som text", (await page.getByTestId("fish-advice").count()) === 0);
+  await page.goto(base + "/field/fishing/?r=0.1&scen=landed");
+  await page.getByTestId("fish-species").waitFor({ timeout: 4000 });
+  check("testläget landed visar fångsten", (await page.getByTestId("fish-result").getAttribute("data-result")) === "landed");
+
+  // Sensorstyrningen frågar först när man slår på den; nekas den fungerar fisket som vanligt.
+  await page.addInitScript(() => { window.DeviceOrientationEvent.requestPermission = async () => "denied"; localStorage.setItem("animal-go.sound", "off"); });
+  await page.goto(base + "/field/fishing/?r=0.1");
+  await page.getByTestId("fish-open").click();
+  await page.getByTestId("fish-anchor").click();
+  check("nekad sensor: styrningen förblir av", (await page.getByTestId("fish-anchor").getAttribute("aria-pressed")) === "false");
+  await tapWater();
+  await waitPhase("bite", 8000);
+  await tapWater(0.3, 0.5);
+  check("nekad sensor och ljud av: fisket fungerar ändå", (await phase()) === "fight");
+  await page.getByTestId("fish-close").click();
 } catch (e) {
   check("oväntat fel", false, String(e));
 } finally {

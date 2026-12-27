@@ -19,3 +19,14 @@ export const BACKGROUND: Record<Exclude<Ambience, "none">, { day: BackgroundSamp
   open: { day: ["crow", "cuckoo", "chaffinch", "mouse"], night: ["owl", "mouse"] },
   water: { day: ["crow", "blackbird", "chaffinch"], night: ["owl"] },
 };
+
+/**
+ * Fiskets ljudeffekter (fiskeuppgraderingen 2026-12-27), skapade en gång med ElevenLabs ljudeffekter efter `scripts/fishing-sfx/prompts.tsv`
+ * och efterbehandlade med `scripts/fishing-sfx/process.py` (mono, trimmad tystnad, korta toningar, försiktig nivå). De ligger i
+ * public/sounds/fishing/ och cachas av service workern som andra ljud; under spelet hämtas inget från nätet.
+ */
+export const FISH_SFX = ["cast", "landing", "bite", "hooked", "reel-click", "drag", "surface", "snap"] as const;
+export type FishSfx = (typeof FISH_SFX)[number];
+export const fishSfxUrl = (id: FishSfx) => `/sounds/fishing/${id}.mp3`;
+/** Slirbromsens loop: filen har 0,15 s marginal på båda sidor (MP3:ns avkodarfördröjning); loopen går mellan de här punkterna (s). */
+export const DRAG_LOOP = { start: 0.15, end: 2.28 } as const;

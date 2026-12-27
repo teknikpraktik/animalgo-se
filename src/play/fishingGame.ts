@@ -4,6 +4,12 @@
  *
  * Förloppet: sikta → kastet flyger → flötet ligger → (napp → mothugg) → drillning → fisken i land, eller linan går av, fisken släpper,
  * eller man vevar in utan napp. Linan kan gå av för alla (Per); barnläget har en mer förlåtande spänning och längre tid att hugga.
+ *
+ * Uppgraderingen (Per 2026-12-27, CLAUDE-FISKE.md): långtryck laddar kastet, smånappen får olika slag, och fisken rör sig under kampen
+ * (rusning, sidodrag, vila, mot spelaren) med uthållighet som minskar rusningarna och ett tempo per art (abborren korta ryck, gäddan långa
+ * rusningar). Reglerna för hugg, linbrott, tappad fisk och fångst är oförändrade, och svårighetsgraden är kalibrerad mot den tidigare
+ * (`src/tests/unit/fishingGame.test.ts`). Slumpen dras bara vid händelser (kast, rusningens början och slut), aldrig per bildruta, så att
+ * samma inmatning ger samma förlopp vid 30 och 60 bilder per sekund.
  */
 
 export type FishPhase = "aim" | "flight" | "float" | "bite" | "fight" | "landed" | "snapped" | "missed" | "empty";
@@ -41,7 +47,18 @@ export const FISH_GAME = {
   landM: 1.5,
   /** Linan tar slut när fisken dragit ut så här mycket mer än kastet (m): den går av. */
   spareLineM: 25,
+  /** Långtryck: så lång tid (ms) tar det att ladda kastet fullt. */
+  chargeMs: 1000,
+  /** Kastmålet hålls inom den spelbara ytan: högst så här högt upp på skärmen (andel). */
+  castTopY: 0.14,
+  /** Uthållighet: hur fort fisken tröttnar (ms vid lugnt drag; en rusning tröttar 2,5 gånger fortare). */
+  staminaMs: 40_000,
 } as const;
+
+/** Fiskens rörelse under kampen. `rush` tar lina; de andra är lugnt drag (samma för linan, olika för ögat). */
+export type FishMode = "rush" | "side" | "rest" | "toward";
+/** Smånappets slag (vuxenläget): två snabba darrningar, en liten dykning eller ett drag åt sidan. */
+export type NibbleKind = "shiver" | "dip" | "drag";
 
 export interface FishState {
   phase: FishPhase;
@@ -67,17 +84,43 @@ export interface FishState {
   rushLeftMs: number;
   /** Fiskens styrka 0–1 (steg 3 sätter den per art). */
   strength: number;
+  /** Smånappens slag, ett per tid i `nibbleAtMs`. */
+  nibbleKind: NibbleKind[];
+  /** Kampen: fiskens rörelse, hur länge den varar, åt vilket håll den drar (−1 vänster … 1 höger) och var den är i sidled (−1 … 1). */
+  mode: FishMode;
+  modeLeftMs: number;
+  dir: number;
+  sideX: number;
+  /** Uthållighet 1 → 0: en trött fisk rusar kortare och mer sällan. */
+  stamina: number;
+  /** Artens tempo (1 = som förut; under 1 korta täta ryck, över 1 långa rusningar), och om den bryter ytan. */
+  tempo: number;
+  jumpy: boolean;
+  /** Lina som fisken drar ut just nu (m/s, slirbromsen): bara över 0 när linan faktiskt matas ut. */
+  lineOutMps: number;
+  /** Räknas upp varje gång fisken bryter ytan (stänk och ljud i vyn). */
+  surfaceN: number;
 }
 
 export type FishInput =
-  | { kind: "cast"; x: number; y: number; waterDistM: number; tier: 1 | 2 | 3; strength?: number }
+  | { kind: "cast"; x: number; y: number; waterDistM: number; tier: 1 | 2 | 3; strength?: number; power?: number; tempo?: number; jumpy?: boolean }
   | { kind: "hook" }
   | { kind: "reset" };
 
 export const initialFish = (): FishState => ({
   phase: "aim", inPhaseMs: 0, lineM: 0, castM: 0, at: { x: 0.5, y: 0.5 }, tension: 0, strainMs: 0, pull: 0, rushing: false, twitch: false,
   biteAtMs: null, nibbleAtMs: [], nextRushMs: 0, rushLeftMs: 0, strength: 0.5,
+  nibbleKind: [], mode: "rest", modeLeftMs: 0, dir: 0, sideX: 0, stamina: 1, tempo: 1, jumpy: false, lineOutMps: 0, surfaceN: 0,
 });
+
+/**
+ * Var kastet landar på skärmen. Ett kort tryck landar där man tryckte (som förut); ett långtryck (`power` 0–1) flyttar landningen uppåt,
+ * längre ut, mot den spelbara ytans övre kant.
+ */
+export function castTarget(x: number, y: number, power = 0): { x: number; y: number } {
+  const yy = Math.max(FISH_GAME.castTopY, clamp01(y));
+  return { x: clamp01(x), y: lerp(yy, FISH_GAME.castTopY, clamp01(power)) };
+}
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -87,16 +130,23 @@ const enter = (s: FishState, phase: FishPhase, extra: Partial<FishState> = {}): 
 export function fishInput(s: FishState, i: FishInput, rules: FishRules, rand: () => number = Math.random): FishState {
   if (i.kind === "reset") return initialFish();
   if (i.kind === "cast" && s.phase === "aim") {
-    const castM = i.waterDistM + lerp(FISH_GAME.castExtraM[0], FISH_GAME.castExtraM[1], clamp01(1 - i.y));
+    const at = i.power ? castTarget(i.x, i.y, i.power) : { x: clamp01(i.x), y: clamp01(i.y) };
+    const castM = i.waterDistM + lerp(FISH_GAME.castExtraM[0], FISH_GAME.castExtraM[1], clamp01(1 - at.y));
     const bites = rand() < FISH_GAME.biteChance[i.tier - 1];
     const biteAtMs = bites ? lerp(FISH_GAME.waitMs[0], FISH_GAME.waitMs[1], rand()) : null;
     // Nafs före nappet (vuxenläget): 0–2 korta ryck som inte ska huggas på.
     const nibbleAtMs: number[] = [];
     if (rules.nibbles && biteAtMs !== null) { const n = Math.floor(rand() * 3); for (let k = 0; k < n; k++) nibbleAtMs.push(lerp(800, biteAtMs - 700, rand())); }
-    return enter(s, "flight", { castM, lineM: castM, at: { x: clamp01(i.x), y: clamp01(i.y) }, biteAtMs, nibbleAtMs: nibbleAtMs.sort((a, b) => a - b), strength: i.strength ?? 0.5, tension: 0, strainMs: 0 });
+    nibbleAtMs.sort((a, b) => a - b);
+    const kinds: NibbleKind[] = ["shiver", "dip", "drag"];
+    const nibbleKind = nibbleAtMs.map(() => kinds[Math.min(2, Math.floor(rand() * 3))]);
+    return enter(s, "flight", {
+      castM, lineM: castM, at, biteAtMs, nibbleAtMs, nibbleKind, strength: i.strength ?? 0.5, tension: 0, strainMs: 0,
+      tempo: i.tempo ?? 1, jumpy: !!i.jumpy, stamina: 1, sideX: 0, dir: 0, mode: "rest", modeLeftMs: 0, lineOutMps: 0, surfaceN: 0,
+    });
   }
   if (i.kind === "hook") {
-    if (s.phase === "bite") return enter(s, "fight", { nextRushMs: lerp(1200, 3000, rand()), rushLeftMs: 0, pull: 0.4 });
+    if (s.phase === "bite") return enter(s, "fight", { nextRushMs: lerp(1200, 3000, rand()) * s.tempo, rushLeftMs: 0, pull: 0.4, mode: "side", modeLeftMs: 1200, dir: rand() < 0.5 ? -0.6 : 0.6 });
     // Hugger man på ett nafs skräms fisken (bara där nafs finns, alltså inte i barnläget).
     if (s.phase === "float" && s.twitch) return enter(s, "missed");
   }
@@ -122,10 +172,34 @@ export function fishStep(s: FishState, dtMs: number, turnsPerS: number, rules: F
       return t >= rules.hookWindowMs ? enter(s, "missed") : { ...s, inPhaseMs: t, twitch: true };
     case "fight": {
       // Fisken drar lugnt och rusar ibland. Under en rusning tar den lina, och vevar man samtidigt stiger spänningen över gränsen.
-      let { nextRushMs, rushLeftMs } = s;
+      // Tempot (arten) skalar både rusningen och pausen, så att andelen rusning är densamma; uthålligheten kortar rusningarna och
+      // förlänger pauserna när fisken tröttnar.
+      let { nextRushMs, rushLeftMs, mode, modeLeftMs, dir, surfaceN } = s;
+      const fresh = STAMINA_RUSH[0] + STAMINA_RUSH[1] * s.stamina;
       let rushing = rushLeftMs > 0;
-      if (rushing) { rushLeftMs -= dtMs; if (rushLeftMs <= 0) { rushing = false; nextRushMs = lerp(2000, 5000, rand()); } }
-      else { nextRushMs -= dtMs; if (nextRushMs <= 0) { rushing = true; rushLeftMs = lerp(800, 1800, rand()) * (0.7 + 0.6 * s.strength); } }
+      if (rushing) {
+        rushLeftMs -= dtMs;
+        if (rushLeftMs <= 0) {
+          rushing = false; nextRushMs = (lerp(2000, 5000, rand()) * s.tempo) / fresh;
+          const r = rand();
+          mode = r < 0.4 ? "side" : r < 0.7 ? "rest" : "toward"; modeLeftMs = lerp(900, 2200, rand()); dir = mode === "side" ? (rand() < 0.5 ? -0.6 : 0.6) : 0;
+        }
+      } else {
+        nextRushMs -= dtMs; modeLeftMs -= dtMs;
+        if (nextRushMs <= 0) {
+          rushing = true; rushLeftMs = lerp(800, 1800, rand()) * (0.7 + 0.6 * s.strength) * s.tempo * fresh;
+          mode = "rush"; dir = rand() < 0.5 ? -1 : 1;
+          // Öringen och laxen hoppar, gäddan ibland: fisken bryter ytan i början av rusningen.
+          if (rand() < (s.jumpy ? 0.6 : 0.15)) surfaceN++;
+        } else if (modeLeftMs <= 0) {
+          // Mellan rusningarna: lugnt drag åt sidan, vila eller mot spelaren, som växlar mjukt.
+          const r = rand();
+          mode = r < 0.4 ? "side" : r < 0.7 ? "rest" : "toward"; modeLeftMs = lerp(900, 2200, rand()); dir = mode === "side" ? (rand() < 0.5 ? -0.6 : 0.6) : 0;
+        }
+      }
+      if (rushing) mode = "rush";
+      // Sidled: fisken drar mjukt åt sitt håll; vila och mot spelaren drar tillbaka mot mitten. Ingen slump här.
+      const sideX = Math.max(-1, Math.min(1, s.sideX + (dir * 0.9 - s.sideX) * Math.min(1, dtMs / (rushing ? 900 : 1600))));
       const target = rushing ? 1 : 0.3 + 0.25 * s.strength;
       const pull = s.pull + (target - s.pull) * Math.min(1, dtMs / 250);
       const reel = Math.min(1.5, crank / FISH_GAME.refTurnsPerS);
@@ -134,7 +208,10 @@ export function fishStep(s: FishState, dtMs: number, turnsPerS: number, rules: F
       const strainMs = tension > 1 ? s.strainMs + dtMs * (1 + 3 * (tension - 1)) : Math.max(0, s.strainMs - dtMs * 2);
       const takeMps = rushing ? 1 + s.strength : 0.1;
       const lineM = s.lineM + ((takeMps - crank * FISH_GAME.reelPerTurnM) * dtMs) / 1000;
-      const next = { ...s, inPhaseMs: t, pull, rushing, nextRushMs, rushLeftMs, tension, strainMs, lineM: Math.max(0, lineM) };
+      const stamina = Math.max(0, s.stamina - (dtMs / FISH_GAME.staminaMs) * (rushing ? 2.5 : 1));
+      // Slirbromsen: lina som faktiskt matas ut (fisken tar mer än man vevar in).
+      const lineOutMps = Math.max(0, takeMps - crank * FISH_GAME.reelPerTurnM);
+      const next = { ...s, inPhaseMs: t, pull, rushing, nextRushMs, rushLeftMs, tension, strainMs, lineM: Math.max(0, lineM), mode, modeLeftMs, dir, sideX, stamina, lineOutMps, surfaceN };
       if (strainMs >= rules.breakMs || lineM > s.castM + FISH_GAME.spareLineM) return enter(next, "snapped");
       if (lineM <= FISH_GAME.landM) return enter(next, "landed", { tension: 0 });
       return next;
@@ -142,6 +219,19 @@ export function fishStep(s: FishState, dtMs: number, turnsPerS: number, rules: F
     default:
       return { ...s, inPhaseMs: t };
   }
+}
+
+/**
+ * Uthållighetens verkan på rusningarna: faktorn är `a + b · uthållighet`. En pigg fisk rusar längre än förut, en trött kortare. Kalibrerad
+ * så att fångsttider och linbrott i genomsnitt blir som före uppgraderingen (testet "svårighetsgraden är oförändrad").
+ */
+export const STAMINA_RUSH = [0.8, 0.25] as const;
+
+/** Smånappet som pågår just nu (för flötets rörelse), eller null. */
+export function activeNibble(s: FishState): { kind: NibbleKind; t: number } | null {
+  if (s.phase !== "float") return null;
+  for (let k = 0; k < s.nibbleAtMs.length; k++) { const d = s.inPhaseMs - s.nibbleAtMs[k]; if (d >= 0 && d < 350) return { kind: s.nibbleKind[k] ?? "shiver", t: d / 350 }; }
+  return null;
 }
 
 /** Fasen är ett slut (resultatrutan visas). */
