@@ -1,0 +1,107 @@
+/* Mina djur: ett upptäckaralbum. Djuren är stora på ljust papper; klassen är ett litet märke i hörnet. */
+.fbhead { display: grid; gap: var(--sp-2); }
+.fbhead p { margin: 0; }
+.fbhead h2 { font-size: var(--fs-h2); }
+.fbgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); }
+.fbcell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-5) var(--sp-3) var(--sp-3); border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); text-align: center; cursor: pointer; transition: transform var(--t-press) var(--ease); }
+.fbcell:active { transform: scale(.98); }
+.fbcell img { height: 112px; width: 100%; object-fit: contain; margin-bottom: var(--sp-2); }
+.fbcell > .medal { position: absolute; top: 12px; right: 12px; margin: 0; }
+.fbname { font: var(--fw-display) var(--fs-md)/1.2 var(--font-display); font-variation-settings: "WONK" 0; }
+.fbcount { font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* Saknad art: en silhuett i skymningsblått på papper i skugga, som en tom plats i albumet. Trycket öppnar ledtråden. */
+.fbcell.missing { background: transparent; border-style: dashed; border-color: var(--line-strong); }
+.fbcell.missing img, .fbclue-img, .ladder-animals img.missing { filter: brightness(0) invert(.36) sepia(1) hue-rotate(195deg) saturate(2.4) opacity(.42); }
+.fbcell.secret { cursor: default; }
+/* Det hemliga djuret: natt i albumet, med en slipad diamant och ett frågetecken. Ingen kontur av djuret. */
+.fbcell.diamondcard { background: var(--midnight); border: 3px solid var(--diamond); color: var(--moon); }
+.fbcell.diamondcard .fbcount { color: var(--diamond); }
+.fbcell.diamondcard.missing { justify-content: center; min-height: 190px; }
+.gem { display: grid; place-items: center; width: 92px; height: 80px; margin-bottom: var(--sp-2); clip-path: polygon(22% 0, 78% 0, 100% 34%, 50% 100%, 0 34%);
+  background: linear-gradient(to bottom, #ffffff 0 33%, transparent 33%), linear-gradient(100deg, #8fd6ff 0 33%, #dff6ff 33% 66%, #6dbfe6 66%); }
+.gem .fbsecret-q { margin-top: -4px; font: 900 42px/1 var(--font-display); color: #0e3c58; }
+
+/* Artens sida i albumet. */
+.fbdetail-pic { position: relative; }
+.fbdetail-img { display: block; width: 100%; height: 200px; object-fit: contain; margin: 0 auto var(--sp-2); }
+.fbpic-sound { position: absolute; right: 0; bottom: 4px; }
+.fbclass { margin: 0; }
+.fbfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-4); }
+.fbfacts dt { font-size: var(--fs-sm); color: var(--ink-2); }
+.fbfacts dd { margin: 0; font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums; }
+.fbvariants { display: flex; justify-content: center; gap: var(--sp-3); margin: var(--sp-1) 0; }
+.fbvariants img { height: 84px; max-width: 45%; object-fit: contain; }
+.fbabout { margin: 0 0 var(--sp-4); border-top: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); }
+.fbabout summary { cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); list-style: none; font: var(--fw-display) var(--fs-h3)/1.2 var(--font-display); font-variation-settings: "WONK" 0; }
+.fbabout summary::-webkit-details-marker { display: none; }
+.fbabout-chev { width: 24px; height: 24px; flex: none; transition: transform var(--t-move) var(--ease); }
+.fbabout[open] .fbabout-chev { transform: rotate(180deg); }
+.fbabout-body { position: relative; }
+.fbabout-facts { margin: 0 60px 10px 0; display: flex; flex-direction: column; gap: var(--sp-2); min-height: 52px; }
+.fbabout-facts p { margin: 0; }
+.fbabout-read { position: absolute; top: 0; right: 0; }
+.fbabout .fbfacts dd { font-weight: var(--fw-text); }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.thumb { aspect-ratio: 3 / 4; border: 4px solid #fffdf9; padding: 0; border-radius: 3px; overflow: hidden; background: var(--surface-2); box-shadow: 0 1px 4px #17124040; cursor: pointer; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Mina reservat: varje reservat är en egen plats. Fjällen ur startsidans illustration, sedan namnet, storleken och djuren man mött där. */
+.reshero { margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) 0; overflow: hidden; }
+.reshero-art { display: block; width: 100%; height: clamp(150px, 42vw, 240px); object-fit: cover; object-position: 60% 40%; }
+@media (min-width: 672px) { .reshero { margin: 0; } .reshero-art { border-radius: var(--r-lg); } }
+.reshead { display: grid; gap: var(--sp-1); }
+.reshead p { margin: 0; }
+.reshead h2 { font-size: 2.75rem; line-height: 1.05; font-weight: 850; }
+.reslevel { --c: var(--ink-2); margin-right: 6px; display: inline-block; padding: 3px 12px; border-radius: var(--r-full); background: var(--c); color: #fff; font-size: var(--fs-sm); font-weight: var(--fw-heavy); white-space: nowrap; }
+.resanimals { list-style: none; display: flex; gap: var(--sp-3); margin: var(--sp-3) 0 0; padding: 0 0 var(--sp-1); overflow-x: auto; }
+.resanimals li { flex: none; width: 92px; text-align: center; font-size: var(--fs-sm); line-height: 1.25; }
+.resanimals img { display: block; width: 92px; height: 72px; object-fit: contain; margin-bottom: 4px; }
+/* Nivåstegen: nivå 1–6 som märken på en stig. */
+/* Mätaren till nästa nivå och den lodräta nivåstegen (Per 2026-12-27). */
+.nextmeter { margin: var(--sp-3) 0 var(--sp-1); }
+.nextmeter-track { height: 16px; border-radius: 8px; background: var(--track); overflow: hidden; }
+.nextmeter-track i { display: block; height: 100%; min-width: 4px; border-radius: 8px; transition: width var(--t-reveal) var(--ease); }
+.nextmeter-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ladder { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
+.ladder li { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: var(--sp-3); padding-bottom: var(--sp-4); }
+.ladder li:last-child { padding-bottom: 0; }
+.ladder-badge { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); background: var(--bg); font-size: var(--fs-sm); font-weight: var(--fw-heavy); }
+.ladder li.on .ladder-badge { background: var(--c); color: #fff; }
+/* Linjen går från den här nivåns märke till nästa; fyllningen är hur långt reservatet räcker. */
+.ladder-rail { position: absolute; left: 13px; top: 32px; bottom: 0; width: 6px; background: var(--track); }
+.ladder-rail i { display: block; width: 100%; background: var(--fill); }
+.ladder-me { position: absolute; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--berry); border: 4px solid var(--blueberry); }
+.ladder-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 3px; }
+.ladder-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sp-2); }
+.ladder-status { margin-left: auto; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ladder li.on .ladder-status { color: var(--good); font-weight: var(--fw-heavy); }
+.ladder-hint { display: block; color: var(--ink-2); }
+.ladder-hint::first-letter { text-transform: uppercase; }
+.ladder li.on .ladder-hint { color: var(--ink); }
+.ladder-animals { display: flex; gap: var(--sp-3); align-items: center; margin-top: 4px; }
+.ladder-animals img { height: 52px; max-width: 45%; object-fit: contain; }
+.ladder-secret { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); border: 2px dashed var(--c); color: var(--c); font-size: var(--fs-stat); font-weight: var(--fw-heavy); }
+.ladder-here { align-self: flex-start; margin-top: 4px; padding: 3px 12px; border-radius: var(--r-full); background: var(--berry); color: var(--blueberry); font-size: var(--fs-sm); font-weight: var(--fw-heavy); }
+.resrules { margin: var(--sp-2) 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--sp-2); }
+.sizes { margin: 0; }
+.sizes h3 { margin-bottom: var(--sp-3); }
+.sizes svg { display: block; width: 100%; max-width: 300px; margin: 0 auto; }
+.sizes figcaption { display: flex; justify-content: center; gap: 18px; margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.sizes .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+.sizes .sw.me { background: var(--berry); } .sizes .sw.pitch { background: #3f8f3a; }
+.fbmap { --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); position: relative; height: 52vh; min-height: 280px; border-radius: var(--r-md); overflow: hidden; }
+.fbmap .map-canvas { position: absolute !important; inset: 0 0 var(--attrib-total) 0; } /* över maplibregl-map (position: relative) */
+.fbreserves { display: flex; flex-direction: column; gap: var(--sp-2); }
+.fbreserve { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3) var(--sp-4); border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font-size: var(--fs-base); text-align: left; cursor: pointer; }
+.fbreserve.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.fbreserve b { font: var(--fw-display) var(--fs-h3)/1.3 var(--font-display); font-variation-settings: "WONK" 0; }
+.resrow { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+
+/* Spelarens siffror ("Vem spelar?"): samlingen och det största reservatet. */
+.homecards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.homecard { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--sp-3); border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); text-decoration: none; }
+.homecard b { font: var(--fw-display) var(--fs-stat)/1.2 var(--font-display); font-variation-settings: "WONK" 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.homecard-label { font-size: var(--fs-sm); font-weight: var(--fw-strong); line-height: var(--lh-snug); }
+.homecard-sub { font-size: var(--fs-sm); line-height: var(--lh-snug); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.homecard .meter { margin-top: auto; height: 8px; }
+.reshead .reshead-none { font-size: var(--fs-h2); }

@@ -1,0 +1,140 @@
+/* Promenaden: kartan och det som ligger ovanpå den. Kontrollerna är täckande nattblå (ingen genomskinlighet), så att de syns i starkt solljus. */
+.mapshell { position: fixed; inset: 0; overflow: hidden; background: #f3ecdc; color: var(--ink); --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); }
+.mapshell .map-canvas { position: absolute; inset: 0 0 calc(var(--attrib-total)) 0; } /* specificitet över maplibregl-map (position: relative) */
+/* Attributionen ligger i en egen rad längst ner, under kartan, så att den aldrig skymmer något. Utan extra marginal för hemindikatorn. */
+.attrib { position: absolute; left: 0; right: 0; bottom: 0; height: var(--attrib-total); padding: 2px 8px var(--attrib-pad); font-size: 9px; line-height: 13px; color: #55507a; text-decoration: none; background: var(--paper-shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; z-index: 3; }
+
+/* Överst: GPS-varning (bara när den är för dålig), reservatets yta och meny. */
+.statusbar { position: absolute; top: calc(22px + var(--safe-top)); left: 10px; right: 10px; display: flex; align-items: center; gap: 10px; z-index: 9; }
+.statusbar .spacer { flex: 1; }
+.statusbar .chip, .gps { min-height: 40px; padding: 0 var(--sp-4); display: inline-flex; align-items: center; border-radius: var(--r-full); background: var(--surface); font-size: var(--fs-sm); font-weight: var(--fw-heavy); }
+.gps { gap: 6px; color: var(--warn); } .gps.q-ok { color: var(--good); } .gps.q-fair { color: var(--ink); } .gps.q-poor, .gps.q-unavailable { color: var(--bad); }
+.chip.chiplink { position: relative; text-decoration: none; }
+.chip.chiplink::after { content: ""; position: absolute; inset: -4px; }
+.mapshell .iconbtn { background: var(--surface); color: var(--ink); }
+.mapshell .iconbtn.open { background: var(--selected); color: var(--selected-ink); }
+
+/* Meddelanden. Händelser (nytt reservat, ny nivå) har sjöglas; varningar persika. */
+.toast { position: absolute; left: var(--sp-4); right: var(--sp-4); top: calc(80px + var(--safe-top)); max-width: 480px; margin: 0 auto; padding: 13px var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: var(--fw-strong) var(--fs-base)/1.35 var(--font-ui); text-align: center; box-shadow: var(--shadow); z-index: 5; animation: toast var(--t-move) var(--ease); }
+.toast[role=alert] { box-shadow: var(--shadow), inset 0 0 0 2px var(--peach); }
+.toast.good { background: var(--lake); color: var(--blueberry); }
+.toast.subtle { font-size: var(--fs-sm); }
+.toast.hint { top: auto; bottom: calc(150px + var(--safe-bottom)); }
+@keyframes toast { from { opacity: 0; transform: translateY(-8px); } }
+.intro-offer .intro-actions { display: flex; justify-content: center; gap: var(--sp-3); margin: 10px 0 var(--depth); }
+.compasshint { position: absolute; left: var(--sp-4); right: var(--sp-4); top: calc(80px + var(--safe-top)); max-width: 480px; margin: 0 auto; min-height: var(--tap); padding: 10px var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: var(--fw-strong) var(--fs-sm)/1.35 var(--font-ui); text-align: center; z-index: 5; cursor: pointer; }
+html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
+
+/* Nedersta raden: skalstock (vänster), knapparna (mitten) och kompassknappen (höger) på samma mittlinje, strax ovanför attributionen. Får
+   knapparna inte plats bredvid varandra läggs den extra raden ovanför (wrap-reverse). */
+.controls { position: absolute; left: 90px; right: 90px; bottom: calc(10px + var(--attrib-total)); min-height: 48px; display: flex; gap: 10px; align-items: center; align-content: center; justify-content: center; flex-wrap: wrap-reverse; z-index: 4; }
+.controls .btn { white-space: nowrap; }
+.mapshell .maplibregl-ctrl-bottom-left { bottom: 0; } /* relativt kartytan, som redan slutar ovanför attributionen */
+.mapshell .maplibregl-ctrl-bottom-left .maplibregl-ctrl { margin: 0 0 23px 10px; } /* mitt på 48 px-raden (skalstocken är 22 px hög) */
+.maplibregl-ctrl-scale { background: #fff9f0d9 !important; color: var(--blueberry) !important; border-color: var(--blueberry) !important; font-family: var(--font-ui) !important; font-weight: var(--fw-strong); }
+/* Kompassknappen: följ mig, kompass upp och autozoom. Nålen pekar mot norr. Mörk när kartan följer, papper när den inte gör det. */
+.compassbtn { position: absolute; right: 10px; bottom: calc(10px + var(--attrib-total)); width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 2.5px solid var(--blueberry); background: var(--paper); display: flex; align-items: center; justify-content: center; z-index: 4; cursor: pointer; transition: background var(--t-move); }
+.compassbtn.on { background: var(--blueberry); }
+.compassbtn .needle { position: relative; width: 10px; height: 30px; transition: transform .1s linear; }
+.compassbtn .needle .n, .compassbtn .needle .s { position: absolute; left: 0; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
+.compassbtn .needle .n { top: 0; border-bottom: 15px solid var(--berry-deep); }
+.compassbtn .needle .s { bottom: 0; border-top: 15px solid var(--dusk); }
+.compassbtn.on .needle .n { border-bottom-color: var(--berry); }
+.compassbtn.on .needle .s { border-top-color: var(--moon); }
+
+/*
+ * Kameraknappen (smultron) och fiskeknappen (sjöglas): kartans enda färgade knappar, eftersom de bara finns när något händer. De växer fram
+ * en gång när de blir redo och är sedan stilla. För svag GPS: grå, med orsaken under.
+ */
+.btn.camera { --face: var(--action); --edge: var(--action-edge); --depth: 5px; position: relative; width: 80px; height: 80px; min-height: 80px; padding: 0; border-radius: 50%; color: var(--action-ink); outline: 4px solid var(--moon); outline-offset: 0; margin-bottom: 8px; }
+.btn.camera:focus-visible { outline-color: var(--blueberry); }
+.btn.camera.fishbtn { --face: var(--lake); --edge: var(--lake-deep); }
+.btn.camera svg { width: 42px; height: 42px; }
+.btn.camera.ready { animation: pop var(--t-reveal) var(--ease); }
+.btn.camera .camlabel { position: absolute; bottom: calc(100% + 10px); padding: 4px 10px; border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-sm); white-space: nowrap; color: var(--ink); }
+@keyframes pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } }
+
+/* Menyn under menyknappen. */
+.dropdown-scrim { position: absolute; inset: 0; z-index: 7; }
+.dropdown { position: absolute; top: calc(22px + var(--safe-top) + 56px); right: 10px; z-index: 8; width: min(300px, calc(100% - 20px)); padding: var(--sp-2); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); display: flex; flex-direction: column; animation: ddin var(--t-move) var(--ease); transform-origin: top right; }
+@keyframes ddin { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+.dd-section { padding: var(--sp-2); display: flex; flex-direction: column; gap: 6px; }
+.dd-label { font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--ink-2); }
+.dd-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--tap); padding: 0 10px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: var(--fw-strong) var(--fs-base)/1.3 var(--font-ui); text-align: left; text-decoration: none; cursor: pointer; }
+.dd-row:active, .dd-row:hover { background: var(--surface-2); }
+.dd-row small { display: block; font-size: var(--fs-sm); font-weight: var(--fw-text); color: var(--ink-2); }
+.dd-row.danger { color: var(--bad); }
+.dd-sep { height: 1px; margin: var(--sp-1) 10px; background: var(--line); }
+
+/* Kortet när man trycker på ett djur. */
+.animalcard { position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: calc(108px + var(--safe-bottom)); max-width: 480px; margin: 0 auto; z-index: 6; display: flex; flex-direction: column; gap: 3px; padding: 14px var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: var(--fw-text) var(--fs-base)/1.35 var(--font-ui); text-align: left; box-shadow: var(--shadow); animation: rise var(--t-move) var(--ease); }
+.animalcard b { font: var(--fw-display) var(--fs-h3)/1.25 var(--font-display); font-variation-settings: "WONK" 0; }
+.animalcard .chip { font-family: var(--font-ui); padding: 0; }
+.animalcard.diamond { box-shadow: var(--shadow), inset 0 0 0 3px var(--diamond); }
+
+/* --- Markörer på kartan --- */
+.pmark { width: 44px; height: 44px; position: relative; }
+.pmark .arrow, .pmark .dot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.pmark .arrow { display: none; }
+.pmark.has-heading .arrow { display: flex; }
+.pmark.has-heading .dot { display: none; }
+/* Djur: --m är klassens metall. Större tryckyta än det synliga. */
+.amark { --m: var(--bronze); --m-ink: #6e3c14; --m-wash: #fbeee2; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3; }
+.amark::after { content: ""; position: absolute; inset: -9px; }
+.amark[data-rarity=uncommon], .amark[data-rarity=rare] { --m: var(--silver); --m-ink: #46525c; --m-wash: #eef1f4; }
+.amark[data-rarity=very_rare] { --m: var(--gold); --m-ink: #6d5000; --m-wash: #fdf1c8; }
+.amark[data-rarity=legendary] { --m: var(--diamond-edge); --m-ink: #124c70; --m-wash: var(--diamond); z-index: 4; }
+.amark .adot { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; transition: transform .3s, opacity .6s; filter: drop-shadow(0 1px 2px #0006); }
+.amark .paw { fill: var(--m); }
+/* Okänt djur (arten är en hemlighet tills fotot): en ring med frågetecken i klassens metall. */
+.amark .qring, .amark .caught { display: none; }
+.amark[data-known="0"] { width: 38px; height: 38px; }
+.amark[data-known="0"] .adot { display: none; }
+.amark[data-known="0"] .qring { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; border: 4px solid var(--m); background: var(--m-wash); color: var(--m-ink); font: 900 21px/1 var(--font-display); box-shadow: 0 0 0 2px #fffdf9, 0 2px 5px 1px #17124059; transition: transform .3s, opacity .6s; }
+.amark[data-known="0"][data-rarity=legendary] { width: 62px; height: 62px; }
+.amark[data-known="0"][data-rarity=legendary] .qring { width: 62px; height: 62px; border-width: 6px; font-size: 34px; }
+/* Fångat djur (fotograferat): bilden i en ring av sjöglas med en bock mitt i (Per 2026-12-03: bocken får inte sticka ut utanför ringen). */
+.amark[data-caught="1"] { width: 46px; height: 46px; }
+.amark[data-caught="1"] .adot, .amark[data-caught="1"] .qring { display: none; }
+.amark[data-caught="1"] .caught { position: relative; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--lake-deep); background: #fffdf9; box-shadow: 0 2px 5px 1px #17124059; transition: opacity .6s; }
+.amark[data-caught="1"] .caught img { width: 34px; height: 34px; object-fit: contain; }
+.amark[data-caught="1"] .caught i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--lake-deep); color: #fff; box-shadow: 0 0 0 2px #fffdf9; }
+.amark[data-caught="1"] .caught i svg { width: 14px; height: 14px; }
+.amark[data-caught="1"][data-rarity=legendary], .amark[data-caught="1"][data-rarity=legendary] .caught { width: 64px; height: 64px; }
+.amark[data-caught="1"][data-rarity=legendary] .caught { border-width: 5px; }
+.amark[data-caught="1"][data-rarity=legendary] .caught img { width: 50px; height: 50px; }
+/* Tillstånd: vaksamt (växer tre gånger och är sedan kvar i större storlek), flyr, borta, går iväg efter fotot. */
+.amark[data-state=alert] .adot, .amark[data-known="0"][data-state=alert] .qring { transform: scale(1.18); animation: apulse 1s 3; }
+@keyframes apulse { 50% { transform: scale(1.32); } }
+.amark[data-state=flee] :is(.adot, .qring) { opacity: .45; transform: scale(.7); }
+.amark[data-state=flee] .caught { opacity: .45; }
+.amark[data-state=gone] :is(.adot, .qring, .caught) { opacity: 0; }
+.amark[data-state=leave] :is(.adot, .qring, .caught) { opacity: .25; transition: opacity 8s linear, transform .3s; }
+/* Fåglar lyfter, utter och bäver dyker undan (spec: Vatten). */
+.amark[data-state=flee][data-escape=fly] .adot { transform: translateY(-24px) scale(.6); opacity: .3; transition: transform 1.4s ease-out, opacity 1.4s; }
+.amark[data-state=gone][data-escape=dive] .adot { transform: scale(1.8); opacity: 0; }
+/* Observation: ungefärlig plats. */
+.sighting { position: relative; width: 44px; height: 44px; pointer-events: none; }
+.sighting .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px dashed var(--berry-deep); animation: spulse 2.4s 3; }
+.sighting .slabel { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--ink); background: var(--surface); padding: 2px 8px; border-radius: var(--r-sm); }
+@keyframes spulse { 50% { transform: scale(1.25); opacity: .55; } }
+
+/* Fotoögonblicket (plan fas 3, 1E): blixt, frysning, frågetecknet tonas över i artens namn. */
+.pmoment { position: fixed; inset: 0; z-index: 60; background: var(--blueberry-deep); display: grid; place-items: center; }
+.pmoment img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pm-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: pmflash 140ms ease-out; pointer-events: none; }
+.pmoment.still .pm-flash { display: none; }
+@keyframes pmflash { from { opacity: .85; } to { opacity: 0; } }
+.pm-label { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); display: grid; place-items: center; min-width: 68px; min-height: 68px; padding: 10px var(--sp-5); border-radius: 34px; background: var(--blueberry); color: var(--moon); font: 850 1.875rem/1.1 var(--font-display); font-variation-settings: "WONK" 0; transition: box-shadow var(--t-reveal) ease; }
+.pm-label > span { grid-area: 1 / 1; transition: opacity 250ms ease; white-space: nowrap; }
+.pm-name { opacity: 0; }
+.pm-label.named .pm-q { opacity: 0; }
+.pm-label.named .pm-name { opacity: 1; }
+.pm-label.ring { box-shadow: 0 0 0 4px var(--peach); }
+.pm-label.diamond { box-shadow: 0 0 0 5px var(--diamond), 0 0 0 7px var(--diamond-edge); }
+/* Resultatet efter fotot: art och en mening om samlingen. Ny art får en persikofärgad rubrikrad. */
+.result-discovery { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
+.result-species { font: 850 var(--fs-h1)/1.15 var(--font-display); font-variation-settings: "WONK" 0; }
+.result-discovery p { margin: 0; color: var(--ink-2); }
+.result-discovery[data-discovery=species] { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--peach); }
+.result-discovery[data-discovery=species] p { color: var(--ink); }

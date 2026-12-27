@@ -55,7 +55,7 @@ export function ServiceWorker() {
   return (
     <div className="update card" role="status">
       <div>{t("common.updateAvailable")}</div>
-      <button className="btn" style={{ width: "100%", marginTop: 8 }} onClick={apply}>{t("common.update")}</button>
+      <button className="btn primary wide" onClick={apply}>{t("common.update")}</button>
     </div>
   );
 }

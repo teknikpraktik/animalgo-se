@@ -7,6 +7,7 @@ import { hasVoice } from "@/audio/voice";
 import { audio } from "../_client/audio";
 import { Backup } from "./Backup";
 import { PageHeader } from "../_client/Modal";
+import { Icon } from "../_client/icons";
 import { useLang, useT } from "../_client/i18n";
 import { useSession, useWalkView } from "../_client/SessionProvider";
 
@@ -36,9 +37,9 @@ export function Settings() {
       <PageHeader title={t("settings.title")} />
       <div className="pagebody">
         {/* 1. Spelare: alla spelare, var och en går att ändra; nya skapas här men blir inte aktiva. */}
-        <section className="card form" data-testid="settings-profiles">
+        <section className="form section" data-testid="settings-profiles">
           <h3>{t("settings.players")}</h3>
-          <p className="muted small">{t("settings.playersHint")}</p>
+          <p className="muted">{t("settings.playersHint")}</p>
           <ul className="playerlist">
             {v.profiles.map((x) => {
               const open = editing === x.id, active = x.id === p.id;
@@ -48,7 +49,7 @@ export function Settings() {
                     <span className="avatar" aria-hidden="true">{x.name.trim().charAt(0).toLocaleUpperCase("sv") || "?"}</span>
                     <span className="pname">{x.name}<small>{t(`settings.kind.${x.kind}`)} · {t(`lang.${x.lang}`)}</small></span>
                     {active && <span className="chip good">{t("settings.playingNow")}</span>}
-                    <span className="chev" aria-hidden="true">{open ? "⌃" : "›"}</span>
+                    <Icon name={open ? "up" : "down"} />
                   </button>
                   {open && (
                     <div className="subcard form" data-testid="player-editor">
@@ -79,8 +80,8 @@ export function Settings() {
               <h4>{t("settings.newProfile")}</h4>
               <input placeholder={t("settings.newName")} value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={30} data-testid="new-name" autoFocus />
               <div className="segmented" role="radiogroup" aria-label={t("settings.kind")}>{(["child", "adult"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={newKind === k} className={newKind === k ? "on" : ""} onClick={() => setNewKind(k)} data-testid={`new-kind-${k}`}>{t(`settings.kind.${k}`)}</button>)}</div>
-              {hasVoice(p.lang) && <p className="muted small">{t("settings.kindHint")}</p>}
-              {/* Skapa är den enda orange knappen i rutan (valet barn/vuxen ligger i en egen väljare), och den fyller raden. */}
+              {hasVoice(p.lang) && <p className="muted">{t("settings.kindHint")}</p>}
+              {/* Skapa är den enda primära knappen i rutan (valet barn/vuxen ligger i en egen väljare), och den fyller raden. */}
               <div className="seg newplayer-actions">
                 <button className="btn primary" disabled={!newName.trim() || !newKind} onClick={() => void create()} data-testid="create-profile">{t("settings.create")}</button>
                 <button className="btn ghost" onClick={() => { setAdding(false); setNewName(""); setNewKind(null); }}>{t("common.cancel")}</button>
@@ -90,7 +91,7 @@ export function Settings() {
         </section>
 
         {/* 2. Ljud. */}
-        <section className="card form">
+        <section className="form section">
           <h3>{t("settings.sound")}</h3>
           <div className="seg"><button className={`btn small ${soundOn ? "on" : ""}`} onClick={() => audio.setEnabled(true)}>{t("walk.soundOn")}</button><button className={`btn small ${!soundOn ? "on" : ""}`} onClick={() => audio.setEnabled(false)}>{t("walk.soundOff")}</button></div>
         </section>
@@ -99,7 +100,7 @@ export function Settings() {
         <Backup />
 
         {/* 4. Längst ner: radera profilen och diagnostik. */}
-        <section className="card form">
+        <section className="form section">
           <h3>{t("settings.advanced")}</h3>
           <Link className="btn small" href="/field" data-testid="field-test">{t("settings.diagnostics")}</Link>
         </section>

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { useT } from "./i18n";
+import { Icon } from "./icons";
 import { useWalkView } from "./SessionProvider";
 
 /**
@@ -33,12 +34,12 @@ export function Modal({ title, onClose, children, actions, tone }: { title: stri
   );
 }
 
-/** The app's single close button (same look in dialogs, page headers and the course preview). Renders a link when `href` is given. */
+/** Appens enda stängknapp. Blir en länk när `href` anges. */
 export function CloseButton({ onClick, href, disabled, label }: { onClick?: () => void; href?: string; disabled?: boolean; label?: string }) {
   const t = useT();
   label ??= t("common.close");
-  if (href) return <a className="xbtn" href={href} aria-label={label}>✕</a>;
-  return <button className="xbtn" onClick={onClick} disabled={disabled} aria-label={label}>✕</button>;
+  if (href) return <a className="xbtn" href={href} aria-label={label}><Icon name="close" /></a>;
+  return <button className="xbtn" onClick={onClick} disabled={disabled} aria-label={label}><Icon name="close" /></button>;
 }
 
 /**
@@ -50,12 +51,11 @@ export function PageHeader({ title, href }: { title: string; href?: string }) {
   const v = useWalkView();
   const toMap = href === undefined && v?.stage === "walking";
   const to = href ?? (toMap ? "/walk" : "/");
-  // A small back chevron before the title (44 px to tap, but only the chevron shows): the page's title is what the eye should land on.
   return (
     <div className="topbar">
       {/* In-app navigation (not a page load), so the session survives. */}
-      <Link className="pageback" href={to} aria-label={toMap ? t("common.backToMap") : t("common.back")} data-testid="page-back"><span aria-hidden="true">‹</span></Link>
-      <h1 style={{ flex: 1 }}>{title}</h1>
+      <Link className="pageback" href={to} aria-label={toMap ? t("common.backToMap") : t("common.back")} data-testid="page-back"><Icon name="back" /></Link>
+      <h1>{title}</h1>
     </div>
   );
 }

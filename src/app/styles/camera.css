@@ -1,0 +1,102 @@
+/* Kameran och fisket: bilden och djuret dominerar, kontrollerna är få och ligger vid kanterna. */
+.camview { position: fixed; inset: 0; z-index: 40; background: #000; color: var(--ink); overflow: hidden; touch-action: none; }
+.cam-stage { position: absolute; inset: 0; overflow: hidden; }
+.cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+.cam-animal { position: absolute; left: 0; top: 0; display: none; transform-origin: 50% 50%; will-change: transform; pointer-events: none; }
+.cam-shadow { position: absolute; left: 0; top: 0; display: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(10,8,5,.55), rgba(10,8,5,0)); pointer-events: none; }
+/* Filmisk look i förhandsvisningen: samma ton och vinjett som i fotot (camera/composite.ts), så den följer inte paletten. */
+.cam-look { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.5) 100%), rgba(232,184,120,.08); mix-blend-mode: normal; }
+.cam-top { position: absolute; top: calc(12px + var(--safe-top)); left: 12px; right: 12px; display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.cam-hint { position: absolute; left: var(--sp-4); right: var(--sp-4); top: 40%; max-width: 420px; margin: 0 auto; text-align: center; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface); font-weight: var(--fw-strong); }
+.toast.cam-retry { cursor: pointer; }
+.toast.cam-retry strong { color: var(--accent); }
+/*
+ * Pil vid bildkanten mot djuret när det är utanför bild: barnet ser hur kameran ska vridas utan att läsa, därför rör den sig tills djuret är
+ * i bild. Höger pil står innanför zoomreglaget.
+ */
+.cam-arrow { position: absolute; z-index: 2; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); pointer-events: none; }
+.cam-arrow svg { width: 52px; height: 52px; fill: none; stroke: var(--moon); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.cam-arrow-left { left: 10px; top: calc(50% - 38px); animation: cam-nudge-x 1.1s ease-in-out infinite; --nudge: -8px; }
+.cam-arrow-left svg { transform: scaleX(-1); }
+.cam-arrow-right { right: 70px; top: calc(50% - 38px); animation: cam-nudge-x 1.1s ease-in-out infinite; --nudge: 8px; }
+.cam-arrow-up { left: calc(50% - 38px); top: calc(64px + var(--safe-top)); animation: cam-nudge-y 1.1s ease-in-out infinite; --nudge: -8px; }
+.cam-arrow-up svg { transform: rotate(-90deg); }
+.cam-arrow-down { left: calc(50% - 38px); bottom: calc(130px + var(--safe-bottom)); animation: cam-nudge-y 1.1s ease-in-out infinite; --nudge: 8px; }
+.cam-arrow-down svg { transform: rotate(90deg); }
+@keyframes cam-nudge-x { 50% { translate: var(--nudge) 0; } }
+@keyframes cam-nudge-y { 50% { translate: 0 var(--nudge); } }
+/* Zoomreglaget till höger: uppåt zoomar in. Lodrätt genom rotation, så att det fungerar i alla iOS-versioner. Stort grepp, 56 px träffyta. */
+.cam-zoom { position: absolute; right: 0; top: 24%; height: 48%; width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--moon); font-size: 28px; font-weight: 800; line-height: 1; text-shadow: 0 1px 3px #000a; z-index: 3; }
+.cam-zoom input { position: absolute; top: 50%; left: 50%; width: calc(48vh - 72px); height: 56px; margin: 0; padding: 0; background: transparent; transform: translate(-50%, -50%) rotate(-90deg); -webkit-appearance: none; appearance: none; touch-action: none; cursor: pointer; }
+.cam-zoom input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #fff3dc8c; }
+.cam-zoom input::-moz-range-track { height: 8px; border-radius: 4px; background: #fff3dc8c; }
+.cam-zoom input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 40px; height: 40px; margin-top: -16px; border-radius: 50%; background: var(--moon); border: 5px solid var(--blueberry); }
+.cam-zoom input::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--moon); border: 5px solid var(--blueberry); }
+.cam-bottom { position: absolute; left: 0; right: 0; bottom: calc(24px + var(--safe-bottom)); display: flex; align-items: center; justify-content: space-around; }
+.camview .xbtn { background: var(--surface); }
+.shutter { width: 80px; height: 80px; padding: 0; border-radius: 50%; border: 5px solid var(--moon); background: var(--action); background-clip: content-box; padding: 5px; cursor: pointer; transition: transform var(--t-press) var(--ease); }
+.shutter:active { transform: scale(.92); }
+.shutter:disabled { opacity: .4; }
+
+/* --- Fisket --- */
+.fish-water { background: linear-gradient(#a9c3dd 0%, #6f8fbb 38%, #2f5c80 40%, var(--midnight) 100%); } /* utan kamera: himmel och sjö */
+.fish-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fish-canvas.off { display: none; }
+.fish-float-mark { position: absolute; left: 0; top: 0; width: 2px; height: 2px; margin: -1px 0 0 -1px; pointer-events: none; }
+.fish-advice { position: absolute; left: 50%; top: calc(64px + var(--safe-top)); transform: translateX(-50%); z-index: 3; white-space: nowrap; background: var(--peach); color: var(--blueberry); font-size: var(--fs-base); }
+html.ios-pwa .fish-advice { top: calc(84px + var(--safe-top)); }
+.fish-tools { position: absolute; right: 12px; top: calc(12px + var(--safe-top)); display: flex; flex-direction: column; gap: var(--sp-2); z-index: 3; }
+html.ios-pwa .fish-tools { top: calc(32px + var(--safe-top)); }
+.fish-tools svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.camview .fish-tools .xbtn.on { background: var(--selected); color: var(--selected-ink); }
+.fish-bottom { left: var(--sp-4); right: auto; justify-content: flex-start; }
+
+/* Rullen och veven. Pilarna visar åt vilket håll linan vevas in, utan text, och rör sig därför tills man vevar. */
+.fish-reel { position: absolute; right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(18px + var(--safe-bottom)); width: max(150px, min(38vw, 210px)); aspect-ratio: 1; border-radius: 50%; touch-action: none; z-index: 3; transition: opacity .25s ease; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.fish-reel.idle { opacity: .55; }
+.fish-reel img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.fish-reel .reel-body { filter: drop-shadow(0 3px 6px #000a); }
+.fish-reel .reel-crank { position: absolute; inset: 0; transform: rotate(45deg); pointer-events: none; }
+.fish-reel .knob { position: absolute; left: 50%; top: 11.5%; width: 17%; height: 17%; transform: translate(-50%, -50%); border-radius: 50%; }
+.fish-crank-arrow { position: absolute; inset: -30px; z-index: -1; width: calc(100% + 60px); height: calc(100% + 60px); pointer-events: none; overflow: visible; animation: crankarrow 1.6s ease-in-out infinite; }
+.fish-crank-arrow path { fill: none; stroke: var(--lake); stroke-width: 9; stroke-linecap: round; filter: drop-shadow(0 1px 2px #000a); }
+.fish-crank-arrow path.head { fill: var(--lake); stroke: none; }
+.fish-reel:not(.idle) .fish-crank-arrow { opacity: .35; animation: none; }
+@keyframes crankarrow { 0%, 100% { opacity: .55; transform: rotate(0deg); } 50% { opacity: 1; transform: rotate(14deg); } }
+
+/* Spänningsmätaren: sjöglas (lugnt) genom persika till hallon (för hårt), gränsen som ett streck och markören som läge. */
+.fish-tension { position: absolute; left: calc(12px + env(safe-area-inset-left, 0px)); top: 30%; height: 36%; width: 16px; border-radius: 8px; border: 2px solid var(--moon); z-index: 3;
+  background: linear-gradient(to top, var(--lake) 0%, var(--lake) 40%, var(--moon) 58%, var(--peach) 74%, #d43a5e 90%); }
+.fish-tension .limit { position: absolute; left: -6px; right: -6px; height: 3px; background: var(--moon); box-shadow: 0 0 2px #000a; }
+.fish-tension .mark { position: absolute; left: -9px; right: -9px; height: 9px; margin-bottom: -4px; border-radius: 5px; background: var(--blueberry); box-shadow: 0 0 0 2px var(--moon); transition: bottom .06s linear; }
+.fish-tension.red .mark { background: #d43a5e; }
+.fish-tension.red { animation: fish-shake .12s linear 6; }
+@keyframes fish-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
+
+/* Utfallet utan fisk: orsaken som bild och ord. */
+.fish-result { position: absolute; left: var(--sp-4); right: var(--sp-4); top: 32%; max-width: 380px; margin: 0 auto; display: grid; gap: var(--sp-3); justify-items: center; text-align: center; padding: var(--sp-5) var(--sp-4); border-radius: var(--r-lg); background: var(--surface); z-index: 4; animation: rise var(--t-move) var(--ease); }
+.fish-result b { font: var(--fw-display) var(--fs-h2)/1.2 var(--font-display); font-variation-settings: "WONK" 0; }
+.fish-cause { width: 64px; height: 64px; fill: none; stroke: var(--moon); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.fish-cause .zap { stroke: var(--peach); }
+.fish-cause .ring { stroke: var(--lake); }
+
+/* Fångsten i håven: håven och fisken ritas på en egen canvas över kamerabilden; texten överst och knapparna nederst (foto och Släpp tillbaka).
+   Krysset ligger kvar nere till vänster och släpper fisken. */
+.fish-net { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.fish-net-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fish-net-flash { position: absolute; inset: 0; background: #fff; opacity: .75; animation: net-flash .26s ease-out both; }
+@keyframes net-flash { to { opacity: 0; } }
+.fish-net-caption { position: absolute; left: 50%; top: calc(16px + var(--safe-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); display: grid; justify-items: center; gap: 2px; padding: 10px var(--sp-5); border-radius: var(--r-lg); background: var(--surface); text-align: center; }
+.fish-net-caption .name { font-size: var(--fs-base); font-weight: var(--fw-strong); }
+.fish-net-caption .fish-weight { font: 850 1.875rem/1.05 var(--font-display); font-variation-settings: "WONK" 0; font-variant-numeric: tabular-nums; }
+.fish-net-caption .fish-pb { font-size: var(--fs-sm); color: var(--ink-2); display: grid; justify-items: center; gap: 1px; }
+.fish-net-caption .fish-pb b { display: inline-flex; align-items: center; gap: 6px; color: var(--peach); font-size: var(--fs-base); }
+.fish-net.pb .fish-net-caption { box-shadow: 0 0 0 4px var(--peach); }
+.fish-net.pb .fish-weight { animation: pb-pop var(--t-reveal) var(--ease) both; }
+@keyframes pb-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.06); } }
+.fish-net-actions { position: absolute; left: 0; right: 0; bottom: calc(22px + var(--safe-bottom)); display: flex; justify-content: center; align-items: center; gap: 14px; padding-left: 64px; pointer-events: auto; }
+.fish-net-photo { width: 60px; height: 60px; background: var(--moon); color: var(--blueberry); }
+.fish-net-photo svg { width: 30px; height: 30px; }
+.btn.fish-release { --face: var(--lake); --edge: var(--lake-deep); color: var(--blueberry); min-height: 58px; gap: 10px; }
+.fish-net ~ .fish-bottom { z-index: 5; }
+@media (prefers-reduced-motion: reduce) { .fish-net-flash { display: none; } .fish-tension.red, .fish-crank-arrow { animation: none; } .fish-crank-arrow { opacity: .85; } }

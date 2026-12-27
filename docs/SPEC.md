@@ -39,7 +39,7 @@ Spelaren ska tänka: Vad är det där borta? Vad finns i skogen här? Hur stort 
 
 ## Kärnloop och spelmekanik
 
-En promenad börjar med **Nu kör vi!** och slutar med **Avsluta** i menyn. En promenad är igång eller avslutad (ingen paus); öppnas appen med en promenad igång visas kartan direkt. GPS kräver att appen är öppen och skärmen tänd (wake lock).
+En promenad börjar med **Utforska** och slutar med **Avsluta** i menyn. En promenad är igång eller avslutad (ingen paus); öppnas appen med en promenad igång visas kartan direkt. GPS kräver att appen är öppen och skärmen tänd (wake lock).
 
 1. **Gå.** Sträckan och tiden driver djurgenereringen. Miljön runt spelaren avgör vilka arter som kan dyka upp.
 2. **Hör och upptäck.** Djurläten med ungefärlig riktning kommer före synen. Tassavtryck på kartan leder till ett djur.
@@ -188,7 +188,7 @@ Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), 
 - Flötet ligger och guppar. Nappar det dras flötet ner och telefonen vibrerar; ett tryck hugger. Huggfönstret är 1,2 s (barnläget 2,2 s). I vuxenläget kan flötet rycka till före nappet, och ett hugg då skrämmer fisken.
 - Man vevar in med veven (medurs). Handtaget ligger under fingret, och en pil runt veven visar riktningen. Fisken rusar ibland och tar lina; vevar man samtidigt stiger spänningen över gränsen och linan går av (barnläget: mätaren är förlåtande, men linan kan gå av även där). Vevar man inte alls tar fisken till slut all lina. Utan napp: efter en stund, eller när man vevat in, är kastet tomt.
 - I land (AR-fångsten 2026-12-27, i stället för resultatrutan): håven glider upp nerifrån över kamerabilden, fisken ligger levande i vattnet i håven och rör sig lugnt, med ringar och ljusreflexer som egna lager. Kameran syns genom maskorna. Överst står diskret art, vikt och personbästa. Fiskens storlek i håven följer vikten (kubikroten, inom arten). Ingen krok, inget blod, aldrig på land. I barnläget läses artnamnet upp; knapparna är symboler. Fiskarna har inget läte; Om arten visar vattnet de nappar i.
-- Fotoknappen tar en bild med samma komposition som skärmen: kamera, håv, fisk och vatten, utan knappar och text. Den gröna "Släpp tillbaka" sänker håven, fisken simmar ut och bleknar och ringarna blir kvar; sedan kastar man igen. Fångsten sparas exakt en gång: vid fotot, annars vid släppet (med en bild tagen automatiskt just då). Stängs vyn med fisken i håven släpps den och sparas på samma sätt. Ljud: plask i håven, skvalp då och då, slutarljud och klang vid fotot, ett simljud och en klang vid släppet. Reducerad rörelse: håven syns direkt och släppet tonar bara ut. Utan kamera visas vattenytan bakom håven.
+- Fotoknappen tar en bild med samma komposition som skärmen: kamera, håv, fisk och vatten, utan knappar och text. Knappen "Släpp tillbaka" sänker håven, fisken simmar ut och bleknar och ringarna blir kvar; sedan kastar man igen. Fångsten sparas exakt en gång: vid fotot, annars vid släppet (med en bild tagen automatiskt just då). Stängs vyn med fisken i håven släpps den och sparas på samma sätt. Ljud: plask i håven, skvalp då och då, slutarljud och klang vid fotot, ett simljud och en klang vid släppet. Reducerad rörelse: håven syns direkt och släppet tonar bara ut. Utan kamera visas vattenytan bakom håven.
 - Sent i kampen (de sista 7 m lina) syns fisken mörk under ytan vid flötet, med huvudet mot linan och stjärtslag (fortare under en rusning), och stjärten ger små ringar. Storleken går att ana, men vikten syns inte.
 - Fiskarnas bilder för fisket (/fishing/fish/<art>.webp) är utklippta ur två ark med transparent bakgrund; fältboken behåller sina sidobilder. Håven är en gemensam bild (/fishing/net.webp). Testsidan /field/fishing har en väljare för alla åtta fiskar.
 - Uppgraderingen (2026-12-27): spö, lina och flöte ritas ovanpå kamerabilden (canvas) och rör sig naturligt: spöet böjs med spänningen och fjädrar, linan hänger när den är slak, flötet guppar, smånappar darrar eller dyker, och ett riktigt napp drar ner det. Under drillningen rusar fisken, drar åt sidan, vilar eller simmar mot en, och tröttnar; abborren rycker kort, gäddan rusar länge, öring och lax hoppar. Svall, stänk och (nära land) fiskens skugga visar var den är.
@@ -198,7 +198,7 @@ Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), 
 - Valfri sensorstyrning (knapp uppe till höger): flötet ligger kvar på vattnet när man vrider telefonen, med pil vid kanten och "centrera". Sensorerna frågas först när man slår på den; nekas de fungerar fisket som vanligt.
 - Fiskvikt och personbästa (2026-12-27): varje fisk har en egen vikt i hela gram, lottad med arten vid kastet ur en högerskev fördelning per art (`FISH_WEIGHT` i engine/fishWeight.ts: intervall med andelar, jämnt inom intervallet, så att ingenting samlas vid maxvikten). Vikten är oberoende av tidigare fångster och ändras inte under kampen; den visas först i land: under 1 kg i gram ("850 g"), annars kilo med två decimaler ("2,35 kg"). Den är fiskens fysiska vikt och har inget med hur ofta arten nappar att göra (`FISH_BITE.weight`).
 - Kampen känns av storleken: storleksfaktorn 0,85 (mycket liten) – 1,00 (normal) – 1,10 (stor) – 1,20 (mycket stor) – 1,30 (extremt stor), ur fiskens percentil inom arten och linjär mellan stödpunkterna. En stor fisk rusar längre, tar lina fortare och orkar längre (`FISH_GAME.sizeEffect`); spänningen per rusning är densamma, så att en skicklig spelare kan landa även den största. Ingen vikt eller storlek visas under kampen.
-- Personbästa per art och profil räknas ur de sparade fångsterna (observationens `weightG`): antal, största vikt, datum och plats. Lika vikt slår inte rekordet. Fångster från före vikterna räknas i antalet men får aldrig en påhittad vikt. Fångstrutan visar vikten och "Personbästa: X", vid ett nytt rekord "🏆 Nytt personbästa!" med tidigare rekord och förbättringen (guldkant, kort glans och en andra klang; ingen rörelse med reducerad rörelse), och vid artens första vägda fångst "Första fångsten av arten!". Mina djur visar för fiskarna Fångade, Personbästa, Rekorddatum och Rekordplats (koordinater), med "–" där uppgiften saknas. Inga topplistor, ingen längd.
+- Personbästa per art och profil räknas ur de sparade fångsterna (observationens `weightG`): antal, största vikt, datum och plats. Lika vikt slår inte rekordet. Fångster från före vikterna räknas i antalet men får aldrig en påhittad vikt. Fångstrutan visar vikten och "Personbästa: X", vid ett nytt rekord "Nytt personbästa!" med tidigare rekord och förbättringen (persikofärgad kant och en andra klang; ingen rörelse med reducerad rörelse), och vid artens första vägda fångst "Första fångsten av arten!". Mina djur visar för fiskarna Fångade, Personbästa, Rekorddatum och Rekordplats (koordinater), med "–" där uppgiften saknas. Inga topplistor, ingen längd.
 
 ### Deterministisk värld
 
@@ -265,7 +265,7 @@ Kartan är spelet; allt annat är ett tryck bort. Inga menyträd, inget överlas
 
 ### Skärmar
 
-1. **Start:** spelare, Nu kör vi!, Mina djur, Mina reservat, inställningar (kugghjul) och Så spelar du.
+1. **Start:** illustrationen, titeln, Utforska, Mina djur och Mina reservat; överst spelaren (med siffrorna: arter, individer, största reservatet och promenerat), Så spelar du och inställningar. I webbläsaren också Installera.
 2. **Promenad (karta):** spelarens pil, eget spår, reservat med nivåfärger, djuren, tassavtryck, statusrad (GPS bara när den är för dålig, reservatets yta och nivå, meny).
 3. **Kameravy:** överlägg med avtryckare, zoomreglage och pil mot djuret.
 4. **Fotoögonblick och resultat:** fotot och artens namn, "ny art" vid första fyndet.
@@ -282,9 +282,10 @@ Barnen läser oftast inte, så spelet ger inga uppmaningar som text.
 ### Visuellt
 
 - Ljus friluftskarta i målad stil (OpenFreeMap med terrängskuggning), kompass upp som standard.
-- Fotorealistiska djur i kameran och i Mina djur. På kartan ringar med frågetecken i metallfärg, och fångade djur som en liten bild i en grön ring med bock.
-- Logotyp och rubriker i Barlow Condensed Bold, allt annat i systemtypsnittet.
-- Reducerad rörelse följer telefonens inställning, tryckytor minst 44 punkter, kontrast enligt WCAG AA.
+- Fotorealistiska djur i kameran och i Mina djur. På kartan ringar med frågetecken i metallfärg, och fångade djur som en liten bild i en ring med bock.
+- Utseendet följer designsystemet i [DESIGN.md](DESIGN.md): en illustrerad nordisk äventyrsbok med två material, natt och papper.
+- Titel och rubriker i Fraunces, allt annat i Nunito Sans (båda självhostade).
+- Reducerad rörelse följer telefonens inställning, tryckytor minst 48 punkter, kontrast enligt WCAG AA.
 
 ### Ljud
 

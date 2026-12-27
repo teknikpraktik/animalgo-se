@@ -1,0 +1,121 @@
+/* Gemensamma komponenter: knappar, kort, dialog, sidhuvud, fält, listor. Alla färger är semantiska (tokens.css). */
+
+/*
+ * Knappen: en yta med en underkant. Trycks den sjunker den ner i underkanten. Tre grader: primär (smultron, en per vy), vanlig och .ghost
+ * (bara text). .small är lägre i text men aldrig under 48 px att trycka på.
+ */
+.btn { --edge: var(--action-2-edge); --face: var(--action-2); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 52px; padding: 0 var(--sp-5); border: 0; border-radius: var(--r-md);
+  background: var(--face); color: var(--action-2-ink); box-shadow: 0 var(--depth) 0 var(--edge); font: var(--fw-heavy) var(--fs-base)/1.2 var(--font-ui); text-align: center; text-decoration: none; cursor: pointer; transition: transform var(--t-press) var(--ease), box-shadow var(--t-press) var(--ease); }
+.btn:active { transform: translateY(calc(var(--depth) - 1px)); box-shadow: 0 1px 0 var(--edge); }
+.btn.primary { --face: var(--action); --edge: var(--action-edge); color: var(--action-ink); }
+.btn.on { --face: var(--selected); --edge: var(--selected); color: var(--selected-ink); }
+.btn.ghost { background: transparent; box-shadow: none; color: var(--ink); }
+.btn.danger { color: var(--bad); }
+.btn.small { min-height: var(--tap); padding: 0 var(--sp-4); font-size: var(--fs-sm); }
+.btn.wide { width: 100%; }
+.btn:disabled { background: var(--disabled); color: var(--disabled-ink); box-shadow: none; cursor: default; transform: none; }
+
+/* Rund ikonknapp: stäng, meny, ljud, foto. */
+.xbtn, .iconbtn { flex: none; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: var(--action-2); color: var(--action-2-ink); text-decoration: none; cursor: pointer; transition: transform var(--t-press) var(--ease); }
+.xbtn:active, .iconbtn:active { transform: scale(.94); }
+.xbtn:disabled, .iconbtn:disabled { opacity: .5; }
+
+.card { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4); }
+.subcard { padding: var(--sp-3); border-radius: var(--r-md); background: var(--surface-2); }
+.chip { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: var(--r-full); background: var(--surface); color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-strong); }
+.chip.good { color: var(--good); } .chip.warn { color: var(--warn); } .chip.rare { background: var(--surface-2); color: var(--accent); }
+
+/* Mätare: samlingen och reservatens väg till nästa nivå. */
+.meter { display: block; height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 5px; background: var(--fill); transition: width var(--t-reveal) var(--ease); }
+
+/* Dialog (Modal.tsx): ett ark från underkanten på telefonen, mitt på skärmen när den är bred. */
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: var(--safe-top) 0 0; background: #171240a6; animation: fade var(--t-move) ease-out; }
+.modal { width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--sp-4) var(--sp-4) calc(var(--sp-4) + var(--safe-bottom)); line-height: var(--lh-base); animation: rise var(--t-move) var(--ease); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.modal-head h2 { font-size: var(--fs-h2); }
+.modal-body { overflow: auto; padding: var(--sp-3) 0; }
+.modal-actions { display: flex; gap: var(--sp-3); flex-wrap: wrap; padding-bottom: var(--depth); }
+.modal-actions .btn { flex: 1; }
+.modal .photo { width: 100%; max-height: 48vh; object-fit: contain; background: var(--blueberry-deep); border-radius: var(--r-sm); display: block; margin-bottom: var(--sp-3); }
+@media (min-width: 640px) { .modal-backdrop { align-items: center; } .modal { border-radius: var(--r-lg); padding-bottom: var(--sp-4); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+
+/* Sidor: ett mörkt sidhuvud som bokens pärm (telefonens vita statusrad syns mot det) och papper under. */
+.page { min-height: 100%; min-height: 100dvh; background: var(--bg); color: var(--ink); padding-bottom: calc(var(--sp-5) + var(--safe-bottom)); line-height: var(--lh-base); }
+.topbar { display: flex; align-items: center; gap: var(--sp-1); padding: calc(8px + var(--safe-top)) var(--sp-3) 8px var(--sp-2); background: var(--bg); color: var(--ink); }
+.topbar h1 { flex: 1; font-size: var(--fs-h1); }
+.pageback { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; text-decoration: none; }
+.pagebody { padding: var(--sp-4) var(--sp-4) 0; display: flex; flex-direction: column; gap: var(--sp-4); max-width: 640px; margin: 0 auto; animation: fade var(--t-move) ease-out; }
+.pagebody.wide { max-width: 960px; }
+.page > .card { margin: var(--sp-4); }
+.update { position: fixed; left: var(--sp-3); right: var(--sp-3); bottom: calc(var(--sp-3) + var(--safe-bottom)); z-index: 60; max-width: 520px; margin: 0 auto; box-shadow: var(--shadow); font-weight: var(--fw-strong); display: grid; gap: var(--sp-3); }
+
+/* Formulär och val. */
+.form { display: flex; flex-direction: column; gap: var(--sp-3); }
+.form p { margin: 0; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); font-weight: var(--fw-strong); }
+.field input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+.form input:not([type=range]), .field select { min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-sm); border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: var(--fw-text) var(--fs-base)/1.2 var(--font-ui); }
+.seg, .row { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1); padding: var(--sp-1); border-radius: var(--r-md); background: var(--surface-2); }
+.segmented button { min-height: var(--tap); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-heavy); cursor: pointer; }
+.segmented button.on { background: var(--selected); color: var(--selected-ink); }
+.switch { flex: none; width: 52px; height: 30px; border-radius: 15px; background: var(--track); position: relative; transition: background var(--t-move); }
+.switch span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--moon); transition: transform var(--t-move) var(--ease), background var(--t-move); }
+.switch.on { background: var(--selected); }
+.switch.on span { transform: translateX(22px); background: var(--selected-ink); }
+
+/* Spelarlistan (inställningarna och "Vem spelar?"). */
+.playerlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.playerrow { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 60px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: var(--fs-base); text-align: left; cursor: pointer; }
+.playerrow.on, .playerlist li.open .playerrow { border-color: var(--ink); }
+.avatar { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--midnight); color: var(--moon); font-weight: var(--fw-heavy); }
+.playerrow .pname { flex: 1; display: flex; flex-direction: column; font-weight: var(--fw-heavy); }
+.playerrow .pname small { font-weight: var(--fw-text); color: var(--ink-2); font-size: var(--fs-sm); }
+.playerrow .chip { background: var(--surface-2); }
+.playerrow .icon, .dd-row .icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--ink-2); }
+.playerlist .subcard { margin-top: 6px; }
+.newplayer-actions .btn.primary { flex: 1; }
+
+/* Rader med uppgifter (diagnostiken, sammanfattningen). */
+.stats { display: flex; flex-direction: column; gap: var(--sp-2); }
+.stat { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-sm); }
+.stat span { color: var(--ink-2); }
+.result .photo { width: 100%; border-radius: var(--r-sm); display: block; }
+.summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4) var(--sp-3); }
+.summary div { display: flex; flex-direction: column; padding-left: var(--sp-3); border-left: 3px solid var(--peach); }
+.summary b { font: var(--fw-display) var(--fs-stat)/1.2 var(--font-display); font-variation-settings: "WONK" 0; }
+.summary span { font-size: var(--fs-sm); color: var(--ink-2); }
+
+/* Så spelar du. */
+.howto { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+.howto li { display: flex; gap: var(--sp-3); align-items: flex-start; }
+.howto .num { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--midnight); color: var(--moon); display: grid; place-items: center; font: var(--fw-display) 1.0625rem/1 var(--font-display); font-variation-settings: "WONK" 0; }
+.howto li:last-child .num { background: var(--peach); color: var(--blueberry); }
+.howto p { margin: 2px 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.progress-help { margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.progress-help p { margin: 10px 0 4px; color: var(--ink-2); font-size: var(--fs-sm); }
+.progress-help table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.progress-help td { padding: 4px 0; vertical-align: top; }
+.progress-help td:last-child { text-align: right; color: var(--ink-2); padding-left: var(--sp-3); }
+.howto-version { margin: var(--sp-4) 0 0; text-align: center; font-variant-numeric: tabular-nums; }
+
+/*
+ * Klassmärket (Medal i icons.tsx): brons en prick, silver två, guld tre och diamanten en slipad sten. Antalet och formen säger samma sak som
+ * färgen, så att klassen går att se utan färgseende.
+ */
+.medal { display: inline-block; height: 10px; width: auto; margin-right: 7px; vertical-align: 0; }
+.m-common { color: var(--bronze); } .m-uncommon, .m-rare { color: var(--silver); } .m-very_rare { color: var(--gold); } .m-legendary { color: var(--diamond-edge); }
+.plus-secret { display: inline-block; padding: 0 9px; border-radius: var(--r-full); background: var(--diamond); color: #0e3c58; font: var(--fw-heavy) .8em/1.5 var(--font-ui); box-shadow: inset 0 0 0 1.5px var(--diamond-edge); vertical-align: middle; }
+
+/* Laddningsvyn: logotypen på sin egen nattblå botten. */
+.loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--sp-4); background: var(--blueberry); color: var(--ink); font-weight: var(--fw-strong); }
+.logo { display: block; width: 144px; height: 144px; border-radius: 50%; object-fit: cover; object-position: 50% 50%; }
+.installbody { display: flex; gap: var(--sp-4); align-items: flex-start; }
+.installbody img { flex: none; border-radius: 20px; }
+.installbody p { margin: 0; }
+/* Avdelningar på en sida skiljs åt med luft och en linje, inte med rutor. */
+.section { padding-bottom: var(--sp-5); }
+.section + .section { padding-top: var(--sp-5); border-top: 1.5px solid var(--line); }

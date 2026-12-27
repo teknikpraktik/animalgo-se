@@ -8,11 +8,13 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1f231c",
-  "theme_color": "#1f231c",
+  "background_color": "#110269",
+  "theme_color": "#211b50",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/utter-1-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/utter-1-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/utter-1-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/utter-1-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/utter-1-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

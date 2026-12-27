@@ -1,27 +1,32 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { BRAND } from "@/config/brand";
+import { PALETTE } from "@/config/palette";
 import { LangProvider } from "./_client/i18n";
 import { ServiceWorker } from "./_client/ServiceWorker";
 import { IosFit } from "./_client/IosFit";
 import { SessionProvider } from "./_client/SessionProvider";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(BRAND.url),
   title: BRAND.title,
   description: BRAND.description,
   applicationName: BRAND.name,
   manifest: "/manifest.webmanifest",
-  icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: [16, 32, 48, 192].map((n) => ({ url: `/icons/utter-1-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })),
+    apple: { url: "/icons/utter-1-180.png", sizes: "180x180", type: "image/png" },
+  },
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
-  openGraph: { type: "website", siteName: BRAND.name, title: BRAND.title, description: BRAND.description, locale: "sv_SE", alternateLocale: ["en_GB"], images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: BRAND.name }] },
-  twitter: { card: "summary", title: BRAND.title, description: BRAND.description, images: ["/icons/icon-512.png"] },
+  openGraph: { type: "website", siteName: BRAND.name, title: BRAND.title, description: BRAND.description, locale: "sv_SE", alternateLocale: ["en_GB"], images: [{ url: "/brand/delning-1.jpg", width: 862, height: 452, alt: BRAND.name }] },
+  twitter: { card: "summary_large_image", title: BRAND.title, description: BRAND.description, images: ["/brand/delning-1.jpg"] },
   formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1f231c",
+  themeColor: PALETTE.blueberry,
   viewportFit: "cover",
 };
 
@@ -37,8 +42,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           desktop och vanlig webbläsare påverkas inte. Tas bort genom att ta bort detta skript och reglerna för html.ios-pwa.
         */}
         <script dangerouslySetInnerHTML={{ __html: IOS_PWA_SCRIPT }} />
-        {/* Logotypens typsnitt (självhostat, 22 kB) laddas tidigt så att logotypen inte byter form efter första ritningen. */}
-        <link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {/* Titelns och rubrikernas typsnitt (självhostat, 55 kB) laddas tidigt så att titeln inte byter form efter första ritningen. */}
+        <link rel="preload" href="/fonts/fraunces-soft-latin-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <LangProvider>
