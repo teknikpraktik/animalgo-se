@@ -8,6 +8,7 @@ Produktion: <https://animalgo-se.vercel.app> (Vercel-projektet `animalgo-se`, de
 
 - Produktspecifikation: [`docs/SPEC.md`](docs/SPEC.md)
 - Arbetsinstruktion för fas 1: [`docs/PROMPT-FAS1.md`](docs/PROMPT-FAS1.md)
+- Designsystem: [`docs/DESIGN.md`](docs/DESIGN.md)
 - Beslut: [`docs/BESLUT.md`](docs/BESLUT.md)
 - Plan fas 3: [`docs/PLAN-FAS3.md`](docs/PLAN-FAS3.md)
 - Historiska rapporter: [`docs/STATUS-FAS1.md`](docs/STATUS-FAS1.md), [`docs/STATUS-FAS2.md`](docs/STATUS-FAS2.md), spikarna i `docs/SPIKE-*.md`
@@ -34,7 +35,7 @@ Kod som kopierats från Outbreak (`teknikpraktik/solosurvival@033a121`) har en r
 
 ## Namn och identifierare
 
-Produktens namn och texter finns i `src/config/brand.ts` (Animal Go; logotypen visas i versaler). Interna identifierare heter `animal-go`:
+Produktens namn och texter finns i `src/config/brand.ts` (Animal Go). Interna identifierare heter `animal-go`:
 
 | Identifierare | Var | Anmärkning |
 | --- | --- | --- |

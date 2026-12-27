@@ -2,7 +2,7 @@
 // finns kvar. GPS:en är MOCKAD: fixar matas genom sessionens injektionshake (samma väg som riktig GPS, genom filtret) med en simulerad klocka,
 // så att 10 minuters promenad tar några sekunder. Kameran är Chromiums fejkade kamera.
 import { destPoint } from "./geo.mjs";
-import { setup, START } from "./lib.mjs";
+import { openStats, setup, START } from "./lib.mjs";
 /** Samlingens vanliga arter (ALL_SPECIES): 18 på land och 8 fiskar. Det hemliga djuret räknas inte. */
 const TOTAL = 26;
 
@@ -180,11 +180,11 @@ try {
     check("första fotot: Ny art! och \"Din/Ditt första fotograferade …\", utan betyg och poäng", /Ny art!/.test(res) && /(Din|Ditt) första fotograferade \S+\./.test(res) && !/★|poäng/.test(res), res.replace(/\n/g, " "));
     await page.screenshot({ path: `${OUT}/04-result.png` });
     await page.getByTestId("result-ok").click();
-    // Tidigare fotograferad: djuret visas med en bild i en grön ring och går att fotografera igen, utan att räknas igen.
+    // Tidigare fotograferad: djuret visas med en bild i en ring och går att fotografera igen, utan att räknas igen.
     await fix(p, 100);
     const caught = await page.locator('[data-testid="animal"][data-caught="1"] .caught img').first().getAttribute("src", { timeout: 5000 }).catch(() => null);
-    check("ett fotograferat djur visas som fångat (bild i grön ring)", !!caught && caught.startsWith("/animals/"), caught ?? "");
-    // Bocken sitter mitt i den gröna ringen (Per).
+    check("ett fotograferat djur visas som fångat (bild i en ring)", !!caught && caught.startsWith("/animals/"), caught ?? "");
+    // Bocken sitter mitt i ringen (Per).
     const off = await page.evaluate(() => { const r = document.querySelector('[data-testid="animal"][data-caught="1"] .caught'); const i = r?.querySelector("i"); if (!r || !i) return NaN; const a = r.getBoundingClientRect(), b = i.getBoundingClientRect(); return Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2)); });
     check("bocken mitt i ringen", off <= 1, `${off.toFixed(1)} px`);
     await page.screenshot({ path: `${OUT}/04b-caught.png` });
@@ -256,8 +256,10 @@ try {
   check("promenaden avslutas med en sammanfattning", (await view()).stage === "idle" && /km/.test(await page.getByTestId("summary").innerText().catch(() => "")), (await page.getByTestId("summary").innerText().catch(() => "")).replace(/\n/g, " "));
   await page.screenshot({ path: `${OUT}/08-summary.png` });
   await page.goto(base + "/");
+  await openStats(page);
   const stats = await page.getByTestId("stats").innerText({ timeout: 5000 });
   check("startsidan visar fotograferade arter och reservatsyta, inga poäng", new RegExp(`1/${TOTAL}\\s+Fotograferade arter\\s+1 individ\\b`).test(stats) && /ha\s+Största reservatet/.test(stats) && !/poäng/.test(stats), stats.replace(/\n/g, " "));
+  await page.keyboard.press("Escape");
   // Fältdagboken: arten är funnen, fotot går att öppna i stort format.
   await page.getByTestId("home-fieldbook").click();
   await page.waitForURL("**/fieldbook/");
@@ -346,7 +348,7 @@ try {
   await page.goto(base + "/version.json");
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("animal-go"); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }));
   await page.goto(base + "/");
-  await page.getByTestId("stats").waitFor({ timeout: 10000 });
+  await openStats(page);
   check("efter rensning är allt borta", new RegExp(`0/${TOTAL}\\s+Fotograferade arter\\s+0 individer\\s+0 ha`).test(await page.getByTestId("stats").innerText()), (await page.getByTestId("stats").innerText()).replace(/\n/g, " "));
   await page.goto(base + "/settings/");
   await page.getByTestId("import-file").setInputFiles(zipPath);
@@ -357,7 +359,7 @@ try {
   const afterImport = await snapshot();
   check("import återställer foton exakt (SHA-256), observationer, reservat och promenader", JSON.stringify(afterImport) === JSON.stringify(beforeExport), `${afterImport.photos.length} foton, ${afterImport.observations.length} obs, ${afterImport.reserves.length} reservat`);
   await page.goto(base + "/");
-  await page.getByTestId("stats").waitFor();
+  await openStats(page);
   const statsAfter = await page.getByTestId("stats").innerText();
   check("startsidan visar samma arter, individer och areal igen", statsAfter === stats, `${statsAfter} (före: ${stats})`);
   void ctx;
