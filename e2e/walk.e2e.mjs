@@ -283,8 +283,8 @@ try {
   check("Om arten är hopfälld från början", (await about.getAttribute("open")) === null);
   await about.locator("summary").click();
   const aboutTxt = await about.innerText();
-  check("Om arten: två fakta, livsmiljö och aktiv tid", (await about.locator(".fbabout-facts li").count()) === 2 && /Lever i/.test(aboutTxt) && /Aktiv/.test(aboutTxt), aboutTxt.replace(/\n/g, " ").slice(0, 300));
-  check("Om arten: knapparna Lyssna på lätet och Läs upp", (await page.getByTestId("fb-listen").count()) === 1 && (await page.getByTestId("fb-read").count()) === 1);
+  check("Om arten: två fakta, livsmiljö och aktiv tid", (await about.locator(".fbabout-facts p").count()) === 2 && /Lever i/.test(aboutTxt) && /Aktiv/.test(aboutTxt), aboutTxt.replace(/\n/g, " ").slice(0, 300));
+  check("högtalaren på bilden (lätet) och Läs upp i Om arten, med etiketter för skärmläsare", (await page.getByTestId("fb-listen").getAttribute("aria-label")) === "Lyssna på lätet" && (await page.getByTestId("fb-read").getAttribute("aria-label")) === "Läs upp");
   await page.screenshot({ path: `${OUT}/06d-fieldbook-about.png` });
   await about.locator("summary").click();
   await page.locator(".thumb img").first().waitFor({ timeout: 5000 });

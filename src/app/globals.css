@@ -458,6 +458,12 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 /* Fältdagbok: antal individer under artnamnet och fakta i detaljvyn. */
 .fbcell .fbcount { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 .fbdetail-img { display: block; width: 100%; max-height: 160px; object-fit: contain; margin: 0 auto 6px; }
+/* Artens bild med lätet som högtalarknapp i hörnet (2026-12-27). */
+.fbdetail-pic { position: relative; }
+.iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid #ffffff2a; background: #00000055; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.iconbtn:active { transform: scale(.94); }
+.iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fbpic-sound { position: absolute; right: 0; bottom: 4px; background: #1d221fcc; backdrop-filter: blur(4px); }
 /* Fotoögonblicket (plan fas 3, 1E): blixt, frysning, frågetecknet tonas över i artens namn. */
 .pmoment { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; }
 .pmoment img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -478,13 +484,20 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .fbfacts dt { font-size: var(--fs-sm); color: var(--muted); }
 .fbfacts dd { margin: 0; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
 /* Om arten (2026-12-25): hopfälld sektion i detaljvyn, och ledtråden för en art man inte hittat. */
-.fbabout { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: #ffffff0d; border: 1px solid #ffffff1a; }
-.fbabout summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-family: var(--font-display); font-weight: var(--fw-bold); }
+.fbabout { margin: 4px 0 12px; border-radius: 14px; background: #ffffff0d; border: 1px solid #ffffff1a; overflow: hidden; }
+.fbabout summary { cursor: pointer; min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; font-family: var(--font-display); font-weight: var(--fw-bold); font-size: 17px; }
+.fbabout summary::-webkit-details-marker { display: none; }
+.fbabout-chev { width: 22px; height: 22px; flex: none; color: var(--accent); transition: transform .2s ease; }
+.fbabout[open] .fbabout-chev { transform: rotate(180deg); }
+.fbabout[open] summary { border-bottom: 1px solid #ffffff14; }
+.fbabout-body { position: relative; padding: 12px 14px 4px; }
+.fbabout > .fbfacts, .fbabout > p { margin: 0 14px 12px; }
+@media (prefers-reduced-motion: reduce) { .fbabout-chev { transition: none; } }
 .fbabout summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.fbabout-facts { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.fbabout-facts { margin: 0 52px 10px 0; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.fbabout-facts p { margin: 0; }
+.fbabout-read { position: absolute; top: 10px; right: 12px; width: 40px; height: 40px; }
 .fbabout .fbfacts dd { font-weight: var(--fw-medium); }
-.fbabout-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.fbabout-actions .btn { flex: 1 1 auto; }
 .fbclue-img { filter: brightness(0) opacity(.45); }
 .toast.cam-retry { display: block; width: auto; color: var(--ink); font: inherit; border: 0; cursor: pointer; }
 .toast.cam-retry strong { color: var(--accent); }
