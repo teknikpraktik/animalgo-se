@@ -17,14 +17,15 @@ Materialen sätter samma semantiska variabler (`--bg`, `--surface`, `--ink`, `--
 
 | Namn | Värde | Roll |
 | --- | --- | --- |
-| Smultron, med kant i mörkt hallon | `#FA788A`, `#B83F63` | den primära handlingen, en per vy; texten på den är blåbärsnatt |
+| Syren, med kant i mörk syren | `#C3A6F2`, `#7E5FC0` | den primära handlingen, en per vy; texten på den är blåbärsnatt |
 | Sjöglas | `#85D5D5` (text på papper `#1C6A73`) | det som är valt på natt, goda besked, fiskeknappen, fotograferade djur på kartan |
 | Persikohimmel | `#FFAB91` | ny art, personbästa, råd och varningar på natt |
 | Skymningsblå | `#5065AC` | mätare, fokus och accent på papper |
 | Midnattsblå | `#152D52` | avatarer, diamantrutan |
 
 - **Sällsynthet** (brons, silver, guld, diamant) används bara för djurens klasser. Formen säger samma sak som färgen: en, två eller tre prickar, eller en slipad sten (`Medal` i `icons.tsx`).
-- **Reservatens nivåer** går från sjöblått genom indigo och plommon till hallon; nivå 6 är diamantblå (`LEVEL_COLOR`). Samma skala på kartan och i Mina reservat.
+- **Reservatens nivåer** går från sjöblått genom indigo till lila; nivå 7 är diamantblå (`LEVEL_COLOR`). Samma skala på kartan och i Mina reservat.
+- **Rött och rosa** betyder fel, radering eller fara (`--bad`, fiskets spänningsmätare) och används aldrig för knappar, reservat eller spår.
 - Naturligt grönt finns i kartans skog och i illustrationerna, aldrig i gränssnittet.
 
 ## Typografi

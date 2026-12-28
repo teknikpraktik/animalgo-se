@@ -314,7 +314,7 @@ export function Walk() {
       <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
       {pickedAnimal && (
         <button className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} onClick={() => setPicked(null)} data-testid="animal-card">
-          <b>{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
+          <b className="cardname">{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
           <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
         </button>
       )}

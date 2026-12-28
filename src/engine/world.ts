@@ -175,7 +175,7 @@ export interface Resident {
   reserveId: string;
   since: number;
   /** "secret": det hemliga diamantdjuret (mammuten), när ett reservat nått MAMMOTH.reserveM2. */
-  reason: "moved_in" | "level2" | "level3" | "level4" | "level5" | "secret";
+  reason: "moved_in" | "level2" | "level3" | "level4" | "level5" | "level6" | "secret";
 }
 
 /** Den inflyttades kandidat i ett fönster: samma individ, ny tomgångsbana per fönster. */
@@ -184,7 +184,7 @@ export function residentCandidate(r: Resident, window: number): Candidate {
 }
 
 /** En inflyttning: en säker plats i ytan (lat/lon-ringar) och en art för platsens nivå. Deterministisk ur `seed`. */
-export function chooseResident(env: Environment, rings: LatLon[][], seed: number, tMs: number, level: Level, only?: Rarity[], avoid?: { p: LatLon; m: number }): { home: LatLon; species: SpeciesId; variant?: string } | null {
+export function chooseResident(env: Environment, rings: LatLon[][], seed: number, tMs: number, level: Level, only?: Rarity[] | ((id: SpeciesId) => boolean), avoid?: { p: LatLon; m: number }): { home: LatLon; species: SpeciesId; variant?: string } | null {
   const r = rng(seed);
   let s = 90, n = -90, w = 180, e = -180;
   for (const p of rings[0] ?? []) { s = Math.min(s, p.lat); n = Math.max(n, p.lat); w = Math.min(w, p.lon); e = Math.max(e, p.lon); }

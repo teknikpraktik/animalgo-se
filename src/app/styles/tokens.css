@@ -23,9 +23,8 @@
   --dusk: #5065ac;           /* skymningsblått */
   --lake: #85d5d5;           /* sjöglas */
   --lake-deep: #1c6a73;      /* sjöglas som text och kant på papper (6,1:1) */
-  --berry: #fa788a;          /* smultron */
-  --berry-deep: #b83f63;     /* mörkt hallon */
-  --berry-ink: #a02f53;      /* hallon som text på papper (6,5:1) */
+  --lilac: #c3a6f2;          /* syren */
+  --lilac-deep: #7e5fc0;     /* mörk syren: kanten */
   --peach: #ffab91;          /* persikohimmel */
   --moon: #fff3dc;           /* månsken */
   --paper: #fff9f0;          /* ljust papper */
@@ -66,7 +65,7 @@
   --ink-2: #5b5678;             /* sekundär text (6,6:1) */
   --line: #211b5024;
   --line-strong: #211b5070;
-  --action: var(--berry); --action-ink: var(--blueberry); --action-edge: var(--berry-deep);
+  --action: var(--lilac); --action-ink: var(--blueberry); --action-edge: var(--lilac-deep);
   --action-2: #ebe6ee; --action-2-ink: var(--blueberry); --action-2-edge: #c9c1d4;
   --selected: var(--blueberry); --selected-ink: var(--moon);
   --accent: var(--dusk);

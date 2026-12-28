@@ -16,16 +16,16 @@ describe("vilka fiskar nappar var", () => {
   it("5 ha: också braxen och öring", () => {
     expect(names(fishCandidates({ tier: 2, water: "lake" }, 0))).toEqual(["bream", "brown_trout", "perch", "pike", "roach"]);
   });
-  it("10 ha: också gös och lax (silver, utan reservat); regnbågsöringen (guld) bara i reservat på nivå 4", () => {
-    expect(names(fishCandidates({ tier: 3, water: "lake" }, 3))).toEqual(["bream", "brown_trout", "perch", "pike", "roach", "salmon", "zander"]);
-    expect(names(fishCandidates({ tier: 3, water: "lake" }, 4))).toContain("rainbow_trout");
+  it("10 ha: också gös och lax (silver, utan reservat); regnbågsöringen (guld) bara i reservat på nivå 5", () => {
+    expect(names(fishCandidates({ tier: 3, water: "lake" }, 4))).toEqual(["bream", "brown_trout", "perch", "pike", "roach", "salmon", "zander"]);
+    expect(names(fishCandidates({ tier: 3, water: "lake" }, 5))).toContain("rainbow_trout");
   });
-  it("en liten älv har öring och lax, och regnbågsöringen med nivå 4, men inte braxen eller gös", () => {
+  it("en liten älv har öring och lax, och regnbågsöringen med nivå 5, men inte braxen eller gös", () => {
     expect(names(fishCandidates({ tier: 1, water: "river" }, 0))).toEqual(["brown_trout", "perch", "pike", "roach", "salmon"]);
-    expect(names(fishCandidates({ tier: 1, water: "river" }, 4))).toEqual(["brown_trout", "perch", "pike", "rainbow_trout", "roach", "salmon"]);
+    expect(names(fishCandidates({ tier: 1, water: "river" }, 5))).toEqual(["brown_trout", "perch", "pike", "rainbow_trout", "roach", "salmon"]);
   });
-  it("Östersjökusten: alla, regnbågsöringen med nivå 4", () => {
-    expect(names(fishCandidates({ tier: 3, water: "sea" }, 4))).toEqual([...FISH_SPECIES].sort());
+  it("Östersjökusten: alla, regnbågsöringen med nivå 5", () => {
+    expect(names(fishCandidates({ tier: 3, water: "sea" }, 5))).toEqual([...FISH_SPECIES].sort());
   });
   it("silver och guld nappar sällan: öringen och laxen väger mindre än abborren", () => {
     expect(FISH_BITE.brown_trout.weight).toBeLessThan(FISH_BITE.perch.weight / 2);
@@ -33,7 +33,7 @@ describe("vilka fiskar nappar var", () => {
     const n = 20_000;
     let s = 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const count: Record<string, number> = {};
-    for (let i = 0; i < n; i++) { const sp = pickFish({ tier: 3, water: "lake" }, 4, r); count[sp] = (count[sp] ?? 0) + 1; }
+    for (let i = 0; i < n; i++) { const sp = pickFish({ tier: 3, water: "lake" }, 5, r); count[sp] = (count[sp] ?? 0) + 1; }
     expect(count.salmon / n).toBeGreaterThan(0.01);
     expect(count.salmon / n).toBeLessThan(0.05);
   });
@@ -78,14 +78,14 @@ describe("regnbågsöringen guld och laxen silver (Per 2026-12-27)", () => {
     expect(MEDAL[SPECIES.rainbow_trout.rarity]).toBe("gold");
     expect(MEDAL[SPECIES.salmon.rarity]).toBe("silver");
     expect(SPECIES.salmon.needs?.minLevel).toBeUndefined();
-    expect(SPECIES.rainbow_trout.needs?.minLevel).toBe(4);
+    expect(SPECIES.rainbow_trout.needs?.minLevel).toBe(5);
   });
-  it("regnbågsöringen nappar bara där öringen finns och i reservat på nivå 4; aldrig utan reservat", () => {
+  it("regnbågsöringen nappar bara där öringen finns och i reservat på nivå 5; aldrig utan reservat", () => {
     for (const water of ["lake", "river", "sea"] as const) for (const tier of [1, 2, 3] as const)
       expect(fishCandidates({ tier, water }, 0).map((c) => c.species)).not.toContain("rainbow_trout");
-    expect(names(fishCandidates({ tier: 1, water: "lake" }, 4))).not.toContain("rainbow_trout");
-    expect(names(fishCandidates({ tier: 2, water: "lake" }, 4))).toContain("rainbow_trout");
+    expect(names(fishCandidates({ tier: 1, water: "lake" }, 5))).not.toContain("rainbow_trout");
+    expect(names(fishCandidates({ tier: 2, water: "lake" }, 5))).toContain("rainbow_trout");
     let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 20_000; i++) expect(pickFish({ tier: 3, water: "lake" }, 3, r)).not.toBe("rainbow_trout");
+    for (let i = 0; i < 20_000; i++) expect(pickFish({ tier: 3, water: "lake" }, 4, r)).not.toBe("rainbow_trout");
   });
 });

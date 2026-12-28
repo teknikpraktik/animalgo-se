@@ -22,9 +22,9 @@ describe("designsystemet (docs/DESIGN.md)", () => {
   });
   it("texten klarar 4,5:1 på båda materialen, på knapparna och på reservatens nivåer", () => {
     const p = PALETTE, pairs: [string, string][] = [
-      [p.blueberry, p.paper], ["#5b5678", p.paper], ["#5b5678", token("paper-shade")!], [p.lakeDeep, p.paper], [token("berry-ink")!, p.paper], ["#8a4a12", p.paper], ["#a8213f", p.paper], ["#a8213f", "#ebe6ee"],
+      [p.blueberry, p.paper], ["#5b5678", p.paper], ["#5b5678", token("paper-shade")!], [p.lakeDeep, p.paper], ["#8a4a12", p.paper], ["#a8213f", p.paper], ["#a8213f", "#ebe6ee"],
       [p.moon, p.blueberry], ["#cfc8e2", p.blueberry], ["#ffa3ae", p.blueberry], [p.peach, p.blueberry], [p.lake, p.blueberry],
-      [p.blueberry, p.berry], [p.blueberry, p.lake], [p.blueberry, p.peach], [p.moon, "#3b3476"],
+      [p.blueberry, p.lilac], [p.blueberry, p.lake], [p.blueberry, p.peach], [p.moon, "#3b3476"],
       ...LEVEL_COLOR.map((c): [string, string] => ["#ffffff", c]),
     ];
     for (const [a, b] of pairs) expect(contrast(a, b), `${a} på ${b}`).toBeGreaterThanOrEqual(4.5);
