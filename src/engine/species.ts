@@ -212,7 +212,7 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
     active: { dusk: 1, dawn: 1, night: 0.5, day: 0.3 },
     detectionM: 70, photoM: 40, skittish: 0.75, walkMps: 0.7, fleeMps: 8, heightM: 1.8, lifetimeS: L.uncommon,
   },
-  // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når nivå 7 (SECRET_RESERVE_M2, 500 ha sedan 2026-12-27).
+  // Det hemliga diamantdjuret (2026-12-24): flyttar in när ett enskilt reservat når nivå 7 (SECRET_RESERVE_M2, 500 ha).
   // Lottas aldrig: finns inte i ALL_SPECIES. Lugn (motorn), aktiv dygnet runt i alla miljöer.
   // Sedan 2026-12-27 är det en ullhårig noshörning (Coelodonta antiquitatis; Per: "Noshörning ersätter"), inte en mammut. Id:t `mammoth`
   // är kvar så att sparade spel (inflyttade djur, observationer, foton, export) fungerar utan migrering; allt spelaren ser och hör är
@@ -236,7 +236,7 @@ export const BASE_SPECIES: Record<SpeciesId, Species> = {
   brown_trout: fishSpecies("brown_trout", "uncommon", 0.4),
   // Per 2026-12-27: "flytta regnbågsöringen från hemlig fångst till ett gulddjur. flytta ner laxen till ett silverdjur." Laxen är
   // sällsynt (silver) utan reservatskrav; regnbågsöringen är mycket sällsynt (guld) och nappar, som de andra guldarterna, bara i ett
-  // reservat på minst nivå 5 (100 ha).
+  // reservat på minst nivå 5 (100 ha, Per 2026-12-28).
   salmon: fishSpecies("salmon", "rare", 0.8),
   rainbow_trout: { ...fishSpecies("rainbow_trout", "very_rare", 0.5), needs: { minLevel: 5 } },
 };

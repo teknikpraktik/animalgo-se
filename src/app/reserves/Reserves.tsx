@@ -139,7 +139,7 @@ function SizeSquares({ m2 }: { m2: number }) {
           const n = MINS.length - j, s = side(min);
           return <rect key={n} x={0} y={100 - s} width={s} height={s} fill={LEVEL_COLOR[n]} fillOpacity={0.1} stroke={LEVEL_COLOR[n]} strokeWidth={0.8} />;
         })}
-        {m2 > 0 && <rect x={0} y={100 - me} width={me} height={me} fill="var(--berry)" fillOpacity={0.45} stroke="var(--berry-deep)" strokeWidth={0.6} data-testid="size-me" />}
+        {m2 > 0 && <rect x={0} y={100 - me} width={me} height={me} fill="var(--lilac)" fillOpacity={0.45} stroke="var(--lilac-deep)" strokeWidth={0.6} data-testid="size-me" />}
         {MINS.map((min, i) => {
           const n = i + 1, s = side(min);
           return <text key={n} x={s - 1.6} y={100 - s + 5.6} textAnchor="end" fill={LEVEL_COLOR[n]} stroke="var(--paper)" strokeWidth={0.9} paintOrder="stroke" fontSize={n === 1 ? 4.5 : 5.2} fontWeight={700}>{n}</text>;

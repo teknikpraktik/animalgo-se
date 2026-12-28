@@ -10,7 +10,7 @@ import { hash32 } from "@/engine/hash";
 import { LevelIndex, MAX_LEVEL, SECRET_RESERVE_M2, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
 import { OBSERVATION, chooseResident, chooseSecretHome, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
 import { collectionFrom, discoveryFor, individualKey, individualsOf, type Collection, type Discovery } from "@/engine/collection";
-import { LAND_SPECIES, SPECIES, isSecret, photoRange, type SpeciesId, type Tempo } from "@/engine/species";
+import { SPECIES, isSecret, photoRange, type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
 import { bearingDeg, fromLocal, haversineM, type LatLon } from "@/geo/geometry";
 import { clipper2Ts } from "@/geo/reserves/ops-clipper2-ts";
@@ -279,7 +279,7 @@ export class WalkSession {
     return p;
   }
   /**
-   * Testläge (fältsidan): en egen testprofil med ett kvadratiskt reservat på nivå 7 (lite över gränsen) runt `center`, och byter till den.
+   * Testläge (fältsidan): en egen testprofil med ett kvadratiskt reservat på högsta nivån (lite över gränsen) runt `center`, och byter till den.
    * Spelarens riktiga profil rörs inte. Inflyttningen sker sedan som vanligt under nästa promenad, med samma regler för hemmet.
    */
   async createTopLevelTestProfile(name: string, center: LatLon): Promise<Profile | null> {
@@ -289,7 +289,7 @@ export class WalkSession {
     if (!p) return null;
     const h = Math.sqrt(SECRET_RESERVE_M2 * 1.02) / 2, now = this.now();
     const ring = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => { const q = fromLocal(center, { x, y }); return [q.lon, q.lat] as [number, number]; });
-    await repo.replaceReserves(p.id, [{ id: `test7-${now.toString(36)}`, rings: [ring], areaM2: (2 * h) ** 2, createdAt: now, updatedAt: now }]);
+    await repo.replaceReserves(p.id, [{ id: `testmax-${now.toString(36)}`, rings: [ring], areaM2: (2 * h) ** 2, createdAt: now, updatedAt: now }]);
     await this.switchProfile(p.id);
     this.log("test_top_level_profile", { id: p.id });
     return p;
@@ -525,7 +525,7 @@ export class WalkSession {
   }
 
   /**
-   * Mammuten (MAMMOTH) flyttar in när spelaren går i ett reservat som är minst 250 ha: under promenaden när gränsen nås, eller vid nästa
+   * Mammuten (MAMMOTH) flyttar in när spelaren går i ett reservat som är minst SECRET_RESERVE_M2 (500 ha): under promenaden när gränsen nås, eller vid nästa
    * promenad där om reservatet redan var så stort. En per spelare; sparas med övriga inflyttade djur (omstart, export, import). Hittas ingen
    * plats görs ett nytt försök efter MAMMOTH.retryMs. Meddelandet nämner inte arten (walk.movedIn och walk.levelSpecies gör det).
    */
@@ -602,9 +602,10 @@ export class WalkSession {
       // Högsta nivån: bara mammuten flyttar in (maybeSecret, med eget meddelande), inget extra sällsynt djur och inget walk.levelSpecies.
       if (now >= MAX_LEVEL) { if (this.residents.some((x) => isSecret(x.species))) this.notify("walk.levelUp", { level: now }); continue; }
       const rings = r.rings.map((ring) => ring.map(([lon, lat]) => ({ lat, lon })));
-      // Nivåer som låser upp guldarter (100 och 250 ha): en av just de arterna flyttar in. Övriga nivåer: en sällsynt art.
-      const unlocked = LAND_SPECIES.filter((id) => SPECIES[id].needs?.minLevel === now);
-      const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, unlocked.length ? (id) => unlocked.includes(id) : ["rare"]);
+      // Nivå 5 och 6 har egna guldarter (Per 2026-12-28): den nivå som nås ger en av sina. Nivå 2–4 ger ett
+      // silverdjur (älg, kronhjort, ren eller havsörn); med bara klassen sällsynt var det havsörnen, som kräver stort vatten.
+      const only = now >= 5 ? (id: SpeciesId) => SPECIES[id].needs?.minLevel === now : ["uncommon" as const, "rare" as const];
+      const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, only);
       if (pick) {
         const res: Resident = { id: `l${hash32(p.id, r.id, now).toString(36)}`, species: pick.species, home: pick.home, reserveId: r.id, since: t, reason: `level${now as 2 | 3 | 4 | 5 | 6}` };
         added.push(res);

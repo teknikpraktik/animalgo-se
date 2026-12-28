@@ -1,7 +1,7 @@
 /* Gemensamma komponenter: knappar, kort, dialog, sidhuvud, fält, listor. Alla färger är semantiska (tokens.css). */
 
 /*
- * Knappen: en yta med en underkant. Trycks den sjunker den ner i underkanten. Tre grader: primär (smultron, en per vy), vanlig och .ghost
+ * Knappen: en yta med en underkant. Trycks den sjunker den ner i underkanten. Tre grader: primär (syren, en per vy), vanlig och .ghost
  * (bara text). .small är lägre i text men aldrig under 48 px att trycka på.
  */
 .btn { --edge: var(--action-2-edge); --face: var(--action-2); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 52px; padding: 0 var(--sp-5); border: 0; border-radius: var(--r-md);

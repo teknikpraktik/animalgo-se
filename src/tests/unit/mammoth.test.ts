@@ -396,7 +396,7 @@ describe("mammuten i kameran", () => {
 });
 
 describe("testläget för telefonen", () => {
-  it("skapar en egen testprofil med ett reservat på nivå 7 där spelaren står; mammuten flyttar in under promenaden; den riktiga profilen rörs inte", async () => {
+  it("skapar en egen testprofil med ett reservat på högsta nivån där spelaren står; mammuten flyttar in under promenaden; den riktiga profilen rörs inte", async () => {
     const a = await setup([square("own", 500, -500, 3)]);
     const own = a.pid;
     const p = await a.s.createTopLevelTestProfile("Test nivå 7", simPoint(-500, 300));

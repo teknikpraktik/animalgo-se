@@ -103,11 +103,11 @@ Nivån bestäms av reservatets areal och gäller inne i reservatet och 100 m run
 | --- | --- | --- |
 | 0 | under 2 ha | ingen skillnad |
 | 1 | 2 ha | ovanliga arter oftare |
-| 2 | 8 ha | sällsynta arter oftare |
-| 3 | 25 ha | sällsynta arter ännu oftare |
-| 4 | 50 ha | sällsynta arter ännu oftare, men inga guldarter |
-| 5 | 100 ha | lodjur och regnbågsöring kan komma |
-| 6 | 250 ha | varg och brunbjörn kan komma |
+| 2 | 8 ha | sällsynta arter oftare; ett silverdjur flyttar in |
+| 3 | 25 ha | sällsynta arter ännu oftare; ett silverdjur flyttar in |
+| 4 | 50 ha | silverdjur (ovanliga och sällsynta) ännu oftare; ett silverdjur flyttar in |
+| 5 | 100 ha | lodjur och regnbågsöring kan komma; ett lodjur flyttar in |
+| 6 | 250 ha | varg och brunbjörn kan komma; ett av dem flyttar in |
 | 7 | 500 ha | "något okänt kan vakna": den ullhåriga noshörningen flyttar in |
 
 Mina reservat visar varje reservat med en mätare till nästa nivå, och en lodrät nivåstege med vad varje nivå ger, vilka arter den låser upp och hur långt reservatet har nått. Reglerna (varje reservat för sig, 100 m runt, högst 50 ha per promenad) står på samma sida. Ytan och nivån syns i chipet överst på kartan, och nivåbytet kommer som en notis.
@@ -139,10 +139,10 @@ Spelet har 16 svenska arter och ett hemligt djur. Miljön styr vilka arter som k
 | Kronhjort | ovanlig | skog, skogsbryn, åker | gryning, skymning | – |
 | Ren | ovanlig | fjäll, gräs, våtmark | gryning, skymning | höglänt terräng: fjällen, eller minst 20 m högre än omgivningen (toppen av en backe) |
 | Havsörn | sällsynt | nära stora vatten | dag | kust eller sjö på minst 50 ha |
-| Lodjur | mycket sällsynt | skog | skymning | reservatsnivå 5 |
-| Varg | mycket sällsynt | skog | skymning | reservatsnivå 6 |
-| Brunbjörn | mycket sällsynt | skog | dag, skymning | reservatsnivå 6 |
-| Ullhårig noshörning | hemlig | natur i reservatet | dygnet runt | ett reservat på nivå 7 |
+| Lodjur | mycket sällsynt | skog | skymning | reservatsnivå 5 (100 ha) |
+| Varg | mycket sällsynt | skog | skymning | reservatsnivå 6 (250 ha) |
+| Brunbjörn | mycket sällsynt | skog | dag, skymning | reservatsnivå 6 (250 ha) |
+| Ullhårig noshörning | hemlig | natur i reservatet | dygnet runt | ett reservat på nivå 7 (500 ha) |
 
 Höglänt terräng räknas ur samma höjddata som kartans terrängskuggning (Terrain Tiles, EU-DEM, zoom 12): platsens höjd jämförs med medelhöjden på en ring 400 m runt den. Toppen av Bryngfjordsbacken i Karlstad (34 m fallhöjd) räcker. Utan höjddata gäller bara fjällregionen.
 
@@ -178,7 +178,7 @@ Fisk räknas som de andra djuren i samlingen: 26 arter, 18 på land och 8 fiskar
 | Gös | vanlig | från 10 ha och Östersjökusten |
 | Öring | ovanlig | älvar, sjöar från 5 ha, Östersjökusten |
 | Lax | sällsynt (silver sedan 2026-12-27) | älvar, sjöar från 10 ha, Östersjökusten |
-| Regnbågsöring | mycket sällsynt (guld sedan 2026-12-27) | älvar, sjöar från 5 ha, Östersjökusten; bara i reservat på nivå 5 (100 ha) |
+| Regnbågsöring | mycket sällsynt (guld sedan 2026-12-27) | älvar, sjöar från 5 ha, Östersjökusten; bara i reservat på nivå 5 (100 ha), som lodjuret |
 
 Fisken lottas vid kastet efter vatten och reservatsnivå (`engine/fishing.ts`), och arten avgör hur hårt den drar. Den syns först när den är i land.
 

@@ -76,7 +76,7 @@ export const FISH_BITE: Record<string, FishBite> = {
   zander: { minTier: 3, weight: 0.4, strength: 0.6, tempo: 1 },
   brown_trout: { minTier: 2, riverAnyTier: true, weight: 0.25, strength: 0.7, tempo: 0.9, jumpy: true },
   salmon: { minTier: 3, riverAnyTier: true, weight: 0.12, strength: 0.95, tempo: 1.3, jumpy: true },
-  // Guld sedan 2026-12-27 (förut hemlig, lottad för sig med 2 %): nappar som laxen, där öringen finns, i ett reservat på nivå 5 (100 ha) eller mer.
+  // Guld sedan 2026-12-27 (förut hemlig, lottad för sig med 2 %): nappar som laxen, där öringen finns, i ett reservat på nivå 5 eller mer.
   rainbow_trout: { minTier: 2, riverAnyTier: true, weight: 0.12, strength: 0.85, tempo: 0.9, jumpy: true },
 };
 

@@ -37,13 +37,13 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .compassbtn.on { background: var(--blueberry); }
 .compassbtn .needle { position: relative; width: 10px; height: 30px; transition: transform .1s linear; }
 .compassbtn .needle .n, .compassbtn .needle .s { position: absolute; left: 0; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
-.compassbtn .needle .n { top: 0; border-bottom: 15px solid var(--berry-deep); }
+.compassbtn .needle .n { top: 0; border-bottom: 15px solid var(--lilac-deep); }
 .compassbtn .needle .s { bottom: 0; border-top: 15px solid var(--dusk); }
-.compassbtn.on .needle .n { border-bottom-color: var(--berry); }
+.compassbtn.on .needle .n { border-bottom-color: var(--lilac); }
 .compassbtn.on .needle .s { border-top-color: var(--moon); }
 
 /*
- * Kameraknappen (smultron) och fiskeknappen (sjöglas): kartans enda färgade knappar, eftersom de bara finns när något händer. De växer fram
+ * Kameraknappen (syren) och fiskeknappen (sjöglas): kartans enda färgade knappar, eftersom de bara finns när något händer. De växer fram
  * en gång när de blir redo och är sedan stilla. För svag GPS: grå, med orsaken under.
  */
 .btn.camera { --face: var(--action); --edge: var(--action-edge); --depth: 5px; position: relative; width: 80px; height: 80px; min-height: 80px; padding: 0; border-radius: 50%; color: var(--action-ink); outline: 4px solid var(--moon); outline-offset: 0; margin-bottom: 8px; }
@@ -69,6 +69,7 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 /* Kortet när man trycker på ett djur. */
 .animalcard { position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: calc(108px + var(--safe-bottom)); max-width: 480px; margin: 0 auto; z-index: 6; display: flex; flex-direction: column; gap: 3px; padding: 14px var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: var(--fw-text) var(--fs-base)/1.35 var(--font-ui); text-align: left; box-shadow: var(--shadow); animation: rise var(--t-move) var(--ease); }
 .animalcard b { font: var(--fw-display) var(--fs-h3)/1.25 var(--font-display); font-variation-settings: "WONK" 0; }
+.animalcard .cardname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); }
 .animalcard .chip { font-family: var(--font-ui); padding: 0; }
 .animalcard.diamond { box-shadow: var(--shadow), inset 0 0 0 3px var(--diamond); }
 
@@ -115,7 +116,7 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .amark[data-state=gone][data-escape=dive] .adot { transform: scale(1.8); opacity: 0; }
 /* Observation: ungefärlig plats. */
 .sighting { position: relative; width: 44px; height: 44px; pointer-events: none; }
-.sighting .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px dashed var(--berry-deep); animation: spulse 2.4s 3; }
+.sighting .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px dashed var(--lilac-deep); animation: spulse 2.4s 3; }
 .sighting .slabel { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--ink); background: var(--surface); padding: 2px 8px; border-radius: var(--r-sm); }
 @keyframes spulse { 50% { transform: scale(1.25); opacity: .55; } }
 

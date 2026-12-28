@@ -33,7 +33,7 @@ describe("vilka fiskar nappar var", () => {
     const n = 20_000;
     let s = 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const count: Record<string, number> = {};
-    for (let i = 0; i < n; i++) { const sp = pickFish({ tier: 3, water: "lake" }, 4, r); count[sp] = (count[sp] ?? 0) + 1; }
+    for (let i = 0; i < n; i++) { const sp = pickFish({ tier: 3, water: "lake" }, 5, r); count[sp] = (count[sp] ?? 0) + 1; }
     expect(count.salmon / n).toBeGreaterThan(0.01);
     expect(count.salmon / n).toBeLessThan(0.05);
   });

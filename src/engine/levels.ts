@@ -12,8 +12,8 @@ export const MAX_LEVEL = 7;
 export const LEVELS = {
   /**
    * Undre gräns (m²) för nivå 1–7. Per 2026-12-05: 20 ha var för lite som högsta nivå. Gränserna är höjda (förut 1, 5 och 20 ha), och
-   * två nivåer är tillagda, 50 och 100 ha, för att man ska behöva gå längre. Per 2026-12-27: 250 ha är en egen nivå (6) mellan 100 och
-   * 500 ha, och guldarterna är fördelade på 100 ha (lodjur, regnbågsöring) och 250 ha (varg, björn).
+   * två nivåer är tillagda, 50 och 100 ha, för att man ska behöva gå längre.
+   * Per 2026-12-28: 250 ha är en egen nivå, och guldarterna är fördelade på 100 ha (nivå 5) och 250 ha (nivå 6).
    */
   minAreaM2: [20_000, 80_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000] as const,
   zoneM: 100,
@@ -23,10 +23,10 @@ export const LEVELS = {
     { common: 1, uncommon: 0.6, rare: 0.06, very_rare: 0, legendary: 0 },
     { common: 1, uncommon: 0.7, rare: 0.25, very_rare: 0, legendary: 0 },
     { common: 1, uncommon: 0.7, rare: 0.3, very_rare: 0, legendary: 0 },
-    { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0, legendary: 0 },
-    { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0.08, legendary: 0 },
-    { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0.12, legendary: 0 },
-    { common: 1, uncommon: 0.7, rare: 0.35, very_rare: 0.12, legendary: 0 },
+    { common: 1, uncommon: 0.8, rare: 0.35, very_rare: 0, legendary: 0 },
+    { common: 1, uncommon: 0.8, rare: 0.35, very_rare: 0.12, legendary: 0 },
+    { common: 1, uncommon: 0.8, rare: 0.35, very_rare: 0.12, legendary: 0 },
+    { common: 1, uncommon: 0.8, rare: 0.35, very_rare: 0.12, legendary: 0 },
   ] as Record<Rarity, number>[],
 } as const;
 
