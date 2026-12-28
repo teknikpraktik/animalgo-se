@@ -602,8 +602,9 @@ export class WalkSession {
       // Högsta nivån: bara mammuten flyttar in (maybeSecret, med eget meddelande), inget extra sällsynt djur och inget walk.levelSpecies.
       if (now >= MAX_LEVEL) { if (this.residents.some((x) => isSecret(x.species))) this.notify("walk.levelUp", { level: now }); continue; }
       const rings = r.rings.map((ring) => ring.map(([lon, lat]) => ({ lat, lon })));
-      // Nivå 5 och 6 har egna guldarter (Per 2026-12-28): den nivå som nås ger en av sina. Nivå 4 ger ett silverdjur (ovanlig eller sällsynt).
-      const only = now >= 5 ? (id: SpeciesId) => SPECIES[id].needs?.minLevel === now : now === 4 ? ["uncommon" as const, "rare" as const] : ["rare" as const];
+      // Nivå 5 och 6 har egna guldarter (Per 2026-12-28): den nivå som nås ger en av sina. Nivå 2–4 ger ett
+      // silverdjur (älg, kronhjort, ren eller havsörn); med bara klassen sällsynt var det havsörnen, som kräver stort vatten.
+      const only = now >= 5 ? (id: SpeciesId) => SPECIES[id].needs?.minLevel === now : ["uncommon" as const, "rare" as const];
       const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, only);
       if (pick) {
         const res: Resident = { id: `l${hash32(p.id, r.id, now).toString(36)}`, species: pick.species, home: pick.home, reserveId: r.id, since: t, reason: `level${now as 2 | 3 | 4 | 5 | 6}` };

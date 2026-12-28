@@ -103,8 +103,8 @@ Nivån bestäms av reservatets areal och gäller inne i reservatet och 100 m run
 | --- | --- | --- |
 | 0 | under 2 ha | ingen skillnad |
 | 1 | 2 ha | ovanliga arter oftare |
-| 2 | 8 ha | sällsynta arter oftare |
-| 3 | 25 ha | sällsynta arter ännu oftare |
+| 2 | 8 ha | sällsynta arter oftare; ett silverdjur flyttar in |
+| 3 | 25 ha | sällsynta arter ännu oftare; ett silverdjur flyttar in |
 | 4 | 50 ha | silverdjur (ovanliga och sällsynta) ännu oftare; ett silverdjur flyttar in |
 | 5 | 100 ha | lodjur och regnbågsöring kan komma; ett lodjur flyttar in |
 | 6 | 250 ha | varg och brunbjörn kan komma; ett av dem flyttar in |

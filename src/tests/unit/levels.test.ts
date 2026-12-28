@@ -89,7 +89,7 @@ describe("observationer", () => {
 });
 
 describe("inflyttning och nivåhöjning i sessionen", () => {
-  it("en sluten slinga får ett inflyttat djur direkt; ett reservat som når nivå 2 får en sällsynt invånare som finns kvar efter omstart", async () => {
+  it("en sluten slinga får ett inflyttat djur direkt; ett reservat som når nivå 2 får ett silverdjur som finns kvar efter omstart", async () => {
     const db = await openDb(indexedDB, "animal-go-test-levels");
     const repo = new Repo(db);
     let t = Date.UTC(2026, 10, 3, 14, 30, 0);
@@ -119,8 +119,10 @@ describe("inflyttning och nivåhöjning i sessionen", () => {
     expect(notices.some((n) => n.endsWith("walk.levelSpecies") || n.endsWith("walk.levelUp"))).toBe(true);
     const residents = await repo.residents(v.profile!.id);
     expect(residents.length).toBeGreaterThanOrEqual(1);
+    // I skog utan stort vatten blir det ett silverdjur (älg, kronhjort), inte ingenting (Per 2026-12-28).
     const lvl2 = residents.find((r) => r.reason === "level2");
-    if (lvl2) expect(SPECIES[lvl2.species].rarity).toBe("rare");
+    expect(lvl2).toBeDefined();
+    expect(["uncommon", "rare"]).toContain(SPECIES[lvl2!.species].rarity);
     // Inne i reservatet: nivån visas.
     expect(s.getView().levelInfo?.level).toBe(2);
     // Omstart: de inflyttade finns kvar.
@@ -132,6 +134,7 @@ describe("inflyttning och nivåhöjning i sessionen", () => {
   });
   // Per 2026-12-28: 50 ha ger silver, 100 ha lodjur, 250 ha varg eller björn. En varg som flyttat in enligt de gamla gränserna (50 ha) bor kvar.
   it.each([
+    [3, 210_000, ["moose", "red_deer", "reindeer", "white_tailed_eagle"]],
     [4, 460_000, ["moose", "red_deer", "reindeer", "white_tailed_eagle"]],
     [5, 960_000, ["lynx"]],
     [6, 2_460_000, ["wolf", "brown_bear"]],
