@@ -11,7 +11,7 @@
 .fbcount { font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 /* Saknad art: en silhuett i skymningsblått på papper i skugga, som en tom plats i albumet. Trycket öppnar ledtråden. */
 .fbcell.missing { background: transparent; border-style: dashed; border-color: var(--line-strong); }
-.fbcell.missing img, .fbclue-img { filter: brightness(0) invert(.36) sepia(1) hue-rotate(195deg) saturate(2.4) opacity(.42); }
+.fbcell.missing img, .fbclue-img, .ladder-animals img.missing { filter: brightness(0) invert(.36) sepia(1) hue-rotate(195deg) saturate(2.4) opacity(.42); }
 .fbcell.secret { cursor: default; }
 /* Det hemliga djuret: natt i albumet, med en slipad diamant och ett frågetecken. Ingen kontur av djuret. */
 .fbcell.diamondcard { background: var(--midnight); border: 3px solid var(--diamond); color: var(--moon); }
@@ -56,21 +56,34 @@
 .resanimals { list-style: none; display: flex; gap: var(--sp-3); margin: var(--sp-3) 0 0; padding: 0 0 var(--sp-1); overflow-x: auto; }
 .resanimals li { flex: none; width: 92px; text-align: center; font-size: var(--fs-sm); line-height: 1.25; }
 .resanimals img { display: block; width: 92px; height: 72px; object-fit: contain; margin-bottom: 4px; }
-/* Nivåstegen: nivå 1–7 som märken på en stig. */
-.ladder { margin: var(--sp-4) 0 var(--sp-1); }
-.ladder-track { position: relative; height: 12px; border-radius: 6px; background: var(--track); margin: 0 8% 0 0; }
-.ladder-track i { display: block; height: 100%; border-radius: 6px; background: var(--fill); transition: width var(--t-reveal) var(--ease); }
-.ladder-me { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--lilac); border: 4px solid var(--blueberry); }
-.ladder-steps { list-style: none; padding: 0; margin: var(--sp-3) 8% 0 0; display: grid; grid-template-columns: repeat(7, 1fr); }
-.ladder-steps li { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--ink-2); font-size: 14px; text-align: right; }
-.ladder-steps li b { display: grid; place-items: center; width: 28px; height: 28px; margin-right: -14px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); font-size: 14px; font-weight: var(--fw-heavy); }
-.ladder-steps li span { margin-right: -14px; white-space: nowrap; letter-spacing: -.02em; }
-.ladder-steps li i { font-style: normal; }
-@media (max-width: 420px) { .ladder-steps li { font-size: 12px; } }
-@media (max-width: 374px) { .ladder-steps li { font-size: 14px; } .ladder-steps li i { display: none; } } /* bara talen: enheten står i rubriken */
-.ladder-steps li.on b { background: var(--c); color: #fff; }
-.ladder-steps li.on { color: var(--ink); font-weight: var(--fw-strong); }
+/* Mätaren till nästa nivå och den lodräta nivåstegen (Per 2026-12-27). */
+.nextmeter { margin: var(--sp-3) 0 var(--sp-1); }
+.nextmeter-track { height: 16px; border-radius: 8px; background: var(--track); overflow: hidden; }
+.nextmeter-track i { display: block; height: 100%; min-width: 4px; border-radius: 8px; transition: width var(--t-reveal) var(--ease); }
+.nextmeter-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ladder { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
+.ladder li { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: var(--sp-3); padding-bottom: var(--sp-4); }
+.ladder li:last-child { padding-bottom: 0; }
+.ladder-badge { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); background: var(--bg); font-size: var(--fs-sm); font-weight: var(--fw-heavy); }
+.ladder li.on .ladder-badge { background: var(--c); color: #fff; }
+/* Linjen går från den här nivåns märke till nästa; fyllningen är hur långt reservatet räcker. */
+.ladder-rail { position: absolute; left: 13px; top: 32px; bottom: 0; width: 6px; background: var(--track); }
+.ladder-rail i { display: block; width: 100%; background: var(--fill); }
+.ladder-me { position: absolute; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--lilac); border: 4px solid var(--blueberry); }
+.ladder-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 3px; }
+.ladder-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sp-2); }
+.ladder-status { margin-left: auto; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ladder li.on .ladder-status { color: var(--good); font-weight: var(--fw-heavy); }
+.ladder-hint { display: block; color: var(--ink-2); }
+.ladder-hint::first-letter { text-transform: uppercase; }
+.ladder li.on .ladder-hint { color: var(--ink); }
+.ladder-animals { display: flex; gap: var(--sp-3); align-items: center; margin-top: 4px; }
+.ladder-animals img { height: 52px; max-width: 45%; object-fit: contain; }
+.ladder-secret { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); border: 2px dashed var(--c); color: var(--c); font-size: var(--fs-stat); font-weight: var(--fw-heavy); }
+.ladder-here { align-self: flex-start; margin-top: 4px; padding: 3px 12px; border-radius: var(--r-full); background: var(--lilac); color: var(--blueberry); font-size: var(--fs-sm); font-weight: var(--fw-heavy); }
+.resrules { margin: var(--sp-2) 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--sp-2); }
 .sizes { margin: 0; }
+.sizes h3 { margin-bottom: var(--sp-3); }
 .sizes svg { display: block; width: 100%; max-width: 300px; margin: 0 auto; }
 .sizes figcaption { display: flex; justify-content: center; gap: 18px; margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); }
 .sizes .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }

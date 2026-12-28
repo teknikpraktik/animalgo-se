@@ -31,7 +31,7 @@ Materialen sätter samma semantiska variabler (`--bg`, `--surface`, `--ink`, `--
 ## Typografi
 
 - **Fraunces** (mjuka hörn) i titeln och rubrikerna. De lutande formerna (WONK) bara i titeln, så att rubrikerna är lättlästa.
-- **Nunito Sans** i allt annat. Minst 15 px, i nivåstegens siffror 14 px.
+- **Nunito Sans** i allt annat. Minst 15 px, också i nivåstegen.
 - Båda är självhostade delmängder (`public/fonts/README.md`) och finns utan nät efter första besöket. Inga versala rubriker.
 
 ## Form och djup

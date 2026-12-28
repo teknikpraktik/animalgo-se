@@ -110,7 +110,7 @@ Nivån bestäms av reservatets areal och gäller inne i reservatet och 100 m run
 | 6 | 250 ha | varg och brunbjörn kan komma; ett av dem flyttar in |
 | 7 | 500 ha | "något okänt kan vakna": den ullhåriga noshörningen flyttar in |
 
-Mina reservat visar varje reservat, dess nivå och vad som krävs för nästa. Ytan och nivån syns i chipet överst på kartan, och nivåbytet kommer som en notis.
+Mina reservat visar varje reservat med en mätare till nästa nivå, och en lodrät nivåstege med vad varje nivå ger, vilka arter den låser upp och hur långt reservatet har nått. Reglerna (varje reservat för sig, 100 m runt, högst 50 ha per promenad) står på samma sida. Ytan och nivån syns i chipet överst på kartan, och nivåbytet kommer som en notis.
 
 ### Direkt återkoppling
 

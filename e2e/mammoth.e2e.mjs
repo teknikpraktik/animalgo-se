@@ -69,9 +69,7 @@ try {
   await page.waitForTimeout(400);
   const over = await page.evaluate(() => [...document.querySelectorAll('[data-testid="level-ladder"] *, [data-testid="size-squares"]')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length);
   const tops = await page.locator('[data-testid^="ladder-step-"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  check("nivåstegen: alla sju steg på en rad på 360 px", new Set(tops).size === 1, tops.join(","));
-  const overlap = await page.locator('[data-testid^="ladder-step-"] span').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).some((r, i, a) => i > 0 && r.left < a[i - 1].right - 0.5));
-  check("nivåstegen: hektaren överlappar inte varandra", !overlap);
+  check("nivåstegen: sju steg under varandra på 360 px", tops.length === 7 && tops.every((y, i) => i === 0 || y > tops[i - 1]), tops.join(","));
   check("nivåstegen ryms på 360 px", over === 0 && (await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), `${over} utanför`);
   await page.getByTestId("level-ladder").screenshot({ path: `${OUT}/01-ladder-360.png` });
   await page.screenshot({ path: `${OUT}/01b-reserves-360.png`, fullPage: true });
