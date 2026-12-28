@@ -10,7 +10,7 @@ import { hash32 } from "@/engine/hash";
 import { LevelIndex, MAX_LEVEL, SECRET_RESERVE_M2, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
 import { OBSERVATION, chooseResident, chooseSecretHome, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
 import { collectionFrom, discoveryFor, individualKey, individualsOf, type Collection, type Discovery } from "@/engine/collection";
-import { isSecret, photoRange, type SpeciesId, type Tempo } from "@/engine/species";
+import { SPECIES, isSecret, photoRange, type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
 import { bearingDeg, fromLocal, haversineM, type LatLon } from "@/geo/geometry";
 import { clipper2Ts } from "@/geo/reserves/ops-clipper2-ts";
@@ -279,19 +279,19 @@ export class WalkSession {
     return p;
   }
   /**
-   * Testläge (fältsidan): en egen testprofil med ett kvadratiskt reservat på nivå 6 (lite över gränsen) runt `center`, och byter till den.
+   * Testläge (fältsidan): en egen testprofil med ett kvadratiskt reservat på högsta nivån (lite över gränsen) runt `center`, och byter till den.
    * Spelarens riktiga profil rörs inte. Inflyttningen sker sedan som vanligt under nästa promenad, med samma regler för hemmet.
    */
-  async createLevel6TestProfile(name: string, center: LatLon): Promise<Profile | null> {
+  async createTopLevelTestProfile(name: string, center: LatLon): Promise<Profile | null> {
     const repo = this.d.repo;
     if (!repo || !this.canChangeProfile()) return null;
     const p = await this.createProfile(name, "adult", this.view.profile?.lang ?? "sv");
     if (!p) return null;
     const h = Math.sqrt(SECRET_RESERVE_M2 * 1.02) / 2, now = this.now();
     const ring = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => { const q = fromLocal(center, { x, y }); return [q.lon, q.lat] as [number, number]; });
-    await repo.replaceReserves(p.id, [{ id: `test6-${now.toString(36)}`, rings: [ring], areaM2: (2 * h) ** 2, createdAt: now, updatedAt: now }]);
+    await repo.replaceReserves(p.id, [{ id: `testmax-${now.toString(36)}`, rings: [ring], areaM2: (2 * h) ** 2, createdAt: now, updatedAt: now }]);
     await this.switchProfile(p.id);
-    this.log("test_level6_profile", { id: p.id });
+    this.log("test_top_level_profile", { id: p.id });
     return p;
   }
   /** Ändra en profil (den aktiva om `id` saknas). */
@@ -525,7 +525,7 @@ export class WalkSession {
   }
 
   /**
-   * Mammuten (MAMMOTH) flyttar in när spelaren går i ett reservat som är minst 250 ha: under promenaden när gränsen nås, eller vid nästa
+   * Mammuten (MAMMOTH) flyttar in när spelaren går i ett reservat som är minst SECRET_RESERVE_M2 (500 ha): under promenaden när gränsen nås, eller vid nästa
    * promenad där om reservatet redan var så stort. En per spelare; sparas med övriga inflyttade djur (omstart, export, import). Hittas ingen
    * plats görs ett nytt försök efter MAMMOTH.retryMs. Meddelandet nämner inte arten (walk.movedIn och walk.levelSpecies gör det).
    */
@@ -599,12 +599,14 @@ export class WalkSession {
       if (now <= was) continue;
       this.log("reserve_level", { id: r.id, from: was, to: now, areaM2: Math.round(r.areaM2) });
       if (now < 2) { this.notify("walk.levelUp", { level: now }); continue; }
-      // Nivå 6: bara mammuten flyttar in (maybeSecret, med eget meddelande), inget extra sällsynt djur och inget walk.levelSpecies.
+      // Högsta nivån: bara mammuten flyttar in (maybeSecret, med eget meddelande), inget extra sällsynt djur och inget walk.levelSpecies.
       if (now >= MAX_LEVEL) { if (this.residents.some((x) => isSecret(x.species))) this.notify("walk.levelUp", { level: now }); continue; }
       const rings = r.rings.map((ring) => ring.map(([lon, lat]) => ({ lat, lon })));
-      const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, now >= 4 ? ["very_rare"] : ["rare"]);
+      // Nivå 5 och 6 har egna guldarter (Per 2026-12-28): den nivå som nås ger en av sina. Nivå 4 ger ett silverdjur (ovanlig eller sällsynt).
+      const only = now >= 5 ? (id: SpeciesId) => SPECIES[id].needs?.minLevel === now : now === 4 ? ["uncommon" as const, "rare" as const] : ["rare" as const];
+      const pick = chooseResident(env, rings, hash32(p.id, "level", r.id, now), t, now, only);
       if (pick) {
-        const res: Resident = { id: `l${hash32(p.id, r.id, now).toString(36)}`, species: pick.species, home: pick.home, reserveId: r.id, since: t, reason: `level${now as 2 | 3 | 4 | 5}` };
+        const res: Resident = { id: `l${hash32(p.id, r.id, now).toString(36)}`, species: pick.species, home: pick.home, reserveId: r.id, since: t, reason: `level${now as 2 | 3 | 4 | 5 | 6}` };
         added.push(res);
         this.residents = [...this.residents, res];
         this.notify("walk.levelSpecies", { species: res.species, level: now });
@@ -721,7 +723,7 @@ export class WalkSession {
     return { inFrame, rating, newSpecies, discovery, speciesIndividuals, species: a.species, ...(a.variant ? { variant: a.variant } : {}), ...(newVariant ? { newVariant } : {}), photoId, observation };
   }
 
-  /** Fisken som nappar vid fiskeplatsen (fiske steg 3): efter vattnet och reservatsnivån där spelaren står (laxen kräver nivå 4). */
+  /** Fisken som nappar vid fiskeplatsen (fiske steg 3): efter vattnet och reservatsnivån där spelaren står (regnbågsöringen kräver nivå 5). */
   pickFish(spot: Pick<FishingSpot, "tier" | "water">, rand: () => number = Math.random): SpeciesId {
     const pos = this.view.pos, res = pos ? this.engine?.levels.reserveAt(pos) : null;
     return pickFish(spot, res ? levelForArea(res.areaM2) : 0, rand);

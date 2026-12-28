@@ -33,7 +33,7 @@ function circle(c: LatLon, rM: number): GeoJSON.Feature {
 }
 
 /** Reservatens färg per nivå som ett MapLibre-uttryck: nivå, färg, …, och sist färgen utan nivå. */
-const LEVEL_MATCH = [...[6, 5, 4, 3, 2, 1].flatMap((l) => [l, LEVEL_COLOR[l]]), LEVEL_COLOR[1]] as [number, string, number, string, number, string, number, string, number, string, number, string, string];
+const LEVEL_MATCH = [...[7, 6, 5, 4, 3, 2, 1].flatMap((l) => [l, LEVEL_COLOR[l]]), LEVEL_COLOR[1]] as [number, string, number, string, number, string, number, string, number, string, number, string, number, string, string];
 
 /** Spelarens pil (pekar uppåt = färdriktningen) och en neutral prick när riktningen är okänd. */
 const ARROW_SVG = `<svg viewBox="0 0 40 40" width="44" height="44" aria-hidden="true"><path d="M20 4 L31 33 L20 26 L9 33 Z" fill="${PALETTE.blueberry}" stroke="${PALETTE.paper}" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/></svg>`;
@@ -149,10 +149,10 @@ export default function GameMap(props: GameMapProps) {
       map.addSource("acc", { type: "geojson", data: fc() });
       map.addLayer({ id: "acc", type: "fill", source: "acc", paint: { "fill-color": PALETTE.dusk, "fill-opacity": 0.14 } });
       map.addSource("reserves", { type: "geojson", data: fc() });
-      // Reservatet: ett genomskinligt lager i nivåns färg (LEVEL_COLOR, blått till hallon), som skiljer sig från skogens grönt, med ljus kant.
+      // Reservatet: ett genomskinligt lager i nivåns färg (LEVEL_COLOR, blått till lila), som skiljer sig från skogens grönt, med ljus kant.
       map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], ...LEVEL_MATCH], "fill-opacity": 0.32 } });
       map.addLayer({ id: "reserves-glow", type: "line", source: "reserves", paint: { "line-color": PALETTE.paper, "line-width": 7, "line-opacity": 0.85 } });
-      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], ...LEVEL_MATCH], "line-width": ["match", ["get", "level"], 6, 4.5, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
+      map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], ...LEVEL_MATCH], "line-width": ["match", ["get", "level"], 7, 4.5, 6, 4, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
       map.addSource("closure", { type: "geojson", data: fc() });
       map.addLayer({ id: "closure", type: "fill", source: "closure", paint: { "fill-color": PALETTE.lake, "fill-opacity": 0 } });
       map.addSource("animal-prints", { type: "geojson", data: fc() });
@@ -161,7 +161,7 @@ export default function GameMap(props: GameMapProps) {
       // Djurspår: tassavtryck vridna längs spåret mot djuret, omväxlande vänster och höger fot.
       map.addLayer({ id: "trails", type: "symbol", source: "trails", layout: { "icon-image": ["coalesce", ["get", "img"], PAW_IMAGE], "icon-size": ["interpolate", ["linear"], ["zoom"], 14, ["*", 0.6, ["coalesce", ["get", "s"], 1]], 18, ["*", 1.1, ["coalesce", ["get", "s"], 1]]], "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-offset": ["get", "off"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-opacity": ["get", "o"] } });
       map.addSource("track", { type: "geojson", data: fc() });
-      // Spåret där man gått: ljus kant under och en tydlig hallonröd linje.
+      // Spåret där man gått: ljus kant under och en tydlig violett linje.
       map.addLayer({ id: "walked-case", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 18, 9], "line-opacity": 0.9 } });
       map.addSource("track-gaps", { type: "geojson", data: fc() });
       map.addLayer({ id: "walked-gaps", type: "line", source: "track-gaps", layout: { "line-cap": "round" }, paint: { "line-color": TRACK_COLOR, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 18, 4.5], "line-dasharray": [1, 1.6], "line-opacity": 0.8 } });

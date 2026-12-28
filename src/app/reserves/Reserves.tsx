@@ -25,7 +25,7 @@ const bboxOf = (r: Reserve): [number, number, number, number] => {
   return [w, so, e, n];
 };
 
-/** Var på stegen 0–6 en areal ligger: heltalsdelen är nivån, decimalerna hur långt det är kvar till nästa. */
+/** Var på stegen 0–7 en areal ligger: heltalsdelen är nivån, decimalerna hur långt det är kvar till nästa. */
 export function ladderPos(m2: number): number {
   const l = levelForArea(m2);
   if (l >= MAX_LEVEL) return MAX_LEVEL;
@@ -38,7 +38,7 @@ function useFmtHa() {
   return (m2: number) => (m2 / 10_000).toLocaleString(lang === "en" ? "en-GB" : "sv-SE", { maximumFractionDigits: m2 >= 1_000_000 ? 0 : 1, minimumFractionDigits: m2 < 100_000 ? 1 : 0 });
 }
 
-/** Nivåstegen (Per): nivå 1–6 som steg på en mätare, med reservatets läge och gränserna i hektar. */
+/** Nivåstegen (Per): nivå 1–7 som steg på en mätare, med reservatets läge och gränserna i hektar. */
 function LevelLadder({ m2 }: { m2: number }) {
   const t = useT();
   const fmtHa = useFmtHa();
@@ -56,7 +56,7 @@ function LevelLadder({ m2 }: { m2: number }) {
           return (
             <li key={n} className={n <= level ? "on" : ""} style={{ ["--c" as string]: LEVEL_COLOR[n] }} data-testid={`ladder-step-${n}`}>
               <b>{n}</b>
-              <span>{min / 10_000} ha</span>
+              <span>{min / 10_000}<i> ha</i></span>
             </li>
           );
         })}
@@ -83,7 +83,7 @@ function SizeSquares({ m2 }: { m2: number }) {
           const n = MINS.length - j, s = side(min);
           return <rect key={n} x={0} y={100 - s} width={s} height={s} fill={LEVEL_COLOR[n]} fillOpacity={0.1} stroke={LEVEL_COLOR[n]} strokeWidth={0.8} />;
         })}
-        {m2 > 0 && <rect x={0} y={100 - me} width={me} height={me} fill="var(--berry)" fillOpacity={0.45} stroke="var(--berry-deep)" strokeWidth={0.6} data-testid="size-me" />}
+        {m2 > 0 && <rect x={0} y={100 - me} width={me} height={me} fill="var(--lilac)" fillOpacity={0.45} stroke="var(--lilac-deep)" strokeWidth={0.6} data-testid="size-me" />}
         {MINS.map((min, i) => {
           const n = i + 1, s = side(min);
           return <text key={n} x={s - 1.6} y={100 - s + 5.6} textAnchor="end" fill={LEVEL_COLOR[n]} stroke="var(--paper)" strokeWidth={0.9} paintOrder="stroke" fontSize={n === 1 ? 4.5 : 5.2} fontWeight={700}>{n}</text>;
@@ -159,7 +159,7 @@ export function ReservesPage() {
           )}
           <LevelLadder m2={m2} />
           <p className="muted" data-testid="reserves-next">
-            {left == null ? t("reserves.max") : t("reserves.next", { ha: fmtHa(left), level: level + 1, hint: t(`walk.levelHint.${(level + 1) as 1 | 2 | 3 | 4 | 5 | 6}`) })}
+            {left == null ? t("reserves.max") : t("reserves.next", { ha: fmtHa(left), level: level + 1, hint: t(`walk.levelHint.${(level + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7}`) })}
           </p>
         </header>
         {residents.length > 0 && (

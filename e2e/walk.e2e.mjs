@@ -224,7 +224,7 @@ try {
   await page.waitForURL(/\/reserves\/#r=/, { timeout: 5000 }).catch(() => undefined);
   await page.getByTestId("level-ladder").waitFor({ timeout: 5000 });
   const resHead = await page.getByTestId("reserves-head").innerText();
-  check("ett tryck på ytan öppnar Mina reservat med reservatets storlek och nivåstegen", (await page.locator("h1").first().innerText()).trim() === "Mina reservat" && resHead.includes(chipTxt.trim()) && (await page.locator('[data-testid^="ladder-step-"]').count()) === 6, resHead.replace(/\n/g, " "));
+  check("ett tryck på ytan öppnar Mina reservat med reservatets storlek och nivåstegen", (await page.locator("h1").first().innerText()).trim() === "Mina reservat" && resHead.includes(chipTxt.trim()) && (await page.locator('[data-testid^="ladder-step-"]').count()) === 7, resHead.replace(/\n/g, " "));
   check("under 2 ha: ingen nivå än, och det som saknas till nivå 1 visas", /Ingen nivå än/.test(resHead) && /0,\d ha kvar till nivå 1/.test(resHead), resHead.replace(/\n/g, " "));
   check("storlekarna i skala med ditt reservat och en fotbollsplan", (await page.getByTestId("size-me").count()) === 1 && /fotbollsplan/.test(await page.getByTestId("size-squares").innerText()));
   await page.locator('[data-testid="reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
