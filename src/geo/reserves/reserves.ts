@@ -37,6 +37,11 @@ export interface ReserveOptions {
   smoothM: number;
   minNewAreaM2: number;
   /**
+   * Minsta hål som prövas (m²): bara skräp från avrundningen sorteras bort. Korridoren äter 18 m av en ficka mellan spåret och ett
+   * befintligt reservat, så hålet kan vara litet fast ytan är över `minNewAreaM2` (Per 2026-12-29: en triangel på 0,14 ha gav inget).
+   */
+  minHoleM2: number;
+  /**
    * Små öglor (Per, fälttest: smalare än korridoren, ca 36 m, fylls de helt av den och gav inget reservat): ytan direkt innanför
    * spårets egna öglor räknas också, om den är minst `minNewAreaM2` och i snitt minst så här bred (2 · yta / omkrets). En smal
    * flik av GPS-brus när man går fram och tillbaka samma väg räknas inte.
@@ -75,6 +80,7 @@ export const DEFAULT_RESERVE_OPTIONS: ReserveOptions = {
   simplifyM: 5,
   smoothM: 10,
   minNewAreaM2: 1000,
+  minHoleM2: 20,
   minLoopWidthM: 10,
   loopSmoothM: 4,
   loopSimplifyM: 2,
@@ -329,7 +335,7 @@ export function computeReserves(ops: PolygonOps, input: ReserveInput): ReserveRe
   const corridorTouch = ops.bufferPolys(corridor, 1);
   const candidates: Poly[] = [];
   for (const p of all) for (const h of p.holes) {
-    if (ringArea(h) < o.minNewAreaM2 * 0.5) continue; // hålet växer med bufferten; slutlig yta prövas nedan
+    if (ringArea(h) < o.minHoleM2) continue; // hålet växer med bufferten; slutlig yta prövas nedan
     const hole: Poly = { outer: h, holes: [] };
     if (multiArea(ops.intersect([hole], corridorTouch)) > 0.01) candidates.push(hole);
   }

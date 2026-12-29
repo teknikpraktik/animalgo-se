@@ -231,3 +231,25 @@ describe("små öglor blir reservat (Per, fälttest 2026-12-03)", () => {
     expect(run(ops, walk([[0, 0], [200, 0], [200, 6], [0, 6], [0, -5]])).created).toHaveLength(0);
   });
 });
+
+describe("små fickor mot ett befintligt reservat (Per 2026-12-29)", () => {
+  const ops = clipper2Ts;
+  it("triangeln från fälttestet: spåret och reservatets gräns stänger in 0,14 ha, som läggs till", () => {
+    // Avläst ur skärmbilden (30 m = 148 px). Hålet är 342 m² när korridoren har tagit sitt, men ytan är över 0,1 ha.
+    const px = (a: [number, number][]): [number, number][] => a.map(([x, y]) => [((x - 437) * 30) / 148, ((550 - y) * 30) / 148]);
+    const ring = px([[545, 0], [437, 550], [600, 602], [337, 842], [430, 1000], [268, 918], [250, 1380], [0, 1465], [-1500, 1965], [-1500, 5000], [4000, 5000], [4000, 0]]);
+    const old: Reserve = { id: "old", rings: [ring.map(([x, y]) => { const q = fromLocal(ORIGIN, { x, y }); return [q.lon, q.lat] as [number, number]; })], areaM2: 1_000_740, createdAt: 0, updatedAt: 0 };
+    const path = px([[262, 1850], [250, 1600], [285, 1503], [387, 1470], [405, 1418], [376, 1373], [297, 1370], [268, 1325], [247, 1190], [258, 1050], [283, 918], [365, 925], [470, 1060], [530, 1180], [632, 1203], [490, 1140], [420, 980], [350, 918], [318, 870], [320, 842], [350, 765], [375, 660], [400, 548], [425, 500], [440, 480]]);
+    const tracks = [walk(path), ...[1, 2, 3, 4, 5].map((seed) => filtered(walk(path, { noiseM: 5, seed })))];
+    for (const t of tracks) {
+      const r = run(ops, t, [old]);
+      expect(r.grown).toEqual(["old"]);
+      expect(r.addedM2).toBeGreaterThan(900);
+      expect(r.addedM2).toBeLessThan(2200);
+    }
+  });
+  it("en ficka under 0,1 ha räknas fortfarande inte", () => {
+    const old = run(ops, walk(rect(0, 0, 200, 200))).reserves;
+    expect(run(ops, walk([[190, 50], [222, 50], [222, 80], [190, 80]], { t0: 1e6 }), old).addedM2).toBe(0);
+  });
+});
