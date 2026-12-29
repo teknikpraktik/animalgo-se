@@ -75,6 +75,14 @@ describe("veven", () => {
     for (let i = 0; i <= 40; i++) { const a = -(i / 20) * Math.PI * 2; b.move(Math.cos(a) * 50, Math.sin(a) * 50, i * 50); }
     expect(b.turnsPerS(2000)).toBe(0);
   });
+  it("lugn vevning (0,5 varv/s) mäts rätt vid 60 och 20 rörelser per sekund", () => {
+    for (const hz of [60, 20]) {
+      const m = new CrankMeter();
+      for (let i = 0; i <= 4 * hz; i++) { const a = (i / hz) * 0.5 * Math.PI * 2; m.move(Math.cos(a) * 50, Math.sin(a) * 50, (i * 1000) / hz); }
+      expect(m.turnsPerS(4000)).toBeGreaterThan(0.45);
+      expect(m.turnsPerS(4000)).toBeLessThan(0.55);
+    }
+  });
   it("varvtalet avtar när fingret står still", () => {
     const m = new CrankMeter();
     for (let i = 0; i <= 20; i++) { const a = (i / 20) * Math.PI * 2; m.move(Math.cos(a) * 50, Math.sin(a) * 50, i * 50); }

@@ -53,6 +53,14 @@ export const FISH_GAME = {
   castTopY: 0.14,
   /** Uthållighet: hur fort fisken tröttnar (ms vid lugnt drag; en rusning tröttar 2,5 gånger fortare). */
   staminaMs: 40_000,
+  /** Under det här varvtalet (varv/s) räknas veven som stilla. */
+  idleTurnsPerS: 0.1,
+  /**
+   * En trött fisk ger sig (Per 2026-12-29, fälttest: vissa fiskar gick inte att få in). När uthålligheten är under `below` avtar kraften
+   * jämnt; vid 0 är farten den tar lina med, rusningens längd och draget i linan så här stora andelar, och pausen så här många gånger
+   * längre. Ovanför `below` är kampen densamma som förut, så att korta kamper inte ändras.
+   */
+  tired: { below: 0.65, take: 0.25, rush: 0.5, pull: 0.7, pause: 1.5 },
   /**
    * Hur mycket storleksfaktorn (FishState.size) verkar (fiskvikten 2026-12-27): rusningens längd, hur fort fisken tar lina under en
    * rusning och hur länge den orkar, var och en som 1 + verkan · (faktor − 1). Kalibrerad så att även en extremt stor lax går att landa.
@@ -138,6 +146,9 @@ const sized = (size: number, effect: number) => 1 + effect * (size - 1);
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const enter = (s: FishState, phase: FishPhase, extra: Partial<FishState> = {}): FishState => ({ ...s, phase, inPhaseMs: 0, twitch: false, ...extra });
 
+/** Hur trött fisken är, 0 (pigg) till 1 (slut), ur uthålligheten. */
+export const tiredness = (stamina: number): number => clamp01((FISH_GAME.tired.below - stamina) / FISH_GAME.tired.below);
+
 /** Ett tryck eller kast. Ogiltiga i fasen ignoreras. */
 export function fishInput(s: FishState, i: FishInput, rules: FishRules, rand: () => number = Math.random): FishState {
   if (i.kind === "reset") return initialFish();
@@ -188,18 +199,19 @@ export function fishStep(s: FishState, dtMs: number, turnsPerS: number, rules: F
       // förlänger pauserna när fisken tröttnar.
       let { nextRushMs, rushLeftMs, mode, modeLeftMs, dir, surfaceN } = s;
       const fresh = STAMINA_RUSH[0] + STAMINA_RUSH[1] * s.stamina;
+      const tired = tiredness(s.stamina), weak = (atZero: number) => lerp(1, atZero, tired);
       let rushing = rushLeftMs > 0;
       if (rushing) {
         rushLeftMs -= dtMs;
         if (rushLeftMs <= 0) {
-          rushing = false; nextRushMs = (lerp(2000, 5000, rand()) * s.tempo) / fresh;
+          rushing = false; nextRushMs = (lerp(2000, 5000, rand()) * s.tempo * weak(FISH_GAME.tired.pause)) / fresh;
           const r = rand();
           mode = r < 0.4 ? "side" : r < 0.7 ? "rest" : "toward"; modeLeftMs = lerp(900, 2200, rand()); dir = mode === "side" ? (rand() < 0.5 ? -0.6 : 0.6) : 0;
         }
       } else {
         nextRushMs -= dtMs; modeLeftMs -= dtMs;
         if (nextRushMs <= 0) {
-          rushing = true; rushLeftMs = lerp(800, 1800, rand()) * (0.7 + 0.6 * s.strength) * s.tempo * fresh * sized(s.size, FISH_GAME.sizeEffect.rush);
+          rushing = true; rushLeftMs = lerp(800, 1800, rand()) * (0.7 + 0.6 * s.strength) * s.tempo * fresh * sized(s.size, FISH_GAME.sizeEffect.rush) * weak(FISH_GAME.tired.rush);
           mode = "rush"; dir = rand() < 0.5 ? -1 : 1;
           // Öringen och laxen hoppar, gäddan ibland: fisken bryter ytan i början av rusningen.
           if (rand() < (s.jumpy ? 0.6 : 0.15)) surfaceN++;
@@ -212,15 +224,17 @@ export function fishStep(s: FishState, dtMs: number, turnsPerS: number, rules: F
       if (rushing) mode = "rush";
       // Sidled: fisken drar mjukt åt sitt håll; vila och mot spelaren drar tillbaka mot mitten. Ingen slump här.
       const sideX = Math.max(-1, Math.min(1, s.sideX + (dir * 0.9 - s.sideX) * Math.min(1, dtMs / (rushing ? 900 : 1600))));
-      const target = rushing ? 1 : 0.3 + 0.25 * s.strength;
+      const target = rushing ? weak(FISH_GAME.tired.pull) : 0.3 + 0.25 * s.strength;
       const pull = s.pull + (target - s.pull) * Math.min(1, dtMs / 250);
       const reel = Math.min(1.5, crank / FISH_GAME.refTurnsPerS);
       const tension = rules.tensionScale * (0.75 * pull * (0.6 + 0.4 * s.strength) + 0.55 * reel);
       // Ju mer över gränsen, desto fortare går linan av: hård vevning genom en rusning håller inte ens i barnläget.
       const strainMs = tension > 1 ? s.strainMs + dtMs * (1 + 3 * (tension - 1)) : Math.max(0, s.strainMs - dtMs * 2);
-      const takeMps = rushing ? (1 + s.strength) * sized(s.size, FISH_GAME.sizeEffect.take) : 0.1;
+      const takeMps = rushing ? (1 + s.strength) * sized(s.size, FISH_GAME.sizeEffect.take) * weak(FISH_GAME.tired.take) : 0.1;
       const lineM = s.lineM + ((takeMps - crank * FISH_GAME.reelPerTurnM) * dtMs) / 1000;
-      const stamina = Math.max(0, s.stamina - (dtMs / (FISH_GAME.staminaMs * sized(s.size, FISH_GAME.sizeEffect.stamina))) * (rushing ? 2.5 : 1));
+      // Vevar ingen under det lugna draget hämtar fisken sig i stället för att tröttna: utan vevning tar den till slut all lina.
+      const drain = rushing ? 2.5 : crank < FISH_GAME.idleTurnsPerS ? -1 : 1;
+      const stamina = clamp01(s.stamina - (dtMs / (FISH_GAME.staminaMs * sized(s.size, FISH_GAME.sizeEffect.stamina))) * drain);
       // Slirbromsen: lina som faktiskt matas ut (fisken tar mer än man vevar in).
       const lineOutMps = Math.max(0, takeMps - crank * FISH_GAME.reelPerTurnM);
       const next = { ...s, inPhaseMs: t, pull, rushing, nextRushMs, rushLeftMs, tension, strainMs, lineM: Math.max(0, lineM), mode, modeLeftMs, dir, sideX, stamina, lineOutMps, surfaceN };

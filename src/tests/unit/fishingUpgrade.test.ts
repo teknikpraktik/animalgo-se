@@ -47,6 +47,18 @@ describe("fiskeuppgraderingen: spelmodellen", () => {
     expect(slow.meanS).toBeLessThan(25);
   });
 
+  it("alla arter och storlekar går att få in med lugn vevning, i båda lägena (Per 2026-12-29: vissa fiskar gick inte att hala in)", () => {
+    // Släpper veven under rusningarna, med 0,4 s reaktionstid, och vevar 0,5 varv/s däremellan. Förut tog den stora laxen all lina i 96 % av fallen.
+    for (const rules of [adult, child]) for (const [sp, b] of Object.entries(FISH_BITE)) for (const size of [1, 1.3]) for (let i = 0; i < 40; i++) {
+      const r = rng(i + 1), seen: boolean[] = [];
+      let s = fishInput(initialFish(), { kind: "cast", x: 0.5, y: 0.4, waterDistM: 5, tier: 3, strength: b.strength, tempo: b.tempo, jumpy: b.jumpy, size }, rules, r);
+      s = fishInput({ ...s, phase: "bite", inPhaseMs: 0 }, { kind: "hook" }, rules, r);
+      let t = 0;
+      for (; s.phase === "fight" && t < 120_000; t += 50) { seen.push(s.rushing); s = fishStep(s, 50, seen[Math.max(0, seen.length - 9)] ? 0 : 0.5, rules, r); }
+      expect(s.phase, `${sp} ${size} frö ${i}`).toBe("landed");
+    }
+  });
+
   it("ingen ny slump att tappa fisken: drillningen slutar bara i land eller med linbrott", () => {
     for (const strat of [smart, () => 1.2, () => 0, () => 3]) expect(fights(adult, 0.6, strat, { n: 80 }).other).toBe(0);
   });
