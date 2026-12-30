@@ -1,6 +1,8 @@
 /* Promenaden: kartan och det som ligger ovanpå den. Kontrollerna är täckande nattblå (ingen genomskinlighet), så att de syns i starkt solljus. */
-.mapshell { position: fixed; inset: 0; overflow: hidden; background: #f3ecdc; color: var(--ink); --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); }
+.mapshell { position: fixed; inset: 0; overflow: hidden; background: #f6e6cf; color: var(--ink); --attrib-h: 13px; --attrib-pad: 1px; --attrib-total: calc(var(--attrib-h) + var(--attrib-pad) + 2px); }
 .mapshell .map-canvas { position: absolute; inset: 0 0 calc(var(--attrib-total)) 0; } /* specificitet över maplibregl-map (position: relative) */
+/* Kvällshimlen från startsidan tonar ner över kartans överkant, bakom knapparna. Den fångar inga tryck och slutar ovanför meddelandena. */
+.mapshell .map-canvas::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(110px + var(--safe-top)); background: linear-gradient(#211b50e6, #5065ac99 45%, #c3a6f24d 75%, #ffab9100); pointer-events: none; }
 /* Attributionen ligger i en egen rad längst ner, under kartan, så att den aldrig skymmer något. Utan extra marginal för hemindikatorn. */
 .attrib { position: absolute; left: 0; right: 0; bottom: 0; height: var(--attrib-total); padding: 2px 8px var(--attrib-pad); font-size: 9px; line-height: 13px; color: #55507a; text-decoration: none; background: var(--paper-shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; z-index: 3; }
 

@@ -158,8 +158,8 @@ export default function GameMap(props: GameMapProps) {
       map.addSource("acc", { type: "geojson", data: fc() });
       map.addLayer({ id: "acc", type: "fill", source: "acc", paint: { "fill-color": PALETTE.dusk, "fill-opacity": 0.14 } });
       map.addSource("reserves", { type: "geojson", data: fc() });
-      // Reservatet: ett genomskinligt lager i nivåns färg (LEVEL_COLOR, blått till lila), som skiljer sig från skogens grönt, med ljus kant.
-      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], ...LEVEL_MATCH], "fill-opacity": 0.32 } });
+      // Reservatet: en tydlig kant i nivåns färg (LEVEL_COLOR, blått till lila) med ljus kontur. Ytan har bara en svag ton, så att målningen syns.
+      map.addLayer({ id: "reserves", type: "fill", source: "reserves", paint: { "fill-color": ["match", ["get", "level"], ...LEVEL_MATCH], "fill-opacity": 0.14 } });
       map.addLayer({ id: "reserves-glow", type: "line", source: "reserves", paint: { "line-color": PALETTE.paper, "line-width": 7, "line-opacity": 0.85 } });
       map.addLayer({ id: "reserves-edge", type: "line", source: "reserves", paint: { "line-color": ["match", ["get", "level"], ...LEVEL_MATCH], "line-width": ["match", ["get", "level"], 7, 4.5, 6, 4, 5, 4, 4, 3.5, 3, 3, 2, 3, 2.5], "line-opacity": 0.95 } });
       map.addSource("closure", { type: "geojson", data: fc() });
