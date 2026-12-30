@@ -130,7 +130,10 @@ try {
     await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).click({ force: true });
     const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
     check("tryck på djuret visar ett kort (okänt djur, avstånd)", /Okänt/.test(card) && /m bort/.test(card), card.replace(/\n/g, " · "));
-    check("ett djur som bara är på besök har ingen grön ring och går inte att namnge", (await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).getAttribute("data-resident")) === "0" && (await page.getByTestId("card-name").count()) === 0);
+    // Närmaste djuret kan vara en besökare eller det som just flyttade in: grön ring och Ge namn finns bara på det som bor här.
+    const lives = await page.evaluate((id) => window.__animalGo.getView().residents.some((r) => r.id === id), target.id);
+    const ring = await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).getAttribute("data-resident"), nameBtn = await page.getByTestId("card-name").count();
+    check("grön ring och Ge namn finns på djur som bor i reservatet, inte på besökare", ring === (lives ? "1" : "0") && nameBtn === (lives ? 1 : 0), `${lives ? "bor här" : "besökare"}, ring ${ring}, knapp ${nameBtn}`);
     check("tryck på djuret stänger inte av följ mig", (await page.getByTestId("follow").getAttribute("aria-pressed")) === "true");
     // Ett tryck på kartan utanför kortet stänger det (Per).
     await page.mouse.click(60, 300);
