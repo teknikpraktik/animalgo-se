@@ -45,7 +45,7 @@
 .fish-float-mark { position: absolute; left: 0; top: 0; width: 2px; height: 2px; margin: -1px 0 0 -1px; pointer-events: none; }
 .fish-advice { position: absolute; left: 50%; top: calc(64px + var(--safe-top)); transform: translateX(-50%); z-index: 3; white-space: nowrap; background: var(--peach); color: var(--blueberry); font-size: var(--fs-base); }
 html.ios-pwa .fish-advice { top: calc(84px + var(--safe-top)); }
-.fish-tools { position: absolute; right: 12px; top: calc(12px + var(--safe-top)); display: flex; flex-direction: column; gap: var(--sp-2); z-index: 3; }
+.fish-tools { position: absolute; right: 12px; top: calc(12px + var(--safe-top)); display: flex; flex-direction: column; gap: var(--sp-2); z-index: 4; }
 html.ios-pwa .fish-tools { top: calc(32px + var(--safe-top)); }
 .fish-tools svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .camview .fish-tools .xbtn.on { background: var(--selected); color: var(--selected-ink); }
@@ -53,6 +53,8 @@ html.ios-pwa .fish-tools { top: calc(32px + var(--safe-top)); }
 
 /* Rullen och veven. Pilarna visar åt vilket håll linan vevas in, utan text, och rör sig därför tills man vevar. */
 .fish-reel { position: absolute; right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(18px + var(--safe-bottom)); width: max(150px, min(38vw, 210px)); aspect-ratio: 1; border-radius: 50%; touch-action: none; z-index: 3; transition: opacity .25s ease; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Träffytan går 44 px utanför rullen (Per, fälttest 2026-12-30): handtaget sitter i kanten, så halva fingret hamnade utanför. */
+.fish-reel::before { content: ""; position: absolute; inset: -44px; border-radius: 50%; }
 .fish-reel.idle { opacity: .55; }
 .fish-reel img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
 .fish-reel .reel-body { filter: drop-shadow(0 3px 6px #000a); }

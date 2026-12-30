@@ -43,7 +43,7 @@ describe("AR-fångsten: håven", () => {
   it("bilderna och ljuden finns: en bild per fisk, håven, och håvens tre ljud", () => {
     for (const sp of FISH_SPECIES) expect(existsSync(`public/fishing/fish/${sp}.webp`), sp).toBe(true);
     expect(existsSync("public/fishing/net.webp")).toBe(true);
-    for (const id of ["net", "water", "release"] as const) {
+    for (const id of ["net", "water", "release", "drag-creak"] as const) {
       expect(FISH_SFX).toContain(id);
       expect(readFileSync(`public/sounds/fishing/${id}.mp3`).length).toBeGreaterThan(2000);
     }
