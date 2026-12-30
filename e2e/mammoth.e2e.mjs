@@ -126,18 +126,16 @@ try {
   const movedIn = await page.getByTestId("fb-secret").innerText();
   check("Mina djur efter inflyttning: frågetecken och \"Finns i ditt reservat\", ingen bild", /Finns i ditt reservat/.test(movedIn) && (await page.getByTestId("fb-secret").locator("img").count()) === 0, movedIn.replace(/\n/g, " "));
   await noName("Mina djur efter inflyttning");
-  // Mina reservat: det hemliga djuret går att namnge utan att avslöjas (Per 2026-12-30).
+  // Mina reservat: det hemliga djuret är okänt och går inte att namnge före fotot. Ett namn från tiden före den regeln visas ändå (Per 2026-12-30).
   await page.goto(base + "/reserves");
-  const pet = page.getByTestId("resident").filter({ hasText: "Okänt jättedjur" });
+  const pet = page.getByTestId("resident-unknown").filter({ hasText: "Okänt jättedjur" });
   await pet.waitFor({ timeout: 10000 });
   check("Mina reservat: ett okänt jättedjur utan bild", (await pet.count()) === 1 && (await pet.locator("img").count()) === 0);
   await noName("Mina reservat efter inflyttning");
-  await pet.click();
-  await page.getByTestId("pet-input").waitFor();
-  await noName("namnrutan");
-  await page.getByTestId("pet-input").fill("Bamse");
-  await page.getByTestId("pet-input").press("Enter");
-  await page.getByTestId("resident").filter({ hasText: "Bamse" }).waitFor({ timeout: 3000 });
+  check("Mina reservat: okända djur säger Inte fotat än, utan Ge namn", /Inte fotat än/.test(await pet.innerText()) && (await page.getByTestId("reserves-unknown").count()) === 1);
+  await page.screenshot({ path: `${OUT}/02d-reserves-unknown.png`, fullPage: true });
+  await page.evaluate(async () => { const s = window.__animalGo; await s.nameResident(s.getView().residents.find((r) => r.size === "giant").id, "Bamse"); });
+  await page.getByTestId("resident-unknown").filter({ hasText: "Bamse" }).waitFor({ timeout: 3000 });
   await noName("Mina reservat med namn");
   await page.screenshot({ path: `${OUT}/02c-reserves-named.png`, fullPage: true });
   await page.goto(base + "/fieldbook");
@@ -154,15 +152,10 @@ try {
   check("kortet på kartan visar djurets namn", /^Bamse/.test(namedCard) && /Okänt jättedjur/.test(namedCard), namedCard.replace(/\n/g, " · "));
   await noName("djurkortet med namn");
   await page.screenshot({ path: `${OUT}/03c-map-named.png` });
-  // Djuret bor i reservatet: grön ring, namnet på kartan, och namnet går att byta direkt från kortet (Per 2026-12-30).
+  // Djuret bor i reservatet: grön ring, namnet på kartan, och inget Ge namn före fotot (Per 2026-12-30).
   const homeMark = page.locator('[data-testid="animal"][data-rarity="legendary"]');
   check("på kartan: märkt som boende, med namnet bredvid", (await homeMark.getAttribute("data-resident")) === "1" && (await homeMark.locator(".aname").textContent()) === "Bamse" && /Bor i ditt reservat/.test(namedCard));
-  await page.getByTestId("card-name").click();
-  await page.getByTestId("pet-input").fill("Bruno");
-  await noName("namnrutan på kartan");
-  await page.getByTestId("pet-save").click();
-  await page.getByTestId("pet-input").waitFor({ state: "detached", timeout: 3000 });
-  check("namnet byts direkt på kartan", (await homeMark.locator(".aname").textContent()) === "Bruno");
+  check("på kartan: inget Ge namn före fotot", (await page.getByTestId("card-name").count()) === 0 && /Fota det/.test(namedCard));
 
   // Kameran: gå mot mammuten och ta skärmbilder på 100, 50, 20 och 10 m; fota på 10 m.
   const walkTo = async (dM) => {
@@ -213,7 +206,23 @@ try {
   await page.getByTestId("result-ok").click();
   for (let i = 0; i < 30; i++) await fix(p);
   check("mammuten stannar kvar efter fotot", !!(await mammoth()) && (await mammoth()).state !== "gone");
+  // Efter fotot går djuret att namnge, från kortet på kartan och i Mina reservat.
+  await homeMark.dispatchEvent("click");
+  await page.getByTestId("card-name").click({ timeout: 5000 });
+  check("namnrutan: Spara är avstängd tills namnet är ändrat", await page.getByTestId("pet-save").isDisabled());
+  await page.getByTestId("pet-input").fill("Bruno");
+  // Tangentbordet på en iPhone lämnar cirka 365 px under statusfältet: djuret, fältet och knapparna ska rymmas där.
+  const box = await page.locator(".modal").boundingBox(), saveBox = await page.getByTestId("pet-save").boundingBox();
+  check("namnrutan ligger överst och ryms ovanför tangentbordet", box.y < 40 && box.height <= 365 && saveBox.y + saveBox.height <= box.y + box.height, `y ${Math.round(box.y)}, höjd ${Math.round(box.height)}`);
+  await page.screenshot({ path: `${OUT}/08b-name.png` });
+  await page.getByTestId("pet-save").click();
+  await page.getByTestId("pet-input").waitFor({ state: "detached", timeout: 3000 });
+  check("namnet byts direkt på kartan", (await homeMark.locator(".aname").textContent()) === "Bruno");
   await page.evaluate(() => window.__animalGo.onPageHide?.());
+  await page.goto(base + "/reserves");
+  const bruno = page.getByTestId("resident").filter({ hasText: "Bruno" });
+  await bruno.waitFor({ timeout: 10000 });
+  check("Mina reservat efter fotot: namnet finns kvar efter omladdning, med bild och Byt namn", (await bruno.locator("img").count()) === 1 && /Byt namn/.test((await bruno.getAttribute("aria-label")) ?? ""));
 
   // Efter fotot: Mina djur med bild och namn, räknaren 1 av alla + 1.
   await page.goto(base + "/fieldbook");

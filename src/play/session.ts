@@ -113,7 +113,7 @@ export interface WalkView {
   storage: "ok" | "none";
 }
 
-export type NoticeKey = "walk.secretMovedIn" | "walk.secretOnWay" | "walk.movedIn" | "walk.levelUp" | "walk.levelSpecies" | "walk.observation" | "walk.trackGap";
+export type NoticeKey = "walk.secretMovedIn" | "walk.secretOnWay" | "walk.movedIn" | "walk.movedInUnknown" | "walk.levelUp" | "walk.levelSpecies" | "walk.levelUnknown" | "walk.observation" | "walk.trackGap";
 
 /** Sammanfattning efter en avslutad promenad. */
 export interface WalkSummary { distanceM: number; durationS: number; photos: number; addedM2: number; newSpecies: number; totalWalkedM: number }
@@ -183,8 +183,9 @@ export class WalkSession {
     const last = this.track[this.track.length - 1];
     return { track: this.track.map(ll), trackMap: trackForMap(this.track), lastActiveAtMs: last?.tMs ?? this.view.walk?.startedAt ?? null };
   }
+  private knownSpecies() { return new Set(this.observations.filter((o) => o.stars > 0).map((o) => o.species)); }
   private residentViews(): ResidentView[] {
-    const known = new Set(this.observations.filter((o) => o.stars > 0).map((o) => o.species));
+    const known = this.knownSpecies();
     return [...this.residents].sort((a, b) => b.since - a.since).map((r) => {
       const seen = known.has(r.species), name = cleanPetName(r.name);
       return { id: r.id, species: seen ? r.species : null, size: sizeOf(r.species), ...(seen && r.variant ? { variant: r.variant } : {}), home: r.home, reserveId: r.reserveId, since: r.since, ...(name ? { name } : {}) };
@@ -614,7 +615,9 @@ export class WalkSession {
         this.syncProfileWorld(after);
         const ev = this.engine.forceAppear(residentCandidate(res, windowOf(t)), t, pos, "moved_in");
         this.log("animal_appear", ev as unknown as Record<string, unknown>);
-        this.notify("walk.movedIn", { species: res.species });
+        // En art som inte är fotograferad nämns inte vid namn, bara storleken, som i Mina reservat (Per 2026-12-30).
+        if (this.knownSpecies().has(res.species)) this.notify("walk.movedIn", { species: res.species });
+        else this.notify("walk.movedInUnknown", { size: sizeOf(res.species) });
       }
     }
     // Nya nivåer: jämför varje reservat med den högsta nivån bland de reservat det består av.
@@ -635,7 +638,8 @@ export class WalkSession {
         const res: Resident = { id: `l${hash32(p.id, r.id, now).toString(36)}`, species: pick.species, home: pick.home, reserveId: r.id, since: t, reason: `level${now as 2 | 3 | 4 | 5 | 6}` };
         added.push(res);
         this.residents = [...this.residents, res];
-        this.notify("walk.levelSpecies", { species: res.species, level: now });
+        if (this.knownSpecies().has(res.species)) this.notify("walk.levelSpecies", { species: res.species, level: now });
+        else this.notify("walk.levelUnknown", { size: sizeOf(res.species), level: now });
       } else this.notify("walk.levelUp", { level: now });
     }
     if (added.length) {

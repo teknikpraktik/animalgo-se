@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelForArea } from "@/engine/levels";
 import { cameraCloseReason, shutterState } from "@/play/cameraRules";
-import { photoRange, isSecret, sizeOf, SPECIES, type SpeciesId } from "@/engine/species";
+import { photoRange, isSecret, sizeOf, type SizeClass, SPECIES, type SpeciesId } from "@/engine/species";
 import type { PhotoPreview, PhotoResult, ResidentView, WalkSummary } from "@/play/session";
 import { trackOf, trackScale } from "@/config/tracks";
 import { useRouter } from "next/navigation";
@@ -149,8 +149,9 @@ export function Walk() {
   const [picked, setPicked] = useState<string | null>(null);
   const pickedAnimal = picked ? v?.animals.find((a) => a.id === picked && a.state !== "gone") ?? null : null;
   /** Arten, eller storleken så länge individen inte är fotograferad. */
-  const pickedKind = pickedAnimal ? (pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)) : null;
+  // En art som redan är fotograferad har sitt namn i Mina reservat, så den har det på kortet också när just den här individen inte är fotad.
   const pickedResident = pickedAnimal?.resident ? v?.residents.find((r) => r.id === pickedAnimal.id) ?? null : null;
+  const pickedKind = pickedAnimal ? (pickedAnimal.caught || pickedResident?.species ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)) : null;
   /** Namnrutan för ett djur som bor i reservatet. */
   const [naming, setNaming] = useState<{ r: ResidentView; kind: string; img?: string } | null>(null);
   useEffect(() => { if (!picked) return; const h = setTimeout(() => setPicked(null), 10_000); return () => clearTimeout(h); }, [picked]);
@@ -207,6 +208,7 @@ export function Walk() {
     lastNotice.current = n.id;
     const vars: Record<string, string | number> = { ...n.vars };
     if (typeof vars.species === "string") vars.species = sentenceName(t(`species.${vars.species as SpeciesId}`), t(n.key).startsWith("{species}"));
+    if (typeof vars.size === "string") vars.animal = t(`animal.unknownSize.${vars.size as SizeClass}`).toLowerCase();
     if (typeof vars.dir === "string") vars.dir = t(`dir.${vars.dir as "N"}`);
     setToast(t(n.key, vars));
     // Marken skakar: vibration där telefonen stöder det (inte iOS Safari).
@@ -323,10 +325,10 @@ export function Walk() {
           <button className="cardmain" onClick={() => setPicked(null)}>
             <b className="cardname">{pickedAnimal.name ?? pickedKind}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
             <span>{pickedAnimal.name ? `${pickedKind} · ` : ""}{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
-            {pickedAnimal.resident && <span className="cardhome">{t("animal.livesHere")}</span>}
+            {pickedAnimal.resident && <span className="cardhome">{t(pickedResident?.species ? "animal.livesHere" : "animal.livesUnknown")}</span>}
           </button>
-          {/* Bara djur som bor i reservatet kan få namn, inte de som kommer och går (Per 2026-12-30). */}
-          {pickedResident && <button className="btn small" onClick={() => { setNaming({ r: pickedResident, kind: pickedKind, ...(pickedAnimal.caught ? { img: animalImages(manifest, pickedAnimal.species, pickedAnimal.variant)?.side.calm.src } : {}) }); setPicked(null); }} data-testid="card-name"><Icon name="pen" />{t(pickedAnimal.name ? "reserves.rename" : "reserves.giveName")}</button>}
+          {/* Bara djur som bor i reservatet kan få namn, inte de som kommer och går, och först när arten är fotograferad (Per 2026-12-30). */}
+          {pickedResident?.species && <button className="btn small" onClick={() => { setNaming({ r: pickedResident, kind: pickedKind, img: animalImages(manifest, pickedAnimal.species, pickedAnimal.variant)?.side.calm.src }); setPicked(null); }} data-testid="card-name"><Icon name="pen" />{t(pickedAnimal.name ? "reserves.rename" : "reserves.giveName")}</button>}
         </div>
       )}
       {naming && <NameDialog r={naming.r} kind={naming.kind} img={naming.img} onClose={() => setNaming(null)} onSave={(n) => { void ctx?.session.nameResident(naming.r.id, n); setNaming(null); }} />}

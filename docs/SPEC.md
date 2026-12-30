@@ -112,7 +112,7 @@ Nivån bestäms av reservatets areal och gäller inne i reservatet och 100 m run
 
 Mina reservat visar varje reservat, dess nivå och vad som krävs för nästa. Ytan och nivån syns i chipet överst på kartan, och nivåbytet kommer som en notis.
 
-Mina reservat visar också djuren som har flyttat in i reservatet. Spelaren kan ge varje djur ett eget namn (högst 20 tecken), byta det eller ta bort det. Namnet visas i Mina reservat, på djurets kort på kartan och efter ett foto. Så länge arten inte är fotograferad visas djuret med frågetecken och storlek, och det hemliga djuret som "Okänt jättedjur"; det går att namnge ändå. Namnet är per profil, följer med i säkerhetskopian och påverkar inga regler.
+Mina reservat visar också djuren som har flyttat in i reservatet. Spelaren kan ge varje djur ett eget namn (högst 20 tecken), byta det eller ta bort det. Namnet visas i Mina reservat, på djurets kort på kartan och efter ett foto. Så länge arten inte är fotograferad visas djuret med frågetecken och storlek, och det hemliga djuret som "Okänt jättedjur" och texten Inte fotat än. Namn ges först när arten är fotograferad; namn från tiden före den regeln visas ändå. Meddelandet vid inflyttningen nämner inte heller en ofotad art, bara storleken. Namnet är per profil, följer med i säkerhetskopian och påverkar inga regler.
 
 ### Direkt återkoppling
 

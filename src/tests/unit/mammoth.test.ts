@@ -94,6 +94,7 @@ describe("mammuten, det hemliga diamantdjuret", () => {
     const seen: string[] = [];
     for (let i = 0; i < 60; i++) { await b.stay(-500, 300, 1); const n = b.s.getView().notice; if (n) seen.push(n.key); }
     expect(seen).toContain("walk.secretMovedIn");
+    expect(seen).not.toContain("walk.movedInUnknown");
     expect(seen).not.toContain("walk.movedIn");
     expect(seen).not.toContain("walk.levelSpecies");
     b.db.close();
