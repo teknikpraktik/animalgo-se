@@ -122,6 +122,8 @@ try {
   }
   const longM = await lineAfter();
   check("ett långtryck kastar längre än ett kort tryck på samma ställe", longM > shortM + 3, `${shortM} → ${longM} m`);
+  // Markören får sin plats i nästa bildruta efter att den ritats: vänta på den, så att testet inte läser utgångsläget (0, 0).
+  await page.waitForFunction(() => (document.querySelector('[data-testid="fish-float"]')?.getBoundingClientRect().x ?? 0) > 0, null, { timeout: 2000 }).catch(() => undefined);
   const fp = await page.getByTestId("fish-float").boundingBox();
   check("flötet landar inom bilden", fp && fp.y > 60 && fp.y < 844 * 0.9 && fp.x > 0 && fp.x < 390, fp ? `${Math.round(fp.x)}, ${Math.round(fp.y)}` : "inget flöte");
   await page.getByTestId("fish-close").click();
