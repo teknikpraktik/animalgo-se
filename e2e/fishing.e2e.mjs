@@ -48,6 +48,11 @@ try {
       miss.push(Math.round(Math.hypot(k.x + k.width / 2 - (cx + dx), k.y + k.height / 2 - (cy + dy))));
       await page.mouse.up();
     }
+    // Träffytan är större än rullen (Per, fälttest 2026-12-30): 35 px utanför kanten tar man ändå tag i veven, men inte 60 px utanför.
+    const grabs = (dx, dy) => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".fish-reel"), [cx + dx, cy + dy]);
+    const R = r.width / 2, k = Math.SQRT1_2;
+    check("veven går att ta i 35 px utanför rullen", (await grabs(-(R + 35), 0)) && (await grabs(0, -(R + 35))) && (await grabs(-(R + 35) * k, -(R + 35) * k)));
+    check("vattnet längre bort är fritt", !(await grabs(-(R + 60), 0)) && !(await grabs(0, -(R + 60))));
     check("handtaget hamnar under fingret", miss.every((d) => d < 22), `avstånd ${miss.join(", ")} px`);
   }
   await waitPhase("bite", 8000);

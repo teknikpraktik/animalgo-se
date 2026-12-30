@@ -100,10 +100,10 @@ class AudioPlayer {
     if (!ctx || !buf) return null;
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf; src.loop = true;
-    if (id === "drag") { src.loopStart = DRAG_LOOP.start; src.loopEnd = Math.min(buf.duration, DRAG_LOOP.end); }
+    if (id === "drag-creak") { src.loopStart = DRAG_LOOP.start; src.loopEnd = Math.min(buf.duration, DRAG_LOOP.end); }
     g.gain.value = 0;
     src.connect(g).connect(this.fx!);
-    src.start(ctx.currentTime + 0.005, id === "drag" ? DRAG_LOOP.start : 0);
+    src.start(ctx.currentTime + 0.005, id === "drag-creak" ? DRAG_LOOP.start : 0);
     let alive = true;
     const h = {
       set: (gain: number, rate = 1) => {

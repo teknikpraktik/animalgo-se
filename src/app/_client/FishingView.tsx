@@ -200,9 +200,10 @@ export function FishingView(props: {
       if (s.surfaceN !== lastSurface) { lastSurface = s.surfaceN; sc.event("surface", s); audio.fishSfx("surface", 0.6); }
       // Slirbromsen hörs bara när linan faktiskt matas ut under drillningen.
       if (s.phase === "fight") {
-        if (!drag && now > dragTry) { drag = audio.fishLoop("drag"); dragTry = now + 500; }
+        if (!drag && now > dragTry) { drag = audio.fishLoop("drag-creak"); dragTry = now + 500; }
         const out = s.lineOutMps;
-        drag?.set(out > 0.05 ? Math.min(0.55, 0.22 + out * 0.18) : 0, 0.85 + Math.min(0.4, out * 0.2));
+        // Lågt knarr; hastigheten ändras bara lite, så att det inte blir gällt när fisken rusar.
+        drag?.set(out > 0.05 ? Math.min(0.32, 0.14 + out * 0.09) : 0, 0.9 + Math.min(0.2, out * 0.1));
         // Spolen snurrar när fisken tar lina, utan att veven rör sig.
         if (out > 0.05 && spool.current) { spin = (spin + out * dt * 0.36) % 360; spool.current.style.transform = `rotate(${(-spin).toFixed(1)}deg)`; }
       } else if (drag) { drag.stop(); drag = null; }
@@ -283,7 +284,8 @@ export function FishingView(props: {
   // Avbruten gest (systemet tog över): inget kast.
   const onStageCancel = (e: React.PointerEvent<HTMLDivElement>) => { if (press.current?.id === e.pointerId) press.current = null; };
 
-  // Veven: vinkeln runt vevens mitt. Pekaren fångas, så att veven följer fingret även utanför cirkeln. Handtaget ritas under fingret
+  // Veven: vinkeln runt vevens mitt. Träffytan är större än rullen
+  // (.fish-reel::before), eftersom handtaget sitter i kanten. Pekaren fångas, så att veven följer fingret även utanför cirkeln. Handtaget ritas under fingret
   // (fälttestet 2026-12-26). Ett nytt grepp ger aldrig gratis varv (mätaren nollställs), och bara det första fingret räknas.
   const crankMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const gp = grip.current;

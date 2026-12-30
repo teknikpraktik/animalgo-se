@@ -26,8 +26,8 @@ export const BACKGROUND: Record<Exclude<Ambience, "none">, { day: BackgroundSamp
  * public/sounds/fishing/ och cachas av service workern som andra ljud; under spelet hämtas inget från nätet.
  */
 /** AR-fångsten (2026-12-27): fisken i håven (net), vattenrörelse i håven (water) och fisken som simmar iväg (release). */
-export const FISH_SFX = ["cast", "landing", "bite", "hooked", "reel-click", "drag", "surface", "snap", "net", "water", "release"] as const;
+export const FISH_SFX = ["cast", "landing", "bite", "hooked", "reel-click", "drag-creak", "surface", "snap", "net", "water", "release"] as const;
 export type FishSfx = (typeof FISH_SFX)[number];
 export const fishSfxUrl = (id: FishSfx) => `/sounds/fishing/${id}.mp3`;
-/** Slirbromsens loop: filen har 0,15 s marginal på båda sidor (MP3:ns avkodarfördröjning); loopen går mellan de här punkterna (s). */
+/** Slirbromsens knarr (Per 2026-12-30: det gamla metalljudet var jobbigt), gjort med `scripts/fishing-sfx/creak.py`. Loopen: filen har 0,15 s marginal på båda sidor (MP3:ns avkodarfördröjning); loopen går mellan de här punkterna (s). */
 export const DRAG_LOOP = { start: 0.15, end: 2.28 } as const;

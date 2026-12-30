@@ -38,7 +38,7 @@ i = int(np.argmax(np.abs(seg)))
 click = seg[max(0, i - int(0.006 * SR)): i + int(0.11 * SR)]
 click = fade(peak(click, -11), in_ms=2, out_ms=60)
 save(click, "reel-click"); info["reel-click"] = round(len(click) / SR, 3)
-# Slirbromsen: sömlös loop med överblandning, och 0,15 s marginal på båda sidor (MP3:ns avkodarfördröjning hamnar i marginalen).
+# Slirbromsens första ljud (används inte sedan 2026-12-30, se creak.py): sömlös loop med överblandning, och 0,15 s marginal på båda sidor (MP3:ns avkodarfördröjning hamnar i marginalen).
 x = load(f"{RAW}/drag.mp3")
 x = x[int(0.05 * SR): len(x) - int(0.05 * SR)]
 xf = int(0.25 * SR)
