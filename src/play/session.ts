@@ -8,9 +8,9 @@ import { newEngineState, WorldEngine, type Animal, type EngineEvent } from "@/en
 import { MAMMOTH } from "@/engine/config";
 import { hash32 } from "@/engine/hash";
 import { LevelIndex, MAX_LEVEL, SECRET_RESERVE_M2, levelForArea, toNextLevelM2, type Level } from "@/engine/levels";
-import { OBSERVATION, chooseResident, chooseSecretHome, planObservation, residentCandidate, windowOf, type Resident } from "@/engine/world";
+import { OBSERVATION, chooseResident, chooseSecretHome, planObservation, residentCandidate, windowOf, cleanPetName, type Resident } from "@/engine/world";
 import { collectionFrom, discoveryFor, individualKey, individualsOf, type Collection, type Discovery } from "@/engine/collection";
-import { SPECIES, isSecret, photoRange, type SpeciesId, type Tempo } from "@/engine/species";
+import { SPECIES, isSecret, photoRange, sizeOf, type SizeClass, type SpeciesId, type Tempo } from "@/engine/species";
 import type { Environment } from "@/geo/environment";
 import { bearingDeg, fromLocal, haversineM, type LatLon } from "@/geo/geometry";
 import { clipper2Ts } from "@/geo/reserves/ops-clipper2-ts";
@@ -55,9 +55,15 @@ export interface SessionDeps {
 }
 
 /** `caught`: individen är redan fotograferad av profilen. Den kan fotograferas igen men räknas bara en gång i samlingen. */
-export interface AnimalView { id: string; species: SpeciesId; variant?: string; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; caught?: boolean }
+export interface AnimalView { id: string; species: SpeciesId; variant?: string; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; caught?: boolean; name?: string }
 
 export interface ClosureView { id: number; ha: number; kind: "new" | "grew"; pieces: [number, number][][][]; atMs: number }
+
+/**
+ * Ett inflyttat djur för Mina reservat. `species` är null tills spelaren har fotograferat arten: då visas bara storleken, som på kartan, och
+ * det hemliga djuret avslöjas aldrig i förväg.
+ */
+export interface ResidentView { id: string; species: SpeciesId | null; size: SizeClass; variant?: string; home: LatLon; reserveId: string; since: number; name?: string }
 
 export interface WalkView {
   stage: "loading" | "idle" | "paused" | "walking";
@@ -99,6 +105,8 @@ export interface WalkView {
   collection: Collection;
   /** Det hemliga djuret har flyttat in (Mina djur: "Finns i ditt reservat"). Bara en flagga, aldrig arten. */
   secretHere: boolean;
+  /** Djuren som har flyttat in i reservaten, det senaste först. */
+  residents: ResidentView[];
   /** Fiskeplats här (fiske steg 1: visas bara i diagnostiken tills fiskevyn finns). Null utan position eller miljö. */
   fishing: FishingCheck | null;
   env: "none" | "loading" | "ok" | "missing";
@@ -126,7 +134,7 @@ export const compassPoint = (deg: number): "N" | "NE" | "E" | "SE" | "S" | "SW" 
  */
 /** Det fotoögonblicket behöver, innan fotot är sparat. */
 export interface PhotoPreview { inFrame: boolean; newSpecies: boolean; newVariant: boolean; species: SpeciesId }
-export interface PhotoResult { inFrame: boolean; rating: Rating; newSpecies: boolean; discovery: Discovery | null; speciesIndividuals: number; species: SpeciesId; variant?: string; newVariant?: boolean; photoId: string; observation: Observation | null }
+export interface PhotoResult { inFrame: boolean; rating: Rating; newSpecies: boolean; discovery: Discovery | null; speciesIndividuals: number; species: SpeciesId; variant?: string; newVariant?: boolean; photoId: string; observation: Observation | null; name?: string }
 
 /** Avrundad så att vyn inte byts varje sekund: avståndet på 5 m och bäringen på 5°. */
 const roundFishing = (f: FishingCheck): FishingCheck =>
@@ -175,6 +183,23 @@ export class WalkSession {
     const last = this.track[this.track.length - 1];
     return { track: this.track.map(ll), trackMap: trackForMap(this.track), lastActiveAtMs: last?.tMs ?? this.view.walk?.startedAt ?? null };
   }
+  private residentViews(): ResidentView[] {
+    const known = new Set(this.observations.filter((o) => o.stars > 0).map((o) => o.species));
+    return [...this.residents].sort((a, b) => b.since - a.since).map((r) => {
+      const seen = known.has(r.species), name = cleanPetName(r.name);
+      return { id: r.id, species: seen ? r.species : null, size: sizeOf(r.species), ...(seen && r.variant ? { variant: r.variant } : {}), home: r.home, reserveId: r.reserveId, since: r.since, ...(name ? { name } : {}) };
+    });
+  }
+  /** Namnger ett inflyttat djur (Per 2026-12-30). Ett tomt namn tar bort det. Bara namnet ändras: djuret, dess hem och reglerna är desamma. */
+  async nameResident(id: string, name: string): Promise<void> {
+    const p = this.view.profile;
+    if (!p || !this.residents.some((r) => r.id === id)) return;
+    const n = cleanPetName(name);
+    this.residents = this.residents.map((r) => { if (r.id !== id) return r; const { name: _old, ...rest } = r; return n ? { ...rest, name: n } : rest; });
+    this.syncProfileWorld();
+    this.set({ residents: this.residentViews(), animals: this.view.animals.map((a) => { if (a.id !== id) return a; const { name: _old, ...rest } = a; return n ? { ...rest, name: n } : rest; }) });
+    await this.d.repo?.saveResidents(p.id, this.residents);
+  }
   private notify(key: NoticeKey, vars: Record<string, string | number>) { this.set({ notice: { id: ++this.noticeSeq, key, vars } }); }
   /** Profilens värld till motorn: nivåer ur reservaten och de inflyttade. */
   private syncProfileWorld(reserves = this.view.reserves) {
@@ -186,7 +211,7 @@ export class WalkSession {
     this.provider = new GpsProvider(d.geo, () => this.now());
     this.view = {
       stage: "loading", profile: null, profiles: [], walk: null, pos: null, accuracyM: null, quality: "unavailable", headingDeg: null, tempo: "still", tempoSource: "gps", gpsError: null,
-      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, walkedM: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), secretHere: false, fishing: null, env: "none", storage: d.repo ? "ok" : "none",
+      track: [], trackMap: { solid: [], bridged: [] }, lastActiveAtMs: null, reserves: [], totalAreaM2: 0, walkedM: 0, lastClosure: null, notice: null, levelInfo: null, sightings: [], trails: [], animals: [], photoTarget: null, collection: collectionFrom([]), secretHere: false, residents: [], fishing: null, env: "none", storage: d.repo ? "ok" : "none",
     };
   }
 
@@ -221,7 +246,7 @@ export class WalkSession {
     const active = walks.find((w) => w.endedAt === null) ?? null;
     this.observations = observations;
     this.residents = residents;
-    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), walkedM: endedWalksM(walks), collection: collectionFrom(observations), secretHere: residents.some((r) => isSecret(r.species)), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
+    const patch: Partial<WalkView> = { profile, profiles, reserves, totalAreaM2: totalAreaM2(reserves), walkedM: endedWalksM(walks), collection: collectionFrom(observations), secretHere: residents.some((r) => isSecret(r.species)), residents: this.residentViews(), sightings: [], trails: [], animals: [], lastClosure: null, levelInfo: null };
     if (active) {
       this.track = await repo.track(profile.id, active.id);
       this.savedChunks = Math.ceil(this.track.length / CHUNK_POINTS);
@@ -482,7 +507,7 @@ export class WalkSession {
     const levelInfo = inRes ? { id: inRes.id, level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
-    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}) }));
+    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}), ...this.nameOf(a.id) }));
     // Kameran kan användas inom PHOTO.rangeM från djuret (Per, 2026-12-04: inte längre stå still). Ett djur på väg bort efter ett foto räknas inte.
     // Varje art har sitt fotoavstånd (photoRange): mammuten 100 m, övriga 20 m. Ett ofotat vanligt djur inom räckhåll går före mammuten.
     const target = pickPhotoTarget(animals.filter((a) => a.state !== "flee" && a.state !== "gone" && a.state !== "leave" && a.distM <= photoRange(a.species).rangeM));
@@ -557,7 +582,7 @@ export class WalkSession {
     const r: Resident = { id: `x${hash32(p.id, "secret").toString(36)}`, species: "mammoth", home, reserveId: res.id, since: tMs, reason: "secret" };
     this.residents = [...this.residents, r];
     this.syncProfileWorld(this.view.reserves);
-    this.set({ secretHere: true });
+    this.set({ secretHere: true, residents: this.residentViews() });
     this.notify("walk.secretMovedIn", {});
     this.log("secret_moved_in", { reserveId: res.id, distM: Math.round(haversineM(pos, home)) });
     await this.d.repo?.saveResidents(p.id, this.residents);
@@ -615,6 +640,7 @@ export class WalkSession {
     }
     if (added.length) {
       this.syncProfileWorld(after);
+      this.set({ residents: this.residentViews() });
       await this.d.repo?.saveResidents(p.id, this.residents);
     }
   }
@@ -679,6 +705,9 @@ export class WalkSession {
     if (c) this.playSound(c);
   }
 
+  /** Djurets namn, om det är ett inflyttat djur som spelaren har namngett. */
+  private nameOf(id: string): { name?: string } { const name = cleanPetName(this.residents.find((r) => r.id === id)?.name); return name ? { name } : {}; }
+
   /** Individen är redan fotograferad av profilen (ett foto där den kom med i bild). */
   private isCaught(a: { id: string; species: SpeciesId }): boolean { const k = individualKey({ species: a.species, animalId: a.id }); return this.observations.some((o) => o.stars > 0 && individualKey(o) === k); }
 
@@ -713,7 +742,7 @@ export class WalkSession {
     }
     await this.d.repo?.saveWalk(w);
     const collection = collectionFrom(this.observations);
-    this.set({ collection, walk: { ...w } });
+    this.set({ collection, walk: { ...w }, residents: this.residentViews() });
     const discovery: Discovery | null = inFrame ? prior : null;
     const newSpecies = discovery === "species";
     const speciesIndividuals = individualsOf(this.observations, a.species);
@@ -721,7 +750,7 @@ export class WalkSession {
     if (inFrame && this.engine?.leave(a.id, pos, this.now())) this.log("animal_leave", { id: a.id });
     this.log("photo_rated", { animalId, species: a.species, inFrame, distM: Math.round(distM), newSpecies, discovery, speciesIndividuals });
     this.saveLog();
-    return { inFrame, rating, newSpecies, discovery, speciesIndividuals, species: a.species, ...(a.variant ? { variant: a.variant } : {}), ...(newVariant ? { newVariant } : {}), photoId, observation };
+    return { inFrame, rating, newSpecies, discovery, speciesIndividuals, species: a.species, ...(a.variant ? { variant: a.variant } : {}), ...(newVariant ? { newVariant } : {}), photoId, observation, ...this.nameOf(a.id) };
   }
 
   /** Fisken som nappar vid fiskeplatsen (fiske steg 3): efter vattnet och reservatsnivån där spelaren står (regnbågsöringen kräver nivå 5). */

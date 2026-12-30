@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelForArea } from "@/engine/levels";
 import { cameraCloseReason, shutterState } from "@/play/cameraRules";
-import { photoRange, isSecret, SPECIES, type SpeciesId } from "@/engine/species";
+import { photoRange, isSecret, sizeOf, SPECIES, type SpeciesId } from "@/engine/species";
 import type { PhotoPreview, PhotoResult, WalkSummary } from "@/play/session";
 import { useRouter } from "next/navigation";
 import { CameraView, prepareCameraView, type CameraTarget, type ShotResult } from "../_client/CameraView";
@@ -39,7 +39,6 @@ const fmtHa = (m2: number) => (m2 / 10_000).toLocaleString("sv-SE", { maximumFra
 
 /** Storleksklass för ett okänt djur (en ledtråd utan att avslöja arten). */
 /** Mammuten är "Okänt jättedjur" före första fotot (inget namn). */
-const sizeOf = (sp: SpeciesId): "small" | "medium" | "large" | "giant" => (isSecret(sp) ? "giant" : SPECIES[sp].heightM < 0.45 ? "small" : SPECIES[sp].heightM < 1 ? "medium" : "large");
 /** Vad djuret gör, för kortet. */
 const stateOf = (a: { state: string }): "calm" | "alert" | "flee" | "leave" => (a.state === "flee" ? "flee" : a.state === "alert" ? "alert" : a.state === "leave" ? "leave" : "calm");
 
@@ -143,10 +142,12 @@ export function Walk() {
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   // Arten är alltid en hemlighet på kartan (Per, 2026-12-05): ett frågetecken, aldrig artnamnet, också för arter man fotograferat förut.
   // Den syns först i kameran. Undantaget är en individ man redan fotograferat (grön ring med bilden).
-  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, ...(a.caught ? { caught: true, img: animalImages(manifest, a.species, a.variant)?.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: t(`species.${a.species}`), m: Math.round(a.distM) }) : t("walk.animalNear", { species: isSecret(a.species) ? t("animal.unknownSize.giant") : t("animal.unknown"), m: Math.round(a.distM) }) })), [v?.animals, t, manifest]);
+  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, ...(a.caught ? { caught: true, img: animalImages(manifest, a.species, a.variant)?.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: `${a.name ? `${a.name}, ` : ""}${t(`species.${a.species}`)}`, m: Math.round(a.distM) }) : t("walk.animalNear", { species: `${a.name ? `${a.name}, ` : ""}${isSecret(a.species) ? t("animal.unknownSize.giant") : t("animal.unknown")}`, m: Math.round(a.distM) }) })), [v?.animals, t, manifest]);
   // Tryck på ett djur: ett kort med vad det är, hur långt bort och vad det gör. Stängs efter 6 s, vid tryck eller när djuret är borta.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedAnimal = picked ? v?.animals.find((a) => a.id === picked && a.state !== "gone") ?? null : null;
+  /** Arten, eller storleken så länge individen inte är fotograferad. */
+  const pickedKind = pickedAnimal ? (pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)) : null;
   useEffect(() => { if (!picked) return; const h = setTimeout(() => setPicked(null), 6000); return () => clearTimeout(h); }, [picked]);
   // Tips första gången spår och djur syns (en gång per telefon).
   const [hint, setHint] = useState<string | null>(null);
@@ -312,10 +313,10 @@ export function Walk() {
       {/* Inga uppmaningar på skärmen (Per 2026-12-25: barnen kan oftast inte läsa; rösten och bilderna räcker). I vuxenläget visas bara
           förklaringarna ovan, där spelet annars är svårt att förstå. Tipset och rösten finns för skärmläsare, som en dold levande region. */}
       <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
-      {pickedAnimal && (
+      {pickedAnimal && pickedKind && (
         <button className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} onClick={() => setPicked(null)} data-testid="animal-card">
-          <b className="cardname">{pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
-          <span>{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
+          <b className="cardname">{pickedAnimal.name ?? pickedKind}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
+          <span>{pickedAnimal.name ? `${pickedKind} · ` : ""}{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
         </button>
       )}
 
@@ -441,7 +442,7 @@ export function Walk() {
           {result.missed || !result.r ? <p>{t("result.missed")}</p> : (
             <div className="result-discovery" data-testid="result" data-discovery={result.r.discovery ?? ""}>
               {/* Ny art och ny individ: artens namn och en mening om samlingen. Tidigare fotograferad individ: bara meningen. */}
-              {result.r.discovery !== "known" && <b className="result-species">{t(`species.${result.r.species}`)}</b>}
+              {result.r.discovery !== "known" ? <b className="result-species">{result.r.name ? `${result.r.name} · ` : ""}{t(`species.${result.r.species}`)}</b> : result.r.name && <b className="result-species">{result.r.name}</b>}
               <p>{(() => {
                 const noun = NOUNS[lang][result.r.species];
                 if (result.r.discovery === "species") return t(noun.neuter ? "result.firstNeuter" : "result.first", { noun: noun.one });

@@ -229,6 +229,16 @@ try {
   check("storlekarna i skala med ditt reservat och en fotbollsplan", (await page.getByTestId("size-me").count()) === 1 && /fotbollsplan/.test(await page.getByTestId("size-squares").innerText()));
   await page.locator('[data-testid="reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
   check("Mina reservat visar reservaten på en karta och i en lista", (await page.getByTestId("reserve-row").count()) === 1);
+  // Namn på djuren som har flyttat in (Per 2026-12-30).
+  const pet = page.getByTestId("resident").first();
+  check("Mina reservat visar djuret som har flyttat in, med Ge namn", (await page.getByTestId("resident").count()) >= 1 && /Ge namn/.test(await pet.innerText()));
+  await pet.click();
+  check("namnrutan: Spara är avstängd tills namnet är ändrat", await page.getByTestId("pet-save").isDisabled());
+  await page.getByTestId("pet-input").fill("Kurre");
+  await page.screenshot({ path: `${OUT}/06c-name.png` });
+  await page.getByTestId("pet-save").click();
+  await page.getByTestId("pet-input").waitFor({ state: "detached", timeout: 3000 });
+  check("djuret visas med sitt namn och går att byta namn på", /Kurre/.test(await pet.innerText()) && /Byt namn/.test((await pet.getAttribute("aria-label")) ?? ""), (await pet.innerText()).replace(/\n/g, " · "));
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${OUT}/06b-reserves.png`, fullPage: true });
   await page.getByTestId("page-back").click();
@@ -247,6 +257,7 @@ try {
   await page.waitForFunction(() => window.__animalGo?.getView().stage === "walking", null, { timeout: 10000 }).catch(() => undefined);
   const after = await view();
   check("Fortsätt öppnar promenaden och den är igång direkt (ingen paus)", page.url().endsWith("/walk/") && after.stage === "walking", `${page.url()} ${after.stage}`);
+  check("efter omstart: djurets namn finns kvar", await page.evaluate(() => window.__animalGo.getView().residents.some((r) => r.name === "Kurre")));
   check("efter omstart: reservat, spår och arter finns kvar", after.reserves === before.reserves && after.track === before.track && after.species === before.species, `reservat ${after.reserves}, spår ${after.track}, arter ${after.species}`);
   await clock();
   await page.getByTestId("menu").click();

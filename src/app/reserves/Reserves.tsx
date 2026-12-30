@@ -4,13 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LEVELS, MAX_LEVEL, levelForArea, toNextLevelM2 } from "@/engine/levels";
 import type { Reserve } from "@/geo/reserves/reserves";
-import { PageHeader } from "../_client/Modal";
+import { PET_NAME_MAX } from "@/engine/world";
+import { Icon } from "../_client/icons";
+import { Modal, PageHeader } from "../_client/Modal";
 import { useLang, useT } from "../_client/i18n";
 import { useSession, useWalkView } from "../_client/SessionProvider";
-import { animalManifest, type AnimalManifest } from "../_client/animalImages";
+import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { LEVEL_COLOR } from "@/config/palette";
 import { pointInPolygon } from "@/geo/geometry";
-import { totalWalkedM } from "@/play/session";
+import { totalWalkedM, type ResidentView } from "@/play/session";
 import { Repo, type Observation } from "@/storage/repo";
 
 const GameMap = dynamic(() => import("../_client/GameMap"), { ssr: false });
@@ -132,10 +134,15 @@ export function ReservesPage() {
   const [manifest, setManifest] = useState<AnimalManifest | null>(null);
   useEffect(() => { void animalManifest().then(setManifest); }, []);
   useEffect(() => { if (ctx?.db && profileId) void new Repo(ctx.db).observations(profileId).then(setObs); }, [ctx?.db, profileId]);
-  const residents = useMemo(() => {
+  const met = useMemo(() => {
     if (!cur) return [];
     return [...new Set([...obs].sort((a, b) => b.tMs - a.tMs).filter((o) => cur.rings[0] && pointInPolygon(o, cur.rings[0])).map((o) => o.species))];
   }, [obs, cur]);
+  // Djuren som bor i det valda reservatet: hemmet ligger i ytan (reservat som växt ihop har bytt id), annars efter reservatets id.
+  const living = useMemo(() => (v?.residents ?? []).filter((r) => cur && ((cur.rings[0] && pointInPolygon(r.home, cur.rings[0])) || r.reserveId === cur.id)), [v?.residents, cur]);
+  const [naming, setNaming] = useState<ResidentView | null>(null);
+  const kindOf = (r: ResidentView) => (r.species ? t(`species.${r.species}`) : t(`animal.unknownSize.${r.size}`));
+  const imgOf = (r: ResidentView) => (r.species ? animalImages(manifest, r.species, r.variant)?.side.calm.src : undefined);
 
   return (
     <main className="page">
@@ -162,11 +169,27 @@ export function ReservesPage() {
             {left == null ? t("reserves.max") : t("reserves.next", { ha: fmtHa(left), level: level + 1, hint: t(`walk.levelHint.${(level + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7}`) })}
           </p>
         </header>
-        {residents.length > 0 && (
+        {living.length > 0 && (
+          <section>
+            <h3>{t("reserves.living")}</h3>
+            <ul className="resanimals reshome" data-testid="reserves-living">
+              {living.map((r) => (
+                <li key={r.id}>
+                  <button onClick={() => setNaming(r)} aria-label={r.name ? t("reserves.renameAria", { name: r.name, species: kindOf(r) }) : t("reserves.nameAria", { species: kindOf(r) })} data-testid="resident">
+                    <ResidentPic src={imgOf(r)} />
+                    <b>{r.name ?? kindOf(r)}</b>
+                    {r.name ? <span>{kindOf(r)}</span> : <span className="resname-add"><Icon name="pen" />{t("reserves.giveName")}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {met.length > 0 && (
           <section>
             <h3>{t("reserves.animals")}</h3>
             <ul className="resanimals" data-testid="reserves-animals">
-              {residents.map((sp) => {
+              {met.map((sp) => {
                 const img = manifest?.species[sp]?.views.side.calm.src;
                 // eslint-disable-next-line @next/next/no-img-element
                 return <li key={sp}>{img && <img src={img} alt="" />}{t(`species.${sp}`)}</li>;
@@ -197,6 +220,33 @@ export function ReservesPage() {
           </>
         )}
       </div>
+      {naming && <NameDialog r={naming} kind={kindOf(naming)} img={imgOf(naming)} onClose={() => setNaming(null)} onSave={(n) => { void ctx?.session.nameResident(naming.id, n); setNaming(null); }} />}
     </main>
+  );
+}
+
+/** Djurets bild, eller ett frågetecken som på kartan så länge arten inte är fotograferad. */
+function ResidentPic({ src }: { src?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img src={src} alt="" /> : <span className="resunknown" aria-hidden="true"><span>?</span></span>;
+}
+
+/** Namnge ett inflyttat djur (Per 2026-12-30). Tomt fält tar bort namnet. */
+function NameDialog({ r, kind, img, onClose, onSave }: { r: ResidentView; kind: string; img?: string; onClose: () => void; onSave: (name: string) => void }) {
+  const t = useT();
+  const { lang } = useLang();
+  const [name, setName] = useState(r.name ?? "");
+  const same = name.trim() === (r.name ?? "");
+  return (
+    <Modal title={kind} onClose={onClose} actions={<>
+      <button className="btn primary" type="submit" form="pet-name" disabled={same} data-testid="pet-save">{t("common.save")}</button>
+      <button className="btn" type="button" onClick={onClose}>{t("common.cancel")}</button>
+    </>}>
+      <form id="pet-name" className="form petform" onSubmit={(e) => { e.preventDefault(); if (!same) onSave(name); }}>
+        <ResidentPic src={img} />
+        <p className="muted">{t("reserves.movedInDate", { date: new Date(r.since).toLocaleDateString(lang === "en" ? "en-GB" : "sv-SE", { day: "numeric", month: "long", year: "numeric" }) })}</p>
+        <label className="field">{t("reserves.petName")}<input value={name} onChange={(e) => setName(e.target.value)} maxLength={PET_NAME_MAX} autoComplete="off" autoCapitalize="words" enterKeyHint="done" autoFocus data-testid="pet-input" /></label>
+      </form>
+    </Modal>
   );
 }
