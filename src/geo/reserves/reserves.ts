@@ -12,8 +12,9 @@ import { multiArea, polyArea, ringArea, type MultiPoly, type Poly, type PolygonO
  * 3. Korridoren slås ihop med spelarens befintliga reservat. Varje inre hål som korridoren gränsar till och som är minst 0,1 ha är innesluten yta.
  * 4. Hålet plus den del av korridoren som ligger runt det (hålet buffrat tillbaka med samma avstånd ≈ ytan innanför den gångna linjen) blir ny
  *    reservatsyta, inom taket per promenad.
+ *    Små fickor mellan den gångna linjen och ett befintligt reservat räknas efter själva linjen, från `minPocketM2` (Per 2026-12-30).
  * 5. Allt slås ihop med befintliga reservat. Reservat som växer ihop blir ett (det största behåller sitt id). Arealen räknas på den sammanslagna
- *    ytan, så inget räknas två gånger.
+ *    ytan, så inget räknas två gånger. Hål i reservaten upp till `fillHoleM2` fylls, också gamla.
  */
 export interface TrackPoint extends LatLon {
   tMs: number;
@@ -47,6 +48,14 @@ export interface ReserveOptions {
    * flik av GPS-brus när man går fram och tillbaka samma väg räknas inte.
    */
   minLoopWidthM: number;
+  /**
+   * Fickor mot ett befintligt reservat (Per, fälttest 2026-12-30: fickor på 200–500 m² blev kvar): ytan mellan den gångna linjen och
+   * reservatets gräns, minst så här stor och i snitt minst så här bred. Fristående ytor kräver fortfarande `minNewAreaM2`.
+   */
+  minPocketM2: number;
+  minPocketWidthM: number;
+  /** Hål i ett eget reservat som är högst så här stora fylls av sig själva (Per 2026-12-30). Större hål måste man gå runt. */
+  fillHoleM2: number;
   /** Utjämning och förenkling (m) av spåret för de små öglorna: mindre än för korridoren, så att öglan inte krymper bort. */
   loopSmoothM: number;
   loopSimplifyM: number;
@@ -82,6 +91,9 @@ export const DEFAULT_RESERVE_OPTIONS: ReserveOptions = {
   minNewAreaM2: 1000,
   minHoleM2: 20,
   minLoopWidthM: 10,
+  minPocketM2: 100,
+  minPocketWidthM: 3,
+  fillHoleM2: 10_000,
   loopSmoothM: 4,
   loopSimplifyM: 2,
   snapM: 50,
@@ -114,7 +126,7 @@ export interface ReserveResult {
   capped: number[];
   /** Var spåret bröts och varför (för fältloggen). */
   breaks: { atMs: number; reason: BreakReason }[];
-  /** Nya ytor (lat/lon) för animationen när en slinga sluts. */
+  /** Nya ytor (lat/lon) för animationen när en slinga sluts. Bara de som är minst `minNewAreaM2`: fickor och fyllda hål läggs till i tysthet. */
   newPieces: [number, number][][][];
 }
 
@@ -235,6 +247,9 @@ export function simplify(pts: Pt[], tol: number): Pt[] {
 }
 
 // ---------- 2–5. Buffra och fyll ----------
+
+/** Linjens halva bredd (m) när fickorna mot ett reservat räknas: går man så här nära gränsen utan att korsa den sluts fickan ändå. */
+const POCKET_LINE_M = 2;
 
 /**
  * Förlåtande slutning: för varje dels start- och slutpunkt, närmaste punkt i spåret inom `snapM` som ligger minst `minTrackM` bort längs
@@ -357,18 +372,42 @@ export function computeReserves(ops: PolygonOps, input: ReserveInput): ReserveRe
     if (existingAll.length && multiArea(ops.intersect(m, existingAll)) > area * 0.9) continue;
     pieces.push({ m, area });
   }
+
+  // Fickor mellan den gångna linjen och ett befintligt reservat: korridoren (36 m) täcker dem helt, så här används linjen som den gåtts.
+  if (existingAll.length) {
+    const cover = pieces.length ? ops.union(pieces.flatMap((p) => p.m), []) : [];
+    const thin = ops.bufferLines(runs.map((run) => simplify(smooth(run, o.loopSmoothM), o.loopSimplifyM)), POCKET_LINE_M);
+    // Hål som fanns redan rörs inte av linjen och hoppas över. Operationer mot hela spåret görs bara en gång (annars sekunder på en lång promenad).
+    const oldHoles = existingAll.flatMap((p) => p.holes.map(ringArea));
+    for (const p of ops.union(thin, existingAll)) for (const h of p.holes) {
+      const a = ringArea(h);
+      if (a < o.minHoleM2 || oldHoles.some((x) => Math.abs(x - a) < 0.05)) continue; // linjen äter av fickan; slutlig yta prövas nedan
+      const m = ops.bufferPolys([{ outer: h, holes: [] }], POCKET_LINE_M); // tillbaka till linjens mitt
+      if (multiArea(m) < o.minPocketM2) continue;
+      const inReserve = multiArea(ops.intersect(m, existingAll));
+      if (inReserve < 0.01) continue; // en fristående ögla räknas inte här
+      const area = multiArea(m) - inReserve; // bara ny yta
+      if (area < o.minPocketM2 || (2 * area) / perimeter(h) < o.minPocketWidthM) continue;
+      if (cover.length && multiArea(ops.intersect(m, cover)) > area * 0.5) continue;
+      pieces.push({ m, area });
+    }
+  }
   pieces.sort((a, b) => a.area - b.area);
 
   // Tak per promenad: minsta ytorna först, så att en stor felaktig yta (GPS-fel) inte tränger undan riktiga.
   const accepted: MultiPoly = [];
+  const shown: MultiPoly = [];
   const capped: number[] = [];
   let budget = o.maxNewAreaPerWalkM2 - o.addedThisWalkM2;
   for (const p of pieces) {
-    if (p.area <= budget) { accepted.push(...p.m); budget -= p.area; } else capped.push(p.area);
+    if (p.area <= budget) { accepted.push(...p.m); if (p.area >= o.minNewAreaM2) shown.push(...p.m); budget -= p.area; } else capped.push(p.area);
   }
-  if (!accepted.length) return { ...empty(breaks), capped };
-
-  const merged = ops.union(existingAll, accepted);
+  // Små hål i reservaten fylls. Skräp från avrundningen (under 2 m²) räcker inte för att räkna om reservaten.
+  const grownAll = accepted.length ? ops.union(existingAll, accepted) : existingAll;
+  const small = (h: Pt[]) => ringArea(h) <= o.fillHoleM2;
+  const heal = grownAll.some((p) => p.holes.some((h) => small(h) && ringArea(h) >= 2));
+  if (!accepted.length && !heal) return { ...empty(breaks), capped };
+  const merged = heal ? ops.union(grownAll.map((p) => ({ outer: p.outer, holes: p.holes.filter((h) => !small(h)) })), []) : grownAll;
   const addedM2 = Math.max(0, multiArea(merged) - existingArea);
 
   // Id: ett nytt reservat som överlappar ett eller flera gamla behåller det största gamlas id; de andra går upp i det.
@@ -399,7 +438,7 @@ export function computeReserves(ops: PolygonOps, input: ReserveInput): ReserveRe
     merged: mergedInfo,
     capped,
     breaks,
-    newPieces: accepted.map((p) => [ll(origin, p.outer), ...p.holes.map((h) => ll(origin, h))]),
+    newPieces: shown.map((p) => [ll(origin, p.outer), ...p.holes.map((h) => ll(origin, h))]),
   };
 }
 

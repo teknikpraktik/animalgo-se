@@ -130,6 +130,10 @@ try {
     await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).click({ force: true });
     const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
     check("tryck på djuret visar ett kort (okänt djur, avstånd)", /Okänt/.test(card) && /m bort/.test(card), card.replace(/\n/g, " · "));
+    // Närmaste djuret kan vara en besökare eller det som just flyttade in: grön ring och Ge namn finns bara på det som bor här.
+    const lives = await page.evaluate((id) => window.__animalGo.getView().residents.some((r) => r.id === id), target.id);
+    const ring = await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).getAttribute("data-resident"), nameBtn = await page.getByTestId("card-name").count();
+    check("grön ring och Ge namn finns på djur som bor i reservatet, inte på besökare", ring === (lives ? "1" : "0") && nameBtn === (lives ? 1 : 0), `${lives ? "bor här" : "besökare"}, ring ${ring}, knapp ${nameBtn}`);
     check("tryck på djuret stänger inte av följ mig", (await page.getByTestId("follow").getAttribute("aria-pressed")) === "true");
     // Ett tryck på kartan utanför kortet stänger det (Per).
     await page.mouse.click(60, 300);
@@ -184,9 +188,9 @@ try {
     await fix(p, 100);
     const caught = await page.locator('[data-testid="animal"][data-caught="1"] .caught img').first().getAttribute("src", { timeout: 5000 }).catch(() => null);
     check("ett fotograferat djur visas som fångat (bild i en ring)", !!caught && caught.startsWith("/animals/"), caught ?? "");
-    // Bocken sitter mitt i ringen (Per).
-    const off = await page.evaluate(() => { const r = document.querySelector('[data-testid="animal"][data-caught="1"] .caught'); const i = r?.querySelector("i"); if (!r || !i) return NaN; const a = r.getBoundingClientRect(), b = i.getBoundingClientRect(); return Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2)); });
-    check("bocken mitt i ringen", off <= 1, `${off.toFixed(1)} px`);
+    // Bocken är liten och sitter nere till höger, innanför ringen, så att den inte skymmer djuret (Per 2026-12-30; förut mitt i).
+    const tick = await page.evaluate(() => { const r = document.querySelector('[data-testid="animal"][data-caught="1"] .caught'); const i = r?.querySelector("i"); if (!r || !i) return null; const a = r.getBoundingClientRect(), b = i.getBoundingClientRect(); const cx = a.x + a.width / 2, cy = a.y + a.height / 2; return { dx: b.x + b.width / 2 - cx, dy: b.y + b.height / 2 - cy, r: a.width / 2, t: b.width / 2 }; });
+    check("bocken sitter i ringens nedre högra kant och skymmer inte djuret", !!tick && tick.dx - tick.t > 0 && tick.dy - tick.t > 0 && Math.hypot(tick.dx, tick.dy) + tick.t <= tick.r + 2, JSON.stringify(tick));
     await page.screenshot({ path: `${OUT}/04b-caught.png` });
     // Efter fotot går djuret iväg och tonar bort (Per): det kan inte fotograferas igen, och kameraknappen försvinner för det.
     const after = await view();
@@ -235,6 +239,9 @@ try {
   await pet.click();
   check("namnrutan: Spara är avstängd tills namnet är ändrat", await page.getByTestId("pet-save").isDisabled());
   await page.getByTestId("pet-input").fill("Kurre");
+  // Tangentbordet på en iPhone lämnar cirka 365 px under statusfältet: djuret, fältet och knapparna ska rymmas där (Per 2026-12-30).
+  const nameBox = await page.locator(".modal").boundingBox(), saveBox = await page.getByTestId("pet-save").boundingBox();
+  check("namnrutan ligger överst och ryms ovanför tangentbordet", nameBox.y < 40 && nameBox.height <= 365 && saveBox.y + saveBox.height <= nameBox.y + nameBox.height, `y ${Math.round(nameBox.y)}, höjd ${Math.round(nameBox.height)}`);
   await page.screenshot({ path: `${OUT}/06c-name.png` });
   await page.getByTestId("pet-save").click();
   await page.getByTestId("pet-input").waitFor({ state: "detached", timeout: 3000 });

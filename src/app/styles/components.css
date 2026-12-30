@@ -39,6 +39,10 @@
 .modal-actions .btn { flex: 1; }
 .modal .photo { width: 100%; max-height: 48vh; object-fit: contain; background: var(--blueberry-deep); border-radius: var(--r-sm); display: block; margin-bottom: var(--sp-3); }
 @media (min-width: 640px) { .modal-backdrop { align-items: center; } .modal { border-radius: var(--r-lg); padding-bottom: var(--sp-4); } }
+/* Rutor man skriver i: överst, inom den höjd som syns ovanför tangentbordet (--seen-h och --seen-top mäts i Modal.tsx). */
+.modal-backdrop.typing { --seen-h: 100dvh; --seen-top: 0px; align-items: flex-start; padding: calc(var(--safe-top) + 12px) 12px 0; }
+html.ios-pwa .modal-backdrop.typing { padding-top: calc(var(--safe-top) + 32px); }
+.modal-backdrop.typing .modal { border-radius: var(--r-lg); padding-bottom: var(--sp-4); max-height: calc(var(--seen-h) - var(--safe-top) - 40px); translate: 0 var(--seen-top); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 

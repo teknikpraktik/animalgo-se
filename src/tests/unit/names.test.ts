@@ -85,6 +85,9 @@ describe("namn på inflyttade djur (Per 2026-12-30)", () => {
     for (let i = 1; i <= 30; i++) { a.clock.t += 1000; a.s.injectGps({ type: "fix", receivedAtMs: a.clock.t, fix: { latitude: simPoint(-500 + (i % 3), 280).lat, longitude: simPoint(-500 + (i % 3), 280).lon, accuracyM: 5, timestampMs: a.clock.t, speedMps: null, headingDeg: null } }); await new Promise((r) => setTimeout(r, 0)); }
     const seen = () => a.s.getView().animals.find((x) => x.id === "x1");
     expect(seen()?.name).toBe("Bamse");
+    // Bara djur som bor i reservatet är märkta, och bara de går att namnge.
+    expect(seen()?.resident).toBe(true);
+    expect(a.s.getView().animals.filter((x) => x.resident).map((x) => x.id).every((id) => RESIDENTS.some((r) => r.id === id))).toBe(true);
     await a.s.nameResident("x1", "Bruno");
     expect(seen()?.name).toBe("Bruno");
     await a.s.nameResident("x1", "");

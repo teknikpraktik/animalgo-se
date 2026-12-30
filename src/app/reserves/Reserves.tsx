@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LEVELS, MAX_LEVEL, levelForArea, toNextLevelM2 } from "@/engine/levels";
 import type { Reserve } from "@/geo/reserves/reserves";
-import { PET_NAME_MAX } from "@/engine/world";
 import { Icon } from "../_client/icons";
-import { Modal, PageHeader } from "../_client/Modal";
+import { PageHeader } from "../_client/Modal";
+import { NameDialog, ResidentPic } from "../_client/NameDialog";
 import { useLang, useT } from "../_client/i18n";
 import { useSession, useWalkView } from "../_client/SessionProvider";
 import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
@@ -222,31 +222,5 @@ export function ReservesPage() {
       </div>
       {naming && <NameDialog r={naming} kind={kindOf(naming)} img={imgOf(naming)} onClose={() => setNaming(null)} onSave={(n) => { void ctx?.session.nameResident(naming.id, n); setNaming(null); }} />}
     </main>
-  );
-}
-
-/** Djurets bild, eller ett frågetecken som på kartan så länge arten inte är fotograferad. */
-function ResidentPic({ src }: { src?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img src={src} alt="" /> : <span className="resunknown" aria-hidden="true"><span>?</span></span>;
-}
-
-/** Namnge ett inflyttat djur (Per 2026-12-30). Tomt fält tar bort namnet. */
-function NameDialog({ r, kind, img, onClose, onSave }: { r: ResidentView; kind: string; img?: string; onClose: () => void; onSave: (name: string) => void }) {
-  const t = useT();
-  const { lang } = useLang();
-  const [name, setName] = useState(r.name ?? "");
-  const same = name.trim() === (r.name ?? "");
-  return (
-    <Modal title={kind} onClose={onClose} actions={<>
-      <button className="btn primary" type="submit" form="pet-name" disabled={same} data-testid="pet-save">{t("common.save")}</button>
-      <button className="btn" type="button" onClick={onClose}>{t("common.cancel")}</button>
-    </>}>
-      <form id="pet-name" className="form petform" onSubmit={(e) => { e.preventDefault(); if (!same) onSave(name); }}>
-        <ResidentPic src={img} />
-        <p className="muted">{t("reserves.movedInDate", { date: new Date(r.since).toLocaleDateString(lang === "en" ? "en-GB" : "sv-SE", { day: "numeric", month: "long", year: "numeric" }) })}</p>
-        <label className="field">{t("reserves.petName")}<input value={name} onChange={(e) => setName(e.target.value)} maxLength={PET_NAME_MAX} autoComplete="off" autoCapitalize="words" enterKeyHint="done" autoFocus data-testid="pet-input" /></label>
-      </form>
-    </Modal>
   );
 }

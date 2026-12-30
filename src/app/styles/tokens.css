@@ -31,6 +31,7 @@
   --paper-shade: #f7ecdd;    /* papper i skugga */
 
   /* Sällsynthet: bara för djurens klasser, aldrig i övriga gränssnittet. Samma värden i src/config/medals.ts. */
+  --home: #2f8a3c;          /* djur som bor i reservatet: ringen på kartan */
   --bronze: #a8612a; --silver: #8d9aa6; --gold: #d9a316; --diamond: #c8f0ff; --diamond-edge: #3aa6dc;
 
   /* --- Typografi --- */

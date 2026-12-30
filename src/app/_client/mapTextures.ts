@@ -1,5 +1,6 @@
 /**
- * Kartans målade texturer, ritade i koden (inga bildfiler eller sprites att hämta): papper, akvarellvask och trädprickar.
+ * Kartans målade texturer, ritade i koden (inga bildfiler eller sprites att hämta), i samma stil som startsidans sagobild (Per 2026-12-30):
+ * penseldrag, granskog i blågrönt med ljus från kvällssolen, och sjö i djupblått med persikofärgade solglimtar.
  * Alla är sömlösa (brus med periodiskt rutnät) och deterministiska, så att kartan ser likadan ut varje gång.
  */
 export interface Texture { width: number; height: number; data: Uint8Array }
@@ -30,22 +31,6 @@ function fbm(u: number, v: number, p: number, seed: number, octaves = 4): number
 
 const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
-/** Papper: varm grundton med fläckigt brus och fina fibrer. Opakt, används som bakgrund. */
-export function paperTexture(base = "#f3ecdc", size = 256): Texture {
-  const [r, g, b] = hex(base);
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = x / size, v = y / size;
-    const blot = (fbm(u, v, 4, 11) - 0.5) * 14;
-    const grain = (hash(x, y, 7) - 0.5) * 7;
-    const fiber = (noise(u, v * 0.15, 64, 3) - 0.5) * 5;
-    const k = blot + grain + fiber;
-    const i = (y * size + x) * 4;
-    data[i] = clamp(r + k); data[i + 1] = clamp(g + k); data[i + 2] = clamp(b + k * 1.1); data[i + 3] = 255;
-  }
-  return { width: size, height: size, data };
-}
-
 /**
  * Akvarellvask: moln av ljusare och mörkare pigment. RGB är en ton (vit eller mörk), alfa styrs av bruset. Läggs ovanpå en ytas
  * grundfärg så att den blir ojämn som målad.
@@ -66,44 +51,66 @@ export function washTexture(tone: string, strength = 1, seed = 1, size = 256): T
 }
 
 /**
- * Målad yta (opak): grundfärg med mörkare och ljusare pigmentmoln och korn. Opak, så att överlappande polygoner (t.ex. sjö och hav, eller
- * tile-kanter) inte syns som skarvar.
+ * Målad yta med penseldrag (opak, så att överlappande polygoner och rutornas kanter inte syns som skarvar). Bruset är utdraget på
+ * bredden (`stretch`), så att det blir drag som i startsidans himmel och sjö. `glint` ger glesa ljusa stråk i en egen färg (kvällssolen i vattnet).
  */
-export function paintedTexture(base: string, dark: string, light: string, seed: number, size = 256): Texture {
-  const c0 = hex(base), cd = hex(dark), cl = hex(light);
+export function brushedTexture(base: string, dark: string, light: string, seed: number, o: { stretch?: number; amount?: number; glint?: string; glintAt?: number } = {}, size = 256): Texture {
+  const c0 = hex(base), cd = hex(dark), cl = hex(light), cg = o.glint ? hex(o.glint) : null;
+  const stretch = o.stretch ?? 6, amount = o.amount ?? 0.6;
   const data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = x / size, v = y / size;
-    const n = fbm(u, v, 3, seed, 5) - 0.5;
-    const grain = (hash(x, y, seed + 7) - 0.5) * 0.12;
-    const t = Math.max(-1, Math.min(1, n * 2.6 + grain));
-    const tgt = t < 0 ? cd : cl, k = Math.abs(t) * 0.55;
+    // Dragen vågar sig lite, så att de inte blir ränder.
+    const wv = v + (noise(u, v, 4, seed + 31) - 0.5) * 0.05;
+    const stroke = noise(u, wv, 4, seed + 1) * 0.35 + strokeNoise(u, wv, 5, 5 * stretch, seed + 2) * 0.4 + strokeNoise(u, wv, 10, 10 * stretch, seed + 3) * 0.25 - 0.5;
+    const t = Math.max(-1, Math.min(1, stroke * 3 + (hash(x, y, seed + 7) - 0.5) * 0.1));
+    const tgt = t < 0 ? cd : cl, k = Math.abs(t) * amount;
+    const g = cg ? Math.max(0, Math.min(1, (strokeNoise(u, wv, 8, 84, seed + 5) * 0.7 + noise(u, v, 3, seed + 6) * 0.3 - (o.glintAt ?? 0.74)) * 9)) * 0.6 : 0;
     const i = (y * size + x) * 4;
-    for (let j = 0; j < 3; j++) data[i + j] = clamp(c0[j] + (tgt[j] - c0[j]) * k);
+    for (let j = 0; j < 3; j++) { const c = c0[j] + (tgt[j] - c0[j]) * k; data[i + j] = clamp(cg ? c + (cg[j] - c) * g : c); }
     data[i + 3] = 255;
   }
   return { width: size, height: size, data };
 }
 
-/** Trädkronor: små rundade prickar i mörkare grönt med ljusare topp, utspridda på genomskinlig botten (för skog). */
-export function treeTexture(size = 96): Texture {
+/** Sömlöst brus med olika många celler på bredden och höjden (utdragna penseldrag). */
+function strokeNoise(u: number, v: number, px: number, py: number, seed: number): number {
+  const x = u * px, y = v * py, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const mx = (i: number) => ((i % px) + px) % px, my = (i: number) => ((i % py) + py) % py;
+  const a = hash(mx(x0), my(y0), seed), b = hash(mx(x0 + 1), my(y0), seed), c = hash(mx(x0), my(y0 + 1), seed), d = hash(mx(x0 + 1), my(y0 + 1), seed);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
+/**
+ * Trädkronor sedda uppifrån, på genomskinlig botten: flikiga kronor med mörk skugga, blågrön kropp och kvällsljus på ena sidan. Uppifrån, för
+ * att kartan vrids med spelaren: ritade granar från sidan skulle stå upp och ner halva tiden.
+ */
+export function treeTexture(size = 192): Texture {
   const data = new Uint8Array(size * size * 4);
-  const dark = hex("#5f8d4a"), light = hex("#8fb877");
-  // Fast punktmönster: jitter i ett rutnät, så att det blir jämnt fördelat men inte rutigt.
-  const cells = 6, step = size / cells;
+  const shade = hex("#1d4a5c"), tones = ["#2f6a68", "#3a7a6c", "#4c8a68", "#33707a"].map(hex), lit = hex("#b9c27a");
+  const cells = 8, step = size / cells;
+  const put = (x: number, y: number, c: number[], a: number) => {
+    const i = ((((y % size) + size) % size) * size + (((x % size) + size) % size)) * 4, a0 = data[i + 3] / 255, out = a + a0 * (1 - a);
+    if (out <= 0) return;
+    for (let k = 0; k < 3; k++) data[i + k] = clamp((c[k] * a + data[i + k] * a0 * (1 - a)) / out);
+    data[i + 3] = clamp(out * 255);
+  };
   for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) {
-    if (hash(cx, cy, 5) < 0.25) continue;
-    const px = (cx + 0.2 + hash(cx, cy, 1) * 0.6) * step, py = (cy + 0.2 + hash(cx, cy, 2) * 0.6) * step;
-    const rad = 3.2 + hash(cx, cy, 3) * 2.2;
-    for (let y = Math.floor(py - rad - 1); y <= py + rad + 1; y++) for (let x = Math.floor(px - rad - 1); x <= px + rad + 1; x++) {
-      const d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
-      if (d > rad + 0.8) continue;
-      const xx = ((x % size) + size) % size, yy = ((y % size) + size) % size, i = (yy * size + xx) * 4;
-      // Ljusare upptill till vänster (ljuset från nordväst), mjuk kant.
-      const t = Math.max(0, Math.min(1, ((y + 0.5 - py) + (x + 0.5 - px)) / (rad * 2) + 0.5));
-      const c = [0, 1, 2].map((k) => light[k] + (dark[k] - light[k]) * t);
-      const a = Math.max(0, Math.min(1, rad + 0.8 - d)) * 200;
-      if (a > data[i + 3]) { data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = a; }
+    if (hash(cx, cy, 5) < 0.2) continue;
+    const px = (cx + 0.15 + hash(cx, cy, 1) * 0.7) * step, py = (cy + 0.15 + hash(cx, cy, 2) * 0.7) * step;
+    const rad = 6 + hash(cx, cy, 3) * 5, lobes = 7 + Math.floor(hash(cx, cy, 4) * 4), turn = hash(cx, cy, 6) * 6.283, tone = tones[Math.floor(hash(cx, cy, 8) * tones.length)];
+    const edge = (dx: number, dy: number) => rad * (0.86 + 0.14 * Math.cos(Math.atan2(dy, dx) * lobes + turn));
+    for (let y = Math.floor(py - rad - 3); y <= py + rad + 5; y++) for (let x = Math.floor(px - rad - 3); x <= px + rad + 5; x++) {
+      const sx = x + 0.5 - px - 2, sy = y + 0.5 - py - 2.5;
+      put(x, y, shade, Math.max(0, Math.min(1, edge(sx, sy) + 0.5 - Math.hypot(sx, sy))) * 0.45);
+    }
+    for (let y = Math.floor(py - rad - 2); y <= py + rad + 2; y++) for (let x = Math.floor(px - rad - 2); x <= px + rad + 2; x++) {
+      const dx = x + 0.5 - px, dy = y + 0.5 - py, d = Math.hypot(dx, dy), a = Math.max(0, Math.min(1, edge(dx, dy) + 0.5 - d));
+      if (!a) continue;
+      // Ljuset kommer från nordväst; korta drag från mitten och utåt.
+      const l = Math.max(0, Math.min(1, -(dx + dy) / (rad * 1.7) + 0.12)), ray = 0.5 + 0.5 * Math.cos(Math.atan2(dy, dx) * lobes + turn), k = l * (0.3 + 0.5 * ray), dk = (1 - ray) * 0.3 * Math.min(1, d / rad);
+      put(x, y, tone.map((c, j) => (c + (lit[j] - c) * k) * (1 - dk) + shade[j] * dk), a * 0.92);
     }
   }
   return { width: size, height: size, data };
@@ -113,9 +120,9 @@ function clamp(x: number): number { return Math.max(0, Math.min(255, Math.round(
 
 /** Alla kartans texturer per bild-id i stilen. Skapas först när kartan ber om dem (`styleimagemissing`). */
 export const MAP_TEXTURES: Record<string, () => Texture> = {
-  paper: () => paperTexture(),
-  "wash-light": () => washTexture("#ffffff", 0.7, 21),
-  wood: () => paintedTexture("#9fc785", "#5f8f4a", "#c3dda6", 37),
-  water: () => paintedTexture("#8fc1df", "#5f9cc8", "#c4e1f1", 53),
+  paper: () => brushedTexture("#f6e6cf", "#ecd0b6", "#fff6e6", 11, { stretch: 3, amount: 0.55 }),
+  "wash-light": () => washTexture("#fff3dc", 0.6, 21),
+  wood: () => brushedTexture("#6ea08a", "#4b827f", "#97b98a", 37, { stretch: 2, amount: 0.6 }),
+  water: () => brushedTexture("#3f6db0", "#2c4f94", "#6d94cb", 53, { stretch: 7, amount: 0.65, glint: "#ffb59c", glintAt: 0.71 }),
   trees: () => treeTexture(),
 };

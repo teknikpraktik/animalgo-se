@@ -42,7 +42,7 @@ Spelaren ska tänka: Vad är det där borta? Vad finns i skogen här? Hur stort 
 En promenad börjar med **Utforska** och slutar med **Avsluta** i menyn. En promenad är igång eller avslutad (ingen paus); öppnas appen med en promenad igång visas kartan direkt. GPS kräver att appen är öppen och skärmen tänd (wake lock).
 
 1. **Gå.** Sträckan och tiden driver djurgenereringen. Miljön runt spelaren avgör vilka arter som kan dyka upp.
-2. **Hör och upptäck.** Djurläten med ungefärlig riktning kommer före synen. Tassavtryck på kartan leder till ett djur.
+2. **Hör och upptäck.** Djurläten med ungefärlig riktning kommer före synen. Spår på kartan leder till ett djur; formen visar djurgruppen (fågel, klövar, hund, katt, hoppare, fem tår), storleken följer djuret och färgen klassen. Det hemliga djuret har en neutral tass.
 3. **Gå fram.** Alla djur går att nå i vanlig gångtakt. Springer man blir djuren rädda och springer en bit bort. Kommer man mycket nära går djuret lugnt undan. Tempot mäts med telefonens rörelsesensor (steg), med GPS-farten som reserv.
 4. **Fotografera.** Inom fotoavståndet (30 m) visas kameraknappen. Man behöver inte stå still. Den öppna kameran är förlåtande och stängs först när djuret är längre bort än 35 m, eller om det flyr eller går iväg.
 5. **Fotoögonblicket.** Fotot fryses med en blixt och frågetecknet tonas över i artens namn. Ett foto där djuret kommer med i bild räknas som fotat; individen är då fångad och går iväg.
@@ -82,7 +82,7 @@ Ett reservat är den yta en sluten slinga innesluter, sammanslagen med spelarens
 1. Filtrera GPS-spåret och förenkla det.
 2. Projicera till lokala metriska koordinater.
 3. Buffra spåret med 18 m (slutningstolerans 36 m) och slå ihop med spelarens befintliga reservat (Clipper2 via `clipper2-ts`).
-4. Varje inre hål i resultatet är innesluten yta och läggs till reservaten, tillsammans med korridoren runt hålet. Små öglor som fylls av korridoren blir också reservat.
+4. Varje inre hål i resultatet är innesluten yta och läggs till reservaten, tillsammans med korridoren runt hålet. Små öglor som fylls av korridoren blir också reservat. Små fickor mellan den gångna linjen och ett befintligt reservat räknas efter själva linjen, från 100 m². Hål i ett reservat på högst 1 ha fylls av sig själva under nästa promenad. Tillskott under 0,1 ha sker i tysthet: inget ljud och inget nytt djur.
 5. Reservat som växer ihop blir ett. Areal räknas på den sammanslagna ytan, så inget dubbelräknas.
 
 ### Validering
@@ -91,7 +91,7 @@ Ett reservat är den yta en sluten slinga innesluter, sammanslagen med spelarens
 | --- | --- |
 | GPS-noggrannhet för spårpunkter | bättre än 30 m |
 | Maxfart | cirka 12 km/h med tolerans för korta avvikelser |
-| Minsta nya yta | 0,1 ha |
+| Minsta nya yta | 0,1 ha (ficka mot ett befintligt reservat: 100 m²) |
 | Glapp som överbryggas | under 50 m och tidsmässigt rimligt; annars bryts spåret |
 | Max ny yta per promenad | tak 50 ha, skydd mot GPS-fel |
 
@@ -284,7 +284,7 @@ Barnen läser oftast inte, så spelet ger inga uppmaningar som text.
 ### Visuellt
 
 - Ljus friluftskarta i målad stil (OpenFreeMap med terrängskuggning), kompass upp som standard.
-- Fotorealistiska djur i kameran och i Mina djur. På kartan ringar med frågetecken i metallfärg, och fångade djur som en liten bild i en ring med bock.
+- Fotorealistiska djur i kameran och i Mina djur. På kartan ringar med frågetecken i metallfärg, och fångade djur som en liten bild i en ring med en liten bock i kanten. Djur som bor i spelarens reservat har dessutom en grön ring utanför och sitt namn under; ett tryck visar kortet, där djuret kan få ett namn. Djur på besök går inte att namnge.
 - Utseendet följer designsystemet i [DESIGN.md](DESIGN.md): en illustrerad nordisk äventyrsbok med två material, natt och papper.
 - Titel och rubriker i Fraunces, allt annat i Nunito Sans (båda självhostade).
 - Reducerad rörelse följer telefonens inställning, tryckytor minst 48 punkter, kontrast enligt WCAG AA.

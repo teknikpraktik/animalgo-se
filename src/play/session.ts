@@ -55,7 +55,7 @@ export interface SessionDeps {
 }
 
 /** `caught`: individen är redan fotograferad av profilen. Den kan fotograferas igen men räknas bara en gång i samlingen. */
-export interface AnimalView { id: string; species: SpeciesId; variant?: string; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; caught?: boolean; name?: string }
+export interface AnimalView { id: string; species: SpeciesId; variant?: string; lat: number; lon: number; state: Animal["state"]; headingDeg: number; distM: number; caught?: boolean; resident?: boolean; name?: string }
 
 export interface ClosureView { id: number; ha: number; kind: "new" | "grew"; pieces: [number, number][][][]; atMs: number }
 
@@ -507,7 +507,7 @@ export class WalkSession {
     const levelInfo = inRes ? { id: inRes.id, level: levelForArea(inRes.areaM2), areaM2: inRes.areaM2, toNextM2: toNextLevelM2(inRes.areaM2) } : null;
     if (JSON.stringify(levelInfo) !== JSON.stringify(this.view.levelInfo)) this.set({ levelInfo });
     if (events.some((e) => e.type === "appear" || e.type === "flee")) this.saveLog();
-    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}), ...this.nameOf(a.id) }));
+    const animals: AnimalView[] = this.engine.visible(pos).map((a) => ({ id: a.id, species: a.species, ...(a.variant ? { variant: a.variant } : {}), lat: a.pos.lat, lon: a.pos.lon, state: a.state, headingDeg: a.headingDeg, distM: pos ? haversineM(pos, a.pos) : Infinity, ...(this.isCaught(a) ? { caught: true } : {}), ...(this.residents.some((r) => r.id === a.id) ? { resident: true } : {}), ...this.nameOf(a.id) }));
     // Kameran kan användas inom PHOTO.rangeM från djuret (Per, 2026-12-04: inte längre stå still). Ett djur på väg bort efter ett foto räknas inte.
     // Varje art har sitt fotoavstånd (photoRange): mammuten 100 m, övriga 20 m. Ett ofotat vanligt djur inom räckhåll går före mammuten.
     const target = pickPhotoTarget(animals.filter((a) => a.state !== "flee" && a.state !== "gone" && a.state !== "leave" && a.distM <= photoRange(a.species).rangeM));
@@ -664,8 +664,11 @@ export class WalkSession {
       // Läget uppdateras innan något sparas, så att nästa beräkning alltid utgår från de nya reservaten.
       const before = this.view.reserves;
       this.syncProfileWorld(r.reserves);
-      this.set({ reserves: r.reserves, totalAreaM2: totalAreaM2(r.reserves), lastClosure: { id: ++this.closureSeq, ha: r.addedM2 / 10_000, kind: r.grown.length ? "grew" : "new", pieces: r.newPieces, atMs: this.now() } });
-      this.playSound({ kind: "chime", pan: 0, gain: 0.6 });
+      // Fickor och fyllda hål under 0,1 ha läggs till i tysthet: inget ljud, ingen ruta och inget nytt djur (Per 2026-12-30), annars kunde
+      // man sicksacka längs gränsen och få ett djur varje gång.
+      const loud = r.newPieces.length > 0;
+      this.set({ reserves: r.reserves, totalAreaM2: totalAreaM2(r.reserves), ...(loud ? { lastClosure: { id: ++this.closureSeq, ha: r.addedM2 / 10_000, kind: r.grown.length ? "grew" : "new", pieces: r.newPieces, atMs: this.now() } } : {}) });
+      if (loud) this.playSound({ kind: "chime", pan: 0, gain: 0.6 });
       this.log("reserve_closed", { addedM2: Math.round(r.addedM2), created: r.created, grown: r.grown, merged: r.merged, ms, breaks: r.breaks.length });
       await this.afterClosure(before, r.reserves, r.newPieces);
       this.saveLog();
