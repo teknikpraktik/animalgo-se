@@ -21,6 +21,7 @@ const P = {
   fish: <><path d="M3 12c3.2-4.2 8.6-5 12.6-2.2L20 6.5v11l-4.4-3.3C11.6 17 6.2 16.2 3 12Z" /><circle cx="8" cy="11.2" r=".7" fill="currentColor" /></>,
   sound: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
   read: <><path d="M4.5 5.5H15a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9.5L6 18.8v-3.3H4.5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z" fill="currentColor" /><path d="M20 8.5a3.8 3.8 0 0 1 0 4.8" /></>,
+  pen: <path d="M4 20l1-4.5L16.2 4.3a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19 4 20ZM14 6.5l3.5 3.5" />,
   record: <><circle cx="12" cy="15" r="5.5" /><path d="M8.5 10.5 5.5 3.5h4l2.5 6 2.5-6h4l-3 7" /></>,
 } as const;
 export type IconName = keyof typeof P;

@@ -174,8 +174,17 @@ export interface Resident {
   home: LatLon;
   reserveId: string;
   since: number;
+  /** Spelarens eget namn på djuret (Per 2026-12-30). Saknas på djur utan namn och i äldre sparfiler. */
+  name?: string;
   /** "secret": det hemliga diamantdjuret (mammuten), när ett reservat nått MAMMOTH.reserveM2. */
   reason: "moved_in" | "level2" | "level3" | "level4" | "level5" | "level6" | "secret";
+}
+
+/** Högsta längd på ett djurs namn, och namnet som det sparas: utan extra mellanslag, eller undefined om det är tomt. */
+export const PET_NAME_MAX = 20;
+export function cleanPetName(name: unknown): string | undefined {
+  if (typeof name !== "string") return undefined;
+  return [...name.replace(/\s+/g, " ").trim()].slice(0, PET_NAME_MAX).join("").trim() || undefined;
 }
 
 /** Den inflyttades kandidat i ett fönster: samma individ, ny tomgångsbana per fönster. */

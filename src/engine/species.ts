@@ -349,6 +349,10 @@ export function speciesWeight(s: Species, c: WeightContext): number {
   return Math.max(base, edge) * (c.rarityWeight ?? RARITY_WEIGHT)[s.rarity] * (s.active[c.phase] ?? 0);
 }
 
+/** Storleken på ett djur som ännu är okänt för spelaren (kartans kort och Mina reservat). Det hemliga djuret är "giant". */
+export type SizeClass = "small" | "medium" | "large" | "giant";
+export const sizeOf = (sp: SpeciesId): SizeClass => (isSecret(sp) ? "giant" : SPECIES[sp].heightM < 0.45 ? "small" : SPECIES[sp].heightM < 1 ? "medium" : "large");
+
 /** Tempo och upptäcktsfaktor (spec: stilla 0,4 · smyg 0,7 · gång 1,0 · spring 1,6). */
 export type Tempo = "still" | "sneak" | "walk" | "run";
 export const TEMPO_FACTOR: Record<Tempo, number> = { still: 0.4, sneak: 0.7, walk: 1, run: 1.6 };

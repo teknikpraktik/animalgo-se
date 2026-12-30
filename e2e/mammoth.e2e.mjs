@@ -126,6 +126,21 @@ try {
   const movedIn = await page.getByTestId("fb-secret").innerText();
   check("Mina djur efter inflyttning: frågetecken och \"Finns i ditt reservat\", ingen bild", /Finns i ditt reservat/.test(movedIn) && (await page.getByTestId("fb-secret").locator("img").count()) === 0, movedIn.replace(/\n/g, " "));
   await noName("Mina djur efter inflyttning");
+  // Mina reservat: det hemliga djuret går att namnge utan att avslöjas (Per 2026-12-30).
+  await page.goto(base + "/reserves");
+  const pet = page.getByTestId("resident").filter({ hasText: "Okänt jättedjur" });
+  await pet.waitFor({ timeout: 10000 });
+  check("Mina reservat: ett okänt jättedjur utan bild", (await pet.count()) === 1 && (await pet.locator("img").count()) === 0);
+  await noName("Mina reservat efter inflyttning");
+  await pet.click();
+  await page.getByTestId("pet-input").waitFor();
+  await noName("namnrutan");
+  await page.getByTestId("pet-input").fill("Bamse");
+  await page.getByTestId("pet-input").press("Enter");
+  await page.getByTestId("resident").filter({ hasText: "Bamse" }).waitFor({ timeout: 3000 });
+  await noName("Mina reservat med namn");
+  await page.screenshot({ path: `${OUT}/02c-reserves-named.png`, fullPage: true });
+  await page.goto(base + "/fieldbook");
   await page.screenshot({ path: `${OUT}/02b-list-moved-in.png`, fullPage: true });
   await page.goto(base + "/");
   await noName("startsidan efter inflyttning");
@@ -134,6 +149,12 @@ try {
   await page.evaluate((t) => { window.__simT = t; window.__animalGo.useClock(() => window.__simT); }, simT);
   for (let i = 0; i < 120 && !(await mammoth()); i++) { await fix(p); if (i % 5 === 0) await page.waitForTimeout(100); }
   check("promenaden fortsätter efter omläsningen, mammuten finns kvar", (await view()).stage === "walking" && !!(await mammoth()), (await view()).stage);
+  await page.locator('[data-testid="animal"][data-rarity="legendary"]').dispatchEvent("click");
+  const namedCard = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
+  check("kortet på kartan visar djurets namn", /^Bamse/.test(namedCard) && /Okänt jättedjur/.test(namedCard), namedCard.replace(/\n/g, " · "));
+  await noName("djurkortet med namn");
+  await page.screenshot({ path: `${OUT}/03c-map-named.png` });
+  await page.getByTestId("animal-card").click();
 
   // Kameran: gå mot mammuten och ta skärmbilder på 100, 50, 20 och 10 m; fota på 10 m.
   const walkTo = async (dM) => {
