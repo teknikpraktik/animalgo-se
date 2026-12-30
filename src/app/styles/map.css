@@ -67,7 +67,12 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .dd-sep { height: 1px; margin: var(--sp-1) 10px; background: var(--line); }
 
 /* Kortet när man trycker på ett djur. */
-.animalcard { position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: calc(108px + var(--safe-bottom)); max-width: 480px; margin: 0 auto; z-index: 6; display: flex; flex-direction: column; gap: 3px; padding: 14px var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: var(--fw-text) var(--fs-base)/1.35 var(--font-ui); text-align: left; box-shadow: var(--shadow); animation: rise var(--t-move) var(--ease); }
+.animalcard { position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: calc(108px + var(--safe-bottom)); max-width: 480px; margin: 0 auto; z-index: 6; display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3) 0 0; border-radius: var(--r-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); animation: rise var(--t-move) var(--ease); }
+.animalcard .cardmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 14px 0 14px var(--sp-4); border: 0; background: none; color: inherit; font: var(--fw-text) var(--fs-base)/1.35 var(--font-ui); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.animalcard .btn { flex: none; gap: 6px; }
+.animalcard .btn .icon { width: var(--icon-sm); height: var(--icon-sm); }
+.animalcard .cardhome { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: var(--fw-strong); }
+.animalcard .cardhome::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--home); background: var(--paper); }
 .animalcard b { font: var(--fw-display) var(--fs-h3)/1.25 var(--font-display); font-variation-settings: "WONK" 0; }
 .animalcard .cardname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); }
 .animalcard .chip { font-family: var(--font-ui); padding: 0; }
@@ -94,16 +99,23 @@ html.ios-pwa .compasshint { top: calc(92px + var(--safe-top)); }
 .amark[data-known="0"] .qring { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; border: 4px solid var(--m); background: var(--m-wash); color: var(--m-ink); font: 900 21px/1 var(--font-display); box-shadow: 0 0 0 2px #fffdf9, 0 2px 5px 1px #17124059; transition: transform .3s, opacity .6s; }
 .amark[data-known="0"][data-rarity=legendary] { width: 62px; height: 62px; }
 .amark[data-known="0"][data-rarity=legendary] .qring { width: 62px; height: 62px; border-width: 6px; font-size: 34px; }
-/* Fångat djur (fotograferat): bilden i en ring av sjöglas med en bock mitt i (Per 2026-12-03: bocken får inte sticka ut utanför ringen). */
+/* Fångat djur (fotograferat): bilden i en ring av sjöglas. Bocken är liten och sitter nere till höger, innanför ringen (Per 2026-12-30:
+   mitt i skymde den djuret; 2026-12-03: den får inte sticka ut). */
 .amark[data-caught="1"] { width: 46px; height: 46px; }
 .amark[data-caught="1"] .adot, .amark[data-caught="1"] .qring { display: none; }
 .amark[data-caught="1"] .caught { position: relative; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--lake-deep); background: #fffdf9; box-shadow: 0 2px 5px 1px #17124059; transition: opacity .6s; }
-.amark[data-caught="1"] .caught img { width: 34px; height: 34px; object-fit: contain; }
-.amark[data-caught="1"] .caught i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--lake-deep); color: #fff; box-shadow: 0 0 0 2px #fffdf9; }
-.amark[data-caught="1"] .caught i svg { width: 14px; height: 14px; }
+.amark[data-caught="1"] .caught img { width: 36px; height: 36px; object-fit: contain; }
+.amark[data-caught="1"] .caught i { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--lake-deep); color: #fff; box-shadow: 0 0 0 1.5px #fffdf9; }
+.amark[data-caught="1"] .caught i svg { width: 10px; height: 10px; }
 .amark[data-caught="1"][data-rarity=legendary], .amark[data-caught="1"][data-rarity=legendary] .caught { width: 64px; height: 64px; }
 .amark[data-caught="1"][data-rarity=legendary] .caught { border-width: 5px; }
 .amark[data-caught="1"][data-rarity=legendary] .caught img { width: 50px; height: 50px; }
+/* Djur som bor i reservatet (Per 2026-12-30): en grön ring utanför klassens ring, och namnet under i liten text. Två ringar skiljer dem också
+   för den som inte ser skillnad på färgerna. Djur som bara är på besök har en ring. */
+.amark[data-resident="1"] :is(.qring, .caught) { box-shadow: 0 0 0 2px #fffdf9, 0 0 0 6px var(--home), 0 0 0 8px #fffdf9, 0 2px 6px 8px #17124040; }
+.amark .aname { position: absolute; left: 50%; top: calc(100% + 11px); transform: translateX(-50%); padding: 1px 8px; border-radius: var(--r-full); background: #fffdf9; color: var(--blueberry); font: var(--fw-heavy) var(--fs-sm)/1.35 var(--font-ui); white-space: nowrap; pointer-events: none; transition: opacity .6s; }
+.amark .aname:empty, .amark[data-state=gone] .aname { display: none; }
+.amark[data-state=leave] .aname { opacity: .25; }
 /* Tillstånd: vaksamt (växer tre gånger och är sedan kvar i större storlek), flyr, borta, går iväg efter fotot. */
 .amark[data-state=alert] .adot, .amark[data-known="0"][data-state=alert] .qring { transform: scale(1.18); animation: apulse 1s 3; }
 @keyframes apulse { 50% { transform: scale(1.32); } }

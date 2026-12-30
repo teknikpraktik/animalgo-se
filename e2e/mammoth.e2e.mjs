@@ -154,7 +154,15 @@ try {
   check("kortet på kartan visar djurets namn", /^Bamse/.test(namedCard) && /Okänt jättedjur/.test(namedCard), namedCard.replace(/\n/g, " · "));
   await noName("djurkortet med namn");
   await page.screenshot({ path: `${OUT}/03c-map-named.png` });
-  await page.getByTestId("animal-card").click();
+  // Djuret bor i reservatet: grön ring, namnet på kartan, och namnet går att byta direkt från kortet (Per 2026-12-30).
+  const homeMark = page.locator('[data-testid="animal"][data-rarity="legendary"]');
+  check("på kartan: märkt som boende, med namnet bredvid", (await homeMark.getAttribute("data-resident")) === "1" && (await homeMark.locator(".aname").textContent()) === "Bamse" && /Bor i ditt reservat/.test(namedCard));
+  await page.getByTestId("card-name").click();
+  await page.getByTestId("pet-input").fill("Bruno");
+  await noName("namnrutan på kartan");
+  await page.getByTestId("pet-save").click();
+  await page.getByTestId("pet-input").waitFor({ state: "detached", timeout: 3000 });
+  check("namnet byts direkt på kartan", (await homeMark.locator(".aname").textContent()) === "Bruno");
 
   // Kameran: gå mot mammuten och ta skärmbilder på 100, 50, 20 och 10 m; fota på 10 m.
   const walkTo = async (dM) => {

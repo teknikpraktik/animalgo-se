@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useT } from "./i18n";
 import { Icon } from "./icons";
 import { useWalkView } from "./SessionProvider";
@@ -12,16 +12,28 @@ import { useWalkView } from "./SessionProvider";
  * dialogens egna knappar (`actions`) alltid ligger synliga i botten. Ett X uppe till höger visas bara när dialogen får stängas;
  * obligatoriska beslut saknar X och måste besvaras med någon av knapparna.
  */
-export function Modal({ title, onClose, children, actions, tone }: { title: string; onClose?: () => void; children?: ReactNode; actions: ReactNode; tone?: "bad" }) {
+export function Modal({ title, onClose, children, actions, tone, typing }: { title: string; onClose?: () => void; children?: ReactNode; actions: ReactNode; tone?: "bad"; typing?: boolean }) {
   useEffect(() => {
     if (!onClose) return;
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
+  // Rutor man skriver i (`typing`) ligger överst på skärmen. På iPhone lägger sig tangentbordet ovanpå sidan utan att sidan krymper, så höjden
+  // som syns läses av och rutan hålls inom den.
+  const [seen, setSeen] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    const vv = typing ? window.visualViewport : null;
+    if (!vv) return;
+    const read = () => setSeen({ h: Math.round(vv.height), top: Math.round(vv.offsetTop) });
+    read();
+    vv.addEventListener("resize", read);
+    vv.addEventListener("scroll", read);
+    return () => { vv.removeEventListener("resize", read); vv.removeEventListener("scroll", read); };
+  }, [typing]);
   return (
     // Ett tryck utanför rutan stänger den, om den får stängas (Per). Obligatoriska beslut (utan onClose) stängs bara med knapparna.
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined} data-testid="modal-backdrop">
+    <div className={`modal-backdrop${typing ? " typing" : ""}`} style={seen ? ({ "--seen-h": `${seen.h}px`, "--seen-top": `${seen.top}px` } as CSSProperties) : undefined} role="dialog" aria-modal="true" aria-label={title} onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined} data-testid="modal-backdrop">
       <div className={`modal${tone ? ` ${tone}` : ""}`}>
         <div className="modal-head">
           <h2>{title}</h2>

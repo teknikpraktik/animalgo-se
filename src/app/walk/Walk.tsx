@@ -6,12 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { levelForArea } from "@/engine/levels";
 import { cameraCloseReason, shutterState } from "@/play/cameraRules";
 import { photoRange, isSecret, sizeOf, SPECIES, type SpeciesId } from "@/engine/species";
-import type { PhotoPreview, PhotoResult, WalkSummary } from "@/play/session";
+import type { PhotoPreview, PhotoResult, ResidentView, WalkSummary } from "@/play/session";
+import { trackOf, trackScale } from "@/config/tracks";
 import { useRouter } from "next/navigation";
 import { CameraView, prepareCameraView, type CameraTarget, type ShotResult } from "../_client/CameraView";
 import { FishingView, type FishingTarget } from "../_client/FishingView";
 import { animalImages, animalManifest, type AnimalManifest } from "../_client/animalImages";
 import { Modal } from "../_client/Modal";
+import { NameDialog } from "../_client/NameDialog";
 import { Icon } from "../_client/icons";
 import { useLang, useT } from "../_client/i18n";
 import type { OrientationStatus } from "../_client/orientationSource";
@@ -37,8 +39,8 @@ const sentenceName = (name: string, first: boolean) => (first ? name : name.char
 
 const fmtHa = (m2: number) => (m2 / 10_000).toLocaleString("sv-SE", { maximumFractionDigits: 1, minimumFractionDigits: m2 < 100_000 ? 1 : 0 });
 
-/** Storleksklass för ett okänt djur (en ledtråd utan att avslöja arten). */
-/** Mammuten är "Okänt jättedjur" före första fotot (inget namn). */
+/** Djurets spår på kartan. */
+const mapTrack = (sp: SpeciesId) => ({ group: trackOf(sp), scale: trackScale(sp) });
 /** Vad djuret gör, för kortet. */
 const stateOf = (a: { state: string }): "calm" | "alert" | "flee" | "leave" => (a.state === "flee" ? "flee" : a.state === "alert" ? "alert" : a.state === "leave" ? "leave" : "calm");
 
@@ -142,13 +144,16 @@ export function Walk() {
   // Arter man redan fotograferat visas med namn; andra är "okänt djur" (upptäckten är en del av spelet).
   // Arten är alltid en hemlighet på kartan (Per, 2026-12-05): ett frågetecken, aldrig artnamnet, också för arter man fotograferat förut.
   // Den syns först i kameran. Undantaget är en individ man redan fotograferat (grön ring med bilden).
-  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, ...(a.caught ? { caught: true, img: animalImages(manifest, a.species, a.variant)?.side.calm.src } : {}), label: a.caught ? t("animal.caughtNear", { species: `${a.name ? `${a.name}, ` : ""}${t(`species.${a.species}`)}`, m: Math.round(a.distM) }) : t("walk.animalNear", { species: `${a.name ? `${a.name}, ` : ""}${isSecret(a.species) ? t("animal.unknownSize.giant") : t("animal.unknown")}`, m: Math.round(a.distM) }) })), [v?.animals, t, manifest]);
+  const animals = useMemo(() => (v?.animals ?? []).map((a) => ({ id: a.id, lat: a.lat, lon: a.lon, state: a.state, rarity: SPECIES[a.species].rarity, escape: SPECIES[a.species].escape, headingDeg: a.headingDeg, known: false, track: mapTrack(a.species), ...(a.resident ? { resident: true } : {}), ...(a.name ? { name: a.name } : {}), ...(a.caught ? { caught: true, img: animalImages(manifest, a.species, a.variant)?.side.calm.src } : {}), label: (a.caught ? t("animal.caughtNear", { species: `${a.name ? `${a.name}, ` : ""}${t(`species.${a.species}`)}`, m: Math.round(a.distM) }) : t("walk.animalNear", { species: `${a.name ? `${a.name}, ` : ""}${isSecret(a.species) ? t("animal.unknownSize.giant") : t("animal.unknown")}`, m: Math.round(a.distM) })) + (a.resident ? `, ${t("animal.lives")}` : "") })), [v?.animals, t, manifest]);
   // Tryck på ett djur: ett kort med vad det är, hur långt bort och vad det gör. Stängs efter 6 s, vid tryck eller när djuret är borta.
   const [picked, setPicked] = useState<string | null>(null);
   const pickedAnimal = picked ? v?.animals.find((a) => a.id === picked && a.state !== "gone") ?? null : null;
   /** Arten, eller storleken så länge individen inte är fotograferad. */
   const pickedKind = pickedAnimal ? (pickedAnimal.caught ? t(`species.${pickedAnimal.species}`) : t(`animal.unknownSize.${sizeOf(pickedAnimal.species)}`)) : null;
-  useEffect(() => { if (!picked) return; const h = setTimeout(() => setPicked(null), 6000); return () => clearTimeout(h); }, [picked]);
+  const pickedResident = pickedAnimal?.resident ? v?.residents.find((r) => r.id === pickedAnimal.id) ?? null : null;
+  /** Namnrutan för ett djur som bor i reservatet. */
+  const [naming, setNaming] = useState<{ r: ResidentView; kind: string; img?: string } | null>(null);
+  useEffect(() => { if (!picked) return; const h = setTimeout(() => setPicked(null), 10_000); return () => clearTimeout(h); }, [picked]);
   // Tips första gången spår och djur syns (en gång per telefon).
   const [hint, setHint] = useState<string | null>(null);
   /** Förklaringen som visas som text (vuxenläget, en gång per telefon); rösten och övriga tips finns bara för skärmläsare. */
@@ -192,7 +197,7 @@ export function Walk() {
     const rs = v?.reserves ?? [];
     return rs.find((r) => r.id === v?.levelInfo?.id) ?? rs.reduce<(typeof rs)[number] | null>((a, r) => (!a || r.areaM2 > a.areaM2 ? r : a), null);
   }, [v?.reserves, v?.levelInfo?.id]);
-  const trails = useMemo(() => (v?.trails ?? []).map((x) => ({ id: x.id, rarity: SPECIES[x.species].rarity, points: x.points })), [v?.trails]);
+  const trails = useMemo(() => (v?.trails ?? []).map((x) => ({ id: x.id, rarity: SPECIES[x.species].rarity, track: mapTrack(x.species), points: x.points })), [v?.trails]);
   const sightings = useMemo(() => (v?.sightings ?? []).map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, label: t(`species.${x.species}`) })), [v?.sightings, t]);
   // Meddelanden från sessionen (inflyttning, ny nivå, observation).
   const lastNotice = useRef<number | null>(null);
@@ -314,11 +319,17 @@ export function Walk() {
           förklaringarna ovan, där spelet annars är svårt att förstå. Tipset och rösten finns för skärmläsare, som en dold levande region. */}
       <div className="sr-only" aria-live="polite">{hint && !toast && !pickedAnimal ? hint : ""}</div>
       {pickedAnimal && pickedKind && (
-        <button className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} onClick={() => setPicked(null)} data-testid="animal-card">
-          <b className="cardname">{pickedAnimal.name ?? pickedKind}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
-          <span>{pickedAnimal.name ? `${pickedKind} · ` : ""}{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
-        </button>
+        <div className={`animalcard ${isSecret(pickedAnimal.species) ? "diamond" : ""}`} data-testid="animal-card">
+          <button className="cardmain" onClick={() => setPicked(null)}>
+            <b className="cardname">{pickedAnimal.name ?? pickedKind}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
+            <span>{pickedAnimal.name ? `${pickedKind} · ` : ""}{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
+            {pickedAnimal.resident && <span className="cardhome">{t("animal.livesHere")}</span>}
+          </button>
+          {/* Bara djur som bor i reservatet kan få namn, inte de som kommer och går (Per 2026-12-30). */}
+          {pickedResident && <button className="btn small" onClick={() => { setNaming({ r: pickedResident, kind: pickedKind, ...(pickedAnimal.caught ? { img: animalImages(manifest, pickedAnimal.species, pickedAnimal.variant)?.side.calm.src } : {}) }); setPicked(null); }} data-testid="card-name"><Icon name="pen" />{t(pickedAnimal.name ? "reserves.rename" : "reserves.giveName")}</button>}
+        </div>
       )}
+      {naming && <NameDialog r={naming.r} kind={naming.kind} img={naming.img} onClose={() => setNaming(null)} onSave={(n) => { void ctx?.session.nameResident(naming.r.id, n); setNaming(null); }} />}
 
       {v.stage === "walking" && compassOff && (
         <button className="compasshint" onClick={() => { void mapCompass.requestPermission(); }} data-testid="compass-hint">{t(compassOff === "denied" ? "map.compassDenied" : "map.compassAsk")}</button>

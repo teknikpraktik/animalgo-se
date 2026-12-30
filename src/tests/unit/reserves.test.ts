@@ -248,8 +248,76 @@ describe("små fickor mot ett befintligt reservat (Per 2026-12-29)", () => {
       expect(r.addedM2).toBeLessThan(2200);
     }
   });
-  it("en ficka under 0,1 ha räknas fortfarande inte", () => {
+  it("en ficka på 0,08 ha mot gränsen räknas (förut: minst 0,1 ha), men i tysthet: utan animation", () => {
     const old = run(ops, walk(rect(0, 0, 200, 200))).reserves;
-    expect(run(ops, walk([[190, 50], [222, 50], [222, 80], [190, 80]], { t0: 1e6 }), old).addedM2).toBe(0);
+    const r = run(ops, walk([[190, 50], [222, 50], [222, 80], [190, 80]], { t0: 1e6 }), old);
+    expect(r.addedM2).toBeGreaterThan(500);
+    expect(r.addedM2).toBeLessThan(900);
+    expect(r.newPieces).toEqual([]);
+    expect(r.created).toEqual([]);
+  });
+});
+
+describe("hål och fickor (Per, fälttest 2026-12-30)", () => {
+  const ops = clipper2Ts;
+  const ringOf = (a: [number, number][]) => a.map(([x, y]) => { const q = fromLocal(ORIGIN, { x, y }); return [q.lon, q.lat] as [number, number]; });
+  const area = (a: [number, number][]) => Math.abs(a.reduce((s, [x, y], i) => { const [u, w] = a[(i + 1) % a.length]; return s + x * w - u * y; }, 0)) / 2;
+  const reserve = (outer: [number, number][], ...holes: [number, number][][]): Reserve => ({ id: "old", rings: [outer, ...holes].map(ringOf), areaM2: area(outer) - holes.reduce((s, h) => s + area(h), 0), createdAt: 0, updatedAt: 0 });
+  const px = (m: number, p: number) => (a: [number, number][]): [number, number][] => a.map(([x, y]) => [(x * m) / p, (-y * m) / p]);
+  // Bild 1 (20 m = 154 px): hålet på cirka 1 470 m² mitt i reservatet.
+  const p1 = px(20, 154);
+  const hole = p1([[95, 346], [350, 308], [312, 394], [374, 460], [480, 925], [504, 1012], [471, 928], [215, 998], [360, 470]]);
+  const holed = reserve(p1([[-1500, -1500], [2500, -1500], [2500, 3500], [-1500, 3500]]), hole);
+
+  it("hålet i reservatet fylls, vart man än går: långt bort och rakt igenom", () => {
+    for (const path of [p1([[-1000, 2500], [1500, 2500], [1500, 3000]]), p1([[250, 300], [350, 470], [340, 900], [340, 1150]])]) {
+      const r = run(ops, walk(path), [holed]);
+      expect(r.reserves).toHaveLength(1);
+      expect(r.reserves[0].id).toBe("old");
+      expect(r.reserves[0].rings).toHaveLength(1);
+      expect(r.addedM2 / area(hole)).toBeCloseTo(1, 1);
+      expect(r.newPieces).toEqual([]);
+      // Nästa beräkning har inget mer att göra.
+      expect(run(ops, walk(path), r.reserves).addedM2).toBe(0);
+    }
+  });
+  it("ett hål över 1 ha fylls inte av sig självt", () => {
+    const big = reserve([[0, 0], [600, 0], [600, 600], [0, 600]], [[200, 200], [200, 320], [320, 320], [320, 200]]);
+    expect(run(ops, walk([[20, 20], [100, 20], [100, 60]]), [big]).addedM2).toBe(0);
+  });
+  it("ett litet reservat inne i hålet går upp i det stora, utan att räknas två gånger", () => {
+    const big = reserve([[0, 0], [600, 0], [600, 600], [0, 600]], [[200, 200], [200, 290], [290, 290], [290, 200]]);
+    const island: Reserve = { ...reserve([[220, 220], [260, 220], [260, 260], [220, 260]]), id: "island" };
+    const r = run(ops, walk([[20, 20], [100, 20], [100, 60]]), [big, island]);
+    expect(r.reserves.map((x) => x.id)).toEqual(["old"]);
+    expect(r.reserves[0].areaM2 / 360_000).toBeCloseTo(1, 2);
+    expect(r.addedM2 / (8100 - 1600)).toBeCloseTo(1, 1);
+  });
+
+  // Bild 2 (30 m = 164 px): spåret väster om reservatet stänger in en lång smal remsa och flera fickor på drygt 100 m².
+  const p2 = px(30, 164);
+  const west = reserve(p2([[410, 0], [395, 760], [412, 815], [430, 848], [280, 922], [270, 925], [265, 1290], [258, 1400], [330, 1540], [470, 1590], [435, 1670], [512, 1665], [487, 1735], [540, 1850], [3000, 1850], [3000, 0]]));
+  const path = p2([[405, 0], [405, 100], [383, 255], [383, 345], [353, 393], [383, 510], [372, 570], [380, 600], [380, 690], [360, 775], [377, 800], [405, 815], [415, 845], [441, 832], [430, 858], [385, 900], [355, 905], [330, 890], [300, 897], [272, 897], [283, 1020], [280, 1080], [270, 1200], [265, 1290], [272, 1320], [250, 1375], [258, 1440], [290, 1500], [345, 1550], [415, 1557], [470, 1580], [525, 1580], [525, 1610], [560, 1617], [615, 1615], [650, 1655], [570, 1575], [535, 1570], [470, 1580], [410, 1620], [380, 1623], [335, 1590], [345, 1537], [290, 1470], [290, 1440], [315, 1340], [328, 1260], [325, 1170], [341, 1085], [327, 1025], [335, 965], [322, 970], [322, 940], [330, 880], [380, 690], [395, 635], [360, 550]]);
+  it("fickorna mellan spåret och gränsen läggs till, och räknas bara en gång", () => {
+    const r = run(ops, walk(path), [west]);
+    expect(r.grown).toEqual(["old"]);
+    expect(r.addedM2).toBeGreaterThan(600);
+    expect(r.addedM2).toBeLessThan(1300);
+    expect(r.newPieces).toEqual([]);
+    expect(run(ops, walk(path), r.reserves).addedM2).toBe(0);
+  });
+  it("en fristående ögla på 0,04 ha ger fortfarande inget, också när spelaren har ett reservat längre bort", () => {
+    const far = reserve([[1000, 0], [1200, 0], [1200, 200], [1000, 200]]);
+    expect(run(ops, walk([[0, 0], [100, 0], [100, 20], [80, 20], [80, -10], [200, -10]]), [far]).addedM2).toBe(0);
+  });
+  it("GPS-brus när man går längs gränsen ger bara lite yta, och aldrig animation", () => {
+    const old = reserve([[0, 0], [400, 0], [400, 400], [0, 400]]);
+    const added: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = run(ops, filtered(walk([[0, 0], [0, 400], [0, 0]], { noiseM: 6, seed })), [old]);
+      added.push(r.addedM2);
+      expect(r.newPieces, `seed ${seed}`).toEqual([]);
+    }
+    expect(Math.max(...added)).toBeLessThan(600); // 800 m längs gränsen
   });
 });
