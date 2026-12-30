@@ -155,7 +155,7 @@ try {
   // Djuret bor i reservatet: grön ring, namnet på kartan, och inget Ge namn före fotot (Per 2026-12-30).
   const homeMark = page.locator('[data-testid="animal"][data-rarity="legendary"]');
   check("på kartan: märkt som boende, med namnet bredvid", (await homeMark.getAttribute("data-resident")) === "1" && (await homeMark.locator(".aname").textContent()) === "Bamse" && /Bor i ditt reservat/.test(namedCard));
-  check("på kartan: inget Ge namn före fotot", (await page.getByTestId("card-name").count()) === 0 && /Fota det/.test(namedCard));
+  check("på kartan: inget Ge namn före fotot", (await page.getByTestId("card-name").count()) === 0 && !/Fota det/.test(namedCard));
 
   // Kameran: gå mot mammuten och ta skärmbilder på 100, 50, 20 och 10 m; fota på 10 m.
   const walkTo = async (dM) => {

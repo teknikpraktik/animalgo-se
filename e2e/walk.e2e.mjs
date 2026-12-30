@@ -134,7 +134,7 @@ try {
     // fotograferat än, så inget djur går att namnge.
     const lives = await page.evaluate((id) => window.__animalGo.getView().residents.some((r) => r.id === id), target.id);
     const ring = await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).getAttribute("data-resident"), nameBtn = await page.getByTestId("card-name").count();
-    check("grön ring på djur som bor i reservatet, inte på besökare, och inget Ge namn före fotot", ring === (lives ? "1" : "0") && nameBtn === 0, `${lives ? "bor här" : "besökare"}, ring ${ring}, knapp ${nameBtn}`);
+    check("grön ring på djur som bor i reservatet, inte på besökare, och inget Ge namn före fotot", ring === (lives ? "1" : "0") && nameBtn === 0 && /Fota det/.test(card) === lives, `${lives ? "bor här" : "besökare"}, ring ${ring}, knapp ${nameBtn}`);
     check("tryck på djuret stänger inte av följ mig", (await page.getByTestId("follow").getAttribute("aria-pressed")) === "true");
     // Ett tryck på kartan utanför kortet stänger det (Per).
     await page.mouse.click(60, 300);

@@ -325,7 +325,7 @@ export function Walk() {
           <button className="cardmain" onClick={() => setPicked(null)}>
             <b className="cardname">{pickedAnimal.name ?? pickedKind}{pickedAnimal.caught && <span className="chip good"> {t("animal.caught")}</span>}</b>
             <span>{pickedAnimal.name ? `${pickedKind} · ` : ""}{t("animal.distance", { m: Math.round(pickedAnimal.distM) })} · {t(`animal.state.${stateOf(pickedAnimal)}`)}</span>
-            {pickedAnimal.resident && <span className="cardhome">{t(pickedResident?.species ? "animal.livesHere" : "animal.livesUnknown")}</span>}
+            {pickedAnimal.resident && <span className="cardhome">{t(pickedResident?.species || pickedAnimal.name ? "animal.livesHere" : "animal.livesUnknown")}</span>}
           </button>
           {/* Bara djur som bor i reservatet kan få namn, inte de som kommer och går, och först när arten är fotograferad (Per 2026-12-30). */}
           {pickedResident?.species && <button className="btn small" onClick={() => { setNaming({ r: pickedResident, kind: pickedKind, img: animalImages(manifest, pickedAnimal.species, pickedAnimal.variant)?.side.calm.src }); setPicked(null); }} data-testid="card-name"><Icon name="pen" />{t(pickedAnimal.name ? "reserves.rename" : "reserves.giveName")}</button>}
