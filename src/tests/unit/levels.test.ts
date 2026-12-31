@@ -94,9 +94,10 @@ describe("inflyttning och nivåhöjning i sessionen", () => {
     const repo = new Repo(db);
     let t = Date.UTC(2026, 10, 3, 14, 30, 0);
     const notices: string[] = [];
+    const vars: Record<string, unknown>[] = [];
     const logs: { event: string; data?: Record<string, unknown> }[] = [];
     const s = new WalkSession({ geo: undefined, repo, loadEnv: async () => env, now: () => t, onLog: (event, data) => logs.push({ event, data }) });
-    s.subscribe(() => { const n = s.getView().notice; if (n && notices[notices.length - 1] !== `${n.id}:${n.key}`) notices.push(`${n.id}:${n.key}`); });
+    s.subscribe(() => { const n = s.getView().notice; if (n) vars.push(n.vars); if (n && notices[notices.length - 1] !== `${n.id}:${n.key}`) notices.push(`${n.id}:${n.key}`); });
     await s.init("sv");
     await s.start();
     const fix = (x: number, y: number) => { const p = simPoint(x, y); s.injectGps({ type: "fix", receivedAtMs: t, fix: { latitude: p.lat, longitude: p.lon, accuracyM: 5, timestampMs: t, speedMps: null, headingDeg: null } }); };
@@ -114,9 +115,12 @@ describe("inflyttning och nivåhöjning i sessionen", () => {
     await walk([[-900, -400], [-900, -100], [-600, -100], [-600, -400], [-900, -400]]);
     const v = s.getView();
     expect(v.reserves).toHaveLength(1);
-    expect(notices.some((n) => n.endsWith("walk.movedIn"))).toBe(true);
+    expect(notices.some((n) => n.endsWith("walk.movedInUnknown"))).toBe(true);
+    // Inget är fotograferat: inget meddelande får nämna arten (Per 2026-12-30).
+    expect(notices.some((n) => /walk\.(movedIn|levelSpecies)$/.test(n))).toBe(false);
+    expect(vars.some((x) => "species" in x)).toBe(false);
     expect(logs.some((l) => l.event === "animal_appear" && l.data?.via === "moved_in")).toBe(true);
-    expect(notices.some((n) => n.endsWith("walk.levelSpecies") || n.endsWith("walk.levelUp"))).toBe(true);
+    expect(notices.some((n) => n.endsWith("walk.levelUnknown") || n.endsWith("walk.levelUp"))).toBe(true);
     const residents = await repo.residents(v.profile!.id);
     expect(residents.length).toBeGreaterThanOrEqual(1);
     // I skog utan stort vatten blir det ett silverdjur (älg, kronhjort), inte ingenting (Per 2026-12-28).

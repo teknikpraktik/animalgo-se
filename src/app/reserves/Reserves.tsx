@@ -172,14 +172,24 @@ export function ReservesPage() {
         {living.length > 0 && (
           <section>
             <h3>{t("reserves.living")}</h3>
+            {living.some((r) => !r.species) && <p className="muted" data-testid="reserves-unknown">{t("reserves.unknownLiving")}</p>}
             <ul className="resanimals reshome" data-testid="reserves-living">
               {living.map((r) => (
                 <li key={r.id}>
-                  <button onClick={() => setNaming(r)} aria-label={r.name ? t("reserves.renameAria", { name: r.name, species: kindOf(r) }) : t("reserves.nameAria", { species: kindOf(r) })} data-testid="resident">
-                    <ResidentPic src={imgOf(r)} />
-                    <b>{r.name ?? kindOf(r)}</b>
-                    {r.name ? <span>{kindOf(r)}</span> : <span className="resname-add"><Icon name="pen" />{t("reserves.giveName")}</span>}
-                  </button>
+                  {/* Namn ges först när arten är fotograferad (Per 2026-12-30). Ett namn från tiden före regeln visas ändå. */}
+                  {r.species ? (
+                    <button onClick={() => setNaming(r)} aria-label={r.name ? t("reserves.renameAria", { name: r.name, species: kindOf(r) }) : t("reserves.nameAria", { species: kindOf(r) })} data-testid="resident">
+                      <ResidentPic src={imgOf(r)} />
+                      <b>{r.name ?? kindOf(r)}</b>
+                      {r.name ? <span>{kindOf(r)}</span> : <span className="resname-add"><Icon name="pen" />{t("reserves.giveName")}</span>}
+                    </button>
+                  ) : (
+                    <div className="resident" data-testid="resident-unknown">
+                      <ResidentPic />
+                      <b>{r.name ?? kindOf(r)}</b>
+                      <span>{r.name ? kindOf(r) : t("reserves.notPhotographed")}</span>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

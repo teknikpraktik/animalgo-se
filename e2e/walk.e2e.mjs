@@ -130,10 +130,11 @@ try {
     await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).click({ force: true });
     const card = await page.getByTestId("animal-card").innerText({ timeout: 3000 }).catch(() => "");
     check("tryck på djuret visar ett kort (okänt djur, avstånd)", /Okänt/.test(card) && /m bort/.test(card), card.replace(/\n/g, " · "));
-    // Närmaste djuret kan vara en besökare eller det som just flyttade in: grön ring och Ge namn finns bara på det som bor här.
+    // Närmaste djuret kan vara en besökare eller det som just flyttade in: bara det som bor här har grön ring. Inget är
+    // fotograferat än, så inget djur går att namnge.
     const lives = await page.evaluate((id) => window.__animalGo.getView().residents.some((r) => r.id === id), target.id);
     const ring = await page.locator(`[data-testid="animal"][data-id="${target.id}"]`).getAttribute("data-resident"), nameBtn = await page.getByTestId("card-name").count();
-    check("grön ring och Ge namn finns på djur som bor i reservatet, inte på besökare", ring === (lives ? "1" : "0") && nameBtn === (lives ? 1 : 0), `${lives ? "bor här" : "besökare"}, ring ${ring}, knapp ${nameBtn}`);
+    check("grön ring på djur som bor i reservatet, inte på besökare, och inget Ge namn före fotot", ring === (lives ? "1" : "0") && nameBtn === 0 && /Fota det/.test(card) === lives, `${lives ? "bor här" : "besökare"}, ring ${ring}, knapp ${nameBtn}`);
     check("tryck på djuret stänger inte av följ mig", (await page.getByTestId("follow").getAttribute("aria-pressed")) === "true");
     // Ett tryck på kartan utanför kortet stänger det (Per).
     await page.mouse.click(60, 300);
@@ -233,19 +234,11 @@ try {
   check("storlekarna i skala med ditt reservat och en fotbollsplan", (await page.getByTestId("size-me").count()) === 1 && /fotbollsplan/.test(await page.getByTestId("size-squares").innerText()));
   await page.locator('[data-testid="reserves-map"] [data-testid="map"][data-loaded="true"]').waitFor({ timeout: 10000 });
   check("Mina reservat visar reservaten på en karta och i en lista", (await page.getByTestId("reserve-row").count()) === 1);
-  // Namn på djuren som har flyttat in (Per 2026-12-30).
-  const pet = page.getByTestId("resident").first();
-  check("Mina reservat visar djuret som har flyttat in, med Ge namn", (await page.getByTestId("resident").count()) >= 1 && /Ge namn/.test(await pet.innerText()));
-  await pet.click();
-  check("namnrutan: Spara är avstängd tills namnet är ändrat", await page.getByTestId("pet-save").isDisabled());
-  await page.getByTestId("pet-input").fill("Kurre");
-  // Tangentbordet på en iPhone lämnar cirka 365 px under statusfältet: djuret, fältet och knapparna ska rymmas där (Per 2026-12-30).
-  const nameBox = await page.locator(".modal").boundingBox(), saveBox = await page.getByTestId("pet-save").boundingBox();
-  check("namnrutan ligger överst och ryms ovanför tangentbordet", nameBox.y < 40 && nameBox.height <= 365 && saveBox.y + saveBox.height <= nameBox.y + nameBox.height, `y ${Math.round(nameBox.y)}, höjd ${Math.round(nameBox.height)}`);
-  await page.screenshot({ path: `${OUT}/06c-name.png` });
-  await page.getByTestId("pet-save").click();
-  await page.getByTestId("pet-input").waitFor({ state: "detached", timeout: 3000 });
-  check("djuret visas med sitt namn och går att byta namn på", /Kurre/.test(await pet.innerText()) && /Byt namn/.test((await pet.getAttribute("aria-label")) ?? ""), (await pet.innerText()).replace(/\n/g, " · "));
+  // Djuret som har flyttat in: namn ges först när arten är fotograferad (Per 2026-12-30). Vilket djuret är varierar, så båda fallen prövas här;
+  // själva namnrutan prövas i mammoth.e2e.
+  const res = await page.evaluate(() => window.__animalGo.getView().residents.map((r) => !!r.species));
+  const known = res.filter(Boolean).length, unknown = res.length - known;
+  check("Mina reservat: fotade arter går att namnge, ofotade inte", res.length >= 1 && (await page.getByTestId("resident").count()) === known && (await page.getByTestId("resident-unknown").count()) === unknown && (await page.getByTestId("reserves-unknown").count()) === (unknown ? 1 : 0), `${known} fotade, ${unknown} okända`);
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${OUT}/06b-reserves.png`, fullPage: true });
   await page.getByTestId("page-back").click();
@@ -264,7 +257,6 @@ try {
   await page.waitForFunction(() => window.__animalGo?.getView().stage === "walking", null, { timeout: 10000 }).catch(() => undefined);
   const after = await view();
   check("Fortsätt öppnar promenaden och den är igång direkt (ingen paus)", page.url().endsWith("/walk/") && after.stage === "walking", `${page.url()} ${after.stage}`);
-  check("efter omstart: djurets namn finns kvar", await page.evaluate(() => window.__animalGo.getView().residents.some((r) => r.name === "Kurre")));
   check("efter omstart: reservat, spår och arter finns kvar", after.reserves === before.reserves && after.track === before.track && after.species === before.species, `reservat ${after.reserves}, spår ${after.track}, arter ${after.species}`);
   await clock();
   await page.getByTestId("menu").click();
